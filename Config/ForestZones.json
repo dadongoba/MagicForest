@@ -37,7 +37,11 @@
         "A": 1
       },
       "GroundOpacity": 0.6,
-      "GroundDamageSeverity": 0
+      "GroundDamageSeverity": 0,
+      "FoliageWilt": 0.0,
+      "FoliageDensityLoss": 0.0,
+      "WaterTurbidity": 0.0,
+      "WaterAgitation": 0.0
     },
     {
       "Id": "overgrown",
@@ -66,7 +70,11 @@
         "A": 1
       },
       "GroundOpacity": 0.6,
-      "GroundDamageSeverity": 0
+      "GroundDamageSeverity": 0,
+      "FoliageWilt": 0.0,
+      "FoliageDensityLoss": 0,
+      "WaterTurbidity": 0.0,
+      "WaterAgitation": 0.0
     },
     {
       "Id": "disturbed",
@@ -94,7 +102,11 @@
         "A": 1
       },
       "GroundOpacity": 0.6,
-      "GroundDamageSeverity": 0
+      "GroundDamageSeverity": 0,
+      "FoliageWilt": 0.0,
+      "FoliageDensityLoss": 0.0,
+      "WaterTurbidity": 0.0,
+      "WaterAgitation": 0.0
     },
     {
       "Id": "inactive",
@@ -122,7 +134,11 @@
         "A": 1
       },
       "GroundOpacity": 0.7,
-      "GroundDamageSeverity": 0
+      "GroundDamageSeverity": 0,
+      "FoliageWilt": 0.0,
+      "FoliageDensityLoss": 0.0,
+      "WaterTurbidity": 0.0,
+      "WaterAgitation": 0.0
     },
     {
       "Id": "weakened_s1",
@@ -150,7 +166,11 @@
         "A": 1
       },
       "GroundOpacity": 0.85,
-      "GroundDamageSeverity": 1
+      "GroundDamageSeverity": 1,
+      "FoliageWilt": 0.3,
+      "FoliageDensityLoss": 0.233,
+      "WaterTurbidity": 0.283,
+      "WaterAgitation": 0.117
     },
     {
       "Id": "weakened_s2",
@@ -178,7 +198,11 @@
         "A": 1
       },
       "GroundOpacity": 0.85,
-      "GroundDamageSeverity": 2
+      "GroundDamageSeverity": 2,
+      "FoliageWilt": 0.6,
+      "FoliageDensityLoss": 0.467,
+      "WaterTurbidity": 0.567,
+      "WaterAgitation": 0.233
     },
     {
       "Id": "weakened_s3",
@@ -206,7 +230,11 @@
         "A": 1
       },
       "GroundOpacity": 0.85,
-      "GroundDamageSeverity": 3
+      "GroundDamageSeverity": 3,
+      "FoliageWilt": 0.9,
+      "FoliageDensityLoss": 0.7,
+      "WaterTurbidity": 0.85,
+      "WaterAgitation": 0.35
     },
     {
       "Id": "overgrown_s1",
@@ -235,7 +263,11 @@
         "A": 1
       },
       "GroundOpacity": 0.78,
-      "GroundDamageSeverity": 1
+      "GroundDamageSeverity": 1,
+      "FoliageWilt": 0.083,
+      "FoliageDensityLoss": 0,
+      "WaterTurbidity": 0.283,
+      "WaterAgitation": 0.117
     },
     {
       "Id": "overgrown_s2",
@@ -264,7 +296,11 @@
         "A": 1
       },
       "GroundOpacity": 0.78,
-      "GroundDamageSeverity": 2
+      "GroundDamageSeverity": 2,
+      "FoliageWilt": 0.167,
+      "FoliageDensityLoss": 0,
+      "WaterTurbidity": 0.567,
+      "WaterAgitation": 0.233
     },
     {
       "Id": "overgrown_s3",
@@ -293,7 +329,11 @@
         "A": 1
       },
       "GroundOpacity": 0.78,
-      "GroundDamageSeverity": 3
+      "GroundDamageSeverity": 3,
+      "FoliageWilt": 0.25,
+      "FoliageDensityLoss": 0,
+      "WaterTurbidity": 0.85,
+      "WaterAgitation": 0.35
     },
     {
       "Id": "disturbed_s1",
@@ -321,7 +361,11 @@
         "A": 1
       },
       "GroundOpacity": 0.85,
-      "GroundDamageSeverity": 1
+      "GroundDamageSeverity": 1,
+      "FoliageWilt": 0.3,
+      "FoliageDensityLoss": 0.233,
+      "WaterTurbidity": 0.283,
+      "WaterAgitation": 0.3
     },
     {
       "Id": "disturbed_s2",
@@ -349,7 +393,11 @@
         "A": 1
       },
       "GroundOpacity": 0.85,
-      "GroundDamageSeverity": 2
+      "GroundDamageSeverity": 2,
+      "FoliageWilt": 0.6,
+      "FoliageDensityLoss": 0.467,
+      "WaterTurbidity": 0.567,
+      "WaterAgitation": 0.6
     },
     {
       "Id": "disturbed_s3",
@@ -377,7 +425,11 @@
         "A": 1
       },
       "GroundOpacity": 0.85,
-      "GroundDamageSeverity": 3
+      "GroundDamageSeverity": 3,
+      "FoliageWilt": 0.9,
+      "FoliageDensityLoss": 0.7,
+      "WaterTurbidity": 0.85,
+      "WaterAgitation": 0.9
     },
     {
       "Id": "inactive_s1",
@@ -405,7 +457,11 @@
         "A": 1
       },
       "GroundOpacity": 0.85,
-      "GroundDamageSeverity": 1
+      "GroundDamageSeverity": 1,
+      "FoliageWilt": 0.3,
+      "FoliageDensityLoss": 0.233,
+      "WaterTurbidity": 0.283,
+      "WaterAgitation": 0.117
     },
     {
       "Id": "inactive_s2",
@@ -433,7 +489,11 @@
         "A": 1
       },
       "GroundOpacity": 0.85,
-      "GroundDamageSeverity": 2
+      "GroundDamageSeverity": 2,
+      "FoliageWilt": 0.6,
+      "FoliageDensityLoss": 0.467,
+      "WaterTurbidity": 0.567,
+      "WaterAgitation": 0.233
     },
     {
       "Id": "inactive_s3",
@@ -461,7 +521,11 @@
         "A": 1
       },
       "GroundOpacity": 0.85,
-      "GroundDamageSeverity": 3
+      "GroundDamageSeverity": 3,
+      "FoliageWilt": 0.9,
+      "FoliageDensityLoss": 0.7,
+      "WaterTurbidity": 0.85,
+      "WaterAgitation": 0.35
     }
   ]
 }

@@ -5,6 +5,7 @@
 #include "ForestZoneVisuals.h"
 #include "ForestWorldZones.generated.h"
 class AForestElementResource;
+class AForestZoneEnvironment;
 
 /** State data is authoritative. AI narrative never writes these properties. */
 USTRUCT(BlueprintType)
@@ -95,6 +96,7 @@ public:
  void BeginResourceDay(int32 Day);
  void RegisterResource(AForestElementResource* Resource,const FString& AnchorId,int32 ProductionOrdinal);
 private:
+ friend class UForestEnvironmentValidation;
  UPROPERTY() TObjectPtr<UForestWorldZoneSave> Save;
  UPROPERTY() TArray<FForestWorldZone> Zones;
  FForestZoneLayout Layout;
@@ -115,6 +117,9 @@ private:
  void RestoreActors();
  void ApplyVisuals();
  void ClearVisuals();
+ void ApplyEnvironment();
+ UPROPERTY(Transient) TObjectPtr<AForestZoneEnvironment> Environment;
+ FString EnvironmentSignature;
  UPROPERTY(Transient) TMap<FName,TObjectPtr<AForestZoneVisuals>> VisualActors;
  TMap<FName,FName> AppliedVisualIds;
  bool HasActorControls() const;

@@ -27,6 +27,10 @@ struct DEMO3_UE58_API FForestZoneVisualPreset
  UPROPERTY(EditAnywhere,BlueprintReadWrite) FLinearColor GroundColor=FLinearColor(.22f,.18f,.12f);
  UPROPERTY(EditAnywhere,BlueprintReadWrite) float GroundOpacity=.65f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite) int32 GroundDamageSeverity=0;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite) float FoliageWilt=0.f;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite) float FoliageDensityLoss=0.f;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite) float WaterTurbidity=0.f;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite) float WaterAgitation=0.f;
  bool IsValid() const;
  void ResolveRegionColor(FName ZoneId);
  static bool Find(FName Id,const TArray<FForestZoneVisualPreset>& Rows,FForestZoneVisualPreset& Out);

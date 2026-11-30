@@ -2,6 +2,17 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-11-30-02：区块状态接入树草枯萎、植被疏密和局部水面材质
+
+- **基线 / 前置**：`72389f1`、本日01。用户要求补齐植被/水面，参考GitHub实际源码，并允许无界面资产处理与自有测试；没有打开编辑器窗口。
+- **新增源码 / 工具**：`Source/demo3_UE58/ForestZoneEnvironment.h/.cpp`（动态材质绑定与还原）、`ForestEnvironmentValidation.h/.cpp`（隔离开发检查及选择性材质属性接线）；`Tools/Editor/`下install_zone_environment_materials.py、run_zone_environment_materials.py、check_zone_environment.py、check_zone_material_coverage.py、render_zone_environment_checks.py、run_zone_environment_checks.py。
+- **修改源码 / 配置**：`ForestWorldZones.h/.cpp`生成世界坐标RGBA控制场；`ForestZoneVisuals.h/.cpp`、`Config/ForestZones.json`添加并校验四个表现字段；`demo3_UE58.Build.cs`补RenderCore/RHI及仅编辑器的MaterialEditor依赖。不改评分、资源保底、委托、人设或存档结构。
+- **实际材质**：修改Dreamscape共享资源Foliage下M_Tree_GlobalWind_Master、M_Plants_Master、M_FoliageBillboard_Master；新增收录M_Grass_Master及Water下M_RiverMaster、M_Water_Base，共六个.uasset。只改变局部树叶/草/水面表现，保持原纹理、风动与相机淡化链；状态默认关闭。依赖完整Dreamscape原有函数/纹理，不含新地图模型。
+- **还原 / 性能**：保护小屋和入口；不删除植被实例、不改碰撞/导航，只有无碰撞低植被启用整实例可见性筛选。恢复原材质且不覆盖其它系统的替换；Destroyed与EndPlay都支持幂等清理。重复状态不重建纹理，绑定查询避免对全部已绑定槽反复遍历。
+- **应用与本次验证**：同路径合并源码、四个配置字段及六个主材质，重编译和重启；另有材质改动时核对接线后合并。Mac UE5.8编译链接通过；22项引擎内检查与51项真实Metal SM6离屏渲染检查全部通过；2353个地图依赖包审计确认六个主材质关联；四个用户存档校验值未变。保留一次无效棋盘格参考造成的失败及修复说明，不把初次失败记为通过。
+- **文档 / 证据**：[接入与复跑说明](Docs/Zone_Environment_Integration_2026-11-30.md)、`Docs/Tests/Zone_Environment_Validation_2026-11-30.json`、`Docs/Tests/Zone_Environment_Render/`六张隔离GPU截图。没有把测试网格截图当作主地图画面；未做整图三日游玩、实际LOD/光照观感、Windows或打包验收。
+- **上传状态**：本批整理后提交推送，随后核对远端SHA。
+
 ## 2026-11-30-01：地表损坏按范围扩张并增加表面凹凸与粗糙度
 
 - **基线 / 前置**：`20e145f`、2026-11-24-02；延续用户要求的普通/严重损坏可区分，先核对GitHub源码和Epic贴花资料再实施。main与上游一致，无未知内容改动；完整工程差异仅换行格式。

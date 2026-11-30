@@ -1,0 +1,358 @@
+{
+  "date": "2026-11-30",
+  "engine": "UE 5.8 Mac Development Editor",
+  "method": "headless native isolated world + actual METAL_SM6 offscreen rendering",
+  "checks": {
+    "Native": {
+      "passed": true,
+      "checks": [
+        {
+          "check": "Actual grass material loaded",
+          "passed": true
+        },
+        {
+          "check": "Patched material defaults to disabled",
+          "passed": true
+        },
+        {
+          "check": "Actual component bound to dynamic material",
+          "passed": true
+        },
+        {
+          "check": "Protected actor excluded",
+          "passed": true
+        },
+        {
+          "check": "Player/NPC pawn excluded",
+          "passed": true
+        },
+        {
+          "check": "Instance count and collision unchanged",
+          "passed": true
+        },
+        {
+          "check": "Cross-region instance transforms unchanged",
+          "passed": true
+        },
+        {
+          "check": "Repeated bind does not stack materials",
+          "passed": true
+        },
+        {
+          "check": "Field update reuses MID and switches texture",
+          "passed": true
+        },
+        {
+          "check": "Late-loaded mesh receives field",
+          "passed": true
+        },
+        {
+          "check": "Destroy restores original materials",
+          "passed": true
+        },
+        {
+          "check": "Restore preserves another system's replacement",
+          "passed": true
+        },
+        {
+          "check": "Production world subsystems present",
+          "passed": true
+        },
+        {
+          "check": "Production preset table parses",
+          "passed": true
+        },
+        {
+          "check": "Normal state allocates no environment actor",
+          "passed": true
+        },
+        {
+          "check": "Grade 1 unchanged state reuses texture",
+          "passed": true
+        },
+        {
+          "check": "Grade 2 unchanged state reuses texture",
+          "passed": true
+        },
+        {
+          "check": "Grade 3 unchanged state reuses texture",
+          "passed": true
+        },
+        {
+          "check": "No field leaks into adjacent/protected zones",
+          "passed": true
+        },
+        {
+          "check": "Water channels never affect fire region",
+          "passed": true
+        },
+        {
+          "check": "Three grades monotonically expand and intensify",
+          "passed": true
+        },
+        {
+          "check": "Reset removes environment actor",
+          "passed": true
+        }
+      ]
+    },
+    "Render": {
+      "passed": true,
+      "checks": [
+        {
+          "check": "Load actual master Foliage/M_Tree_GlobalWind_Master",
+          "passed": true
+        },
+        {
+          "check": "Load actual master Foliage/M_Plants_Master",
+          "passed": true
+        },
+        {
+          "check": "Load actual master Foliage/M_Grass_Master",
+          "passed": true
+        },
+        {
+          "check": "Load actual master Foliage/M_FoliageBillboard_Master",
+          "passed": true
+        },
+        {
+          "check": "Load actual master Water/M_RiverMaster",
+          "passed": true
+        },
+        {
+          "check": "Load actual master Water/M_Water_Base",
+          "passed": true
+        },
+        {
+          "check": "M_Tree_GlobalWind_Master compiled shader map, no fallback",
+          "passed": true
+        },
+        {
+          "check": "M_Plants_Master compiled shader map, no fallback",
+          "passed": true
+        },
+        {
+          "check": "M_Grass_Master compiled shader map, no fallback",
+          "passed": true
+        },
+        {
+          "check": "M_FoliageBillboard_Master compiled shader map, no fallback",
+          "passed": true
+        },
+        {
+          "check": "M_RiverMaster compiled shader map, no fallback",
+          "passed": true
+        },
+        {
+          "check": "M_Water_Base compiled shader map, no fallback",
+          "passed": true
+        },
+        {
+          "check": "grass actual fixture loads",
+          "passed": true
+        },
+        {
+          "check": "grass original reference shader is ready, no checkerboard fallback",
+          "passed": true
+        },
+        {
+          "check": "grass patched default matches original graph pixels",
+          "passed": true
+        },
+        {
+          "check": "grass enabled neutral field matches disabled pixels",
+          "passed": true
+        },
+        {
+          "check": "grass grade1 delta affected=1.746 protected=0.000",
+          "passed": true
+        },
+        {
+          "check": "grass grade2 delta affected=3.801 protected=0.076",
+          "passed": true
+        },
+        {
+          "check": "grass grade3 delta affected=5.143 protected=0.078",
+          "passed": true
+        },
+        {
+          "check": "grass three grades change actual rendered pixels",
+          "passed": true
+        },
+        {
+          "check": "grass three grades increase rendered difference",
+          "passed": true
+        },
+        {
+          "check": "grass same mesh protected half stays unchanged",
+          "passed": true
+        },
+        {
+          "check": "grass disabled field restores rendered baseline",
+          "passed": true
+        },
+        {
+          "check": "grass density grade1 delta=12.034 protected=0.172",
+          "passed": true
+        },
+        {
+          "check": "grass density grade2 delta=18.139 protected=0.220",
+          "passed": true
+        },
+        {
+          "check": "grass density grade3 delta=21.911 protected=0.283",
+          "passed": true
+        },
+        {
+          "check": "Rendered grass thinning increases without changing instance count/collision",
+          "passed": true
+        },
+        {
+          "check": "Grass thinning leaves protected half unchanged",
+          "passed": true
+        },
+        {
+          "check": "Grass density reset restores pixels",
+          "passed": true
+        },
+        {
+          "check": "leaves actual fixture loads",
+          "passed": true
+        },
+        {
+          "check": "leaves original reference shader is ready, no checkerboard fallback",
+          "passed": true
+        },
+        {
+          "check": "leaves patched default matches original graph pixels",
+          "passed": true
+        },
+        {
+          "check": "leaves enabled neutral field matches disabled pixels",
+          "passed": true
+        },
+        {
+          "check": "leaves grade1 delta affected=1.170 protected=0.000",
+          "passed": true
+        },
+        {
+          "check": "leaves grade2 delta affected=2.368 protected=0.001",
+          "passed": true
+        },
+        {
+          "check": "leaves grade3 delta affected=3.484 protected=0.001",
+          "passed": true
+        },
+        {
+          "check": "leaves three grades change actual rendered pixels",
+          "passed": true
+        },
+        {
+          "check": "leaves three grades increase rendered difference",
+          "passed": true
+        },
+        {
+          "check": "leaves same mesh protected half stays unchanged",
+          "passed": true
+        },
+        {
+          "check": "leaves disabled field restores rendered baseline",
+          "passed": true
+        },
+        {
+          "check": "water actual fixture loads",
+          "passed": true
+        },
+        {
+          "check": "water original reference shader is ready, no checkerboard fallback",
+          "passed": true
+        },
+        {
+          "check": "water patched default matches original graph pixels",
+          "passed": true
+        },
+        {
+          "check": "water enabled neutral field matches disabled pixels",
+          "passed": true
+        },
+        {
+          "check": "water grade1 delta affected=1.955 protected=0.004",
+          "passed": true
+        },
+        {
+          "check": "water grade2 delta affected=6.619 protected=0.009",
+          "passed": true
+        },
+        {
+          "check": "water grade3 delta affected=17.779 protected=0.017",
+          "passed": true
+        },
+        {
+          "check": "water three grades change actual rendered pixels",
+          "passed": true
+        },
+        {
+          "check": "water three grades increase rendered difference",
+          "passed": true
+        },
+        {
+          "check": "water same mesh protected half stays unchanged",
+          "passed": true
+        },
+        {
+          "check": "water disabled field restores rendered baseline",
+          "passed": true
+        }
+      ]
+    }
+  },
+  "map_dependency_audit": {
+    "map": "/Game/DreamscapeSeries/DreamscapeTower/Maps/DemoMap",
+    "dependency_packages": 2353,
+    "patched_foliage_water_masters": [
+      "/Game/DreamscapeSeries/SharedResources/Materials/Foliage/M_FoliageBillboard_Master",
+      "/Game/DreamscapeSeries/SharedResources/Materials/Foliage/M_Grass_Master",
+      "/Game/DreamscapeSeries/SharedResources/Materials/Foliage/M_Plants_Master",
+      "/Game/DreamscapeSeries/SharedResources/Materials/Foliage/M_Tree_GlobalWind_Master",
+      "/Game/DreamscapeSeries/SharedResources/Materials/Water/M_RiverMaster",
+      "/Game/DreamscapeSeries/SharedResources/Materials/Water/M_Water_Base"
+    ],
+    "unpatched_foliage_water_masters": [],
+    "map_opened": false
+  },
+  "user_save_files_compared": 4,
+  "user_saves_unchanged": true,
+  "source_and_asset_sha256": {
+    "Source/demo3_UE58/ForestEnvironmentValidation.h": "a890eef8ffc5896c96f91f0cfbde3a74d4c4919c7d3cc302c7a4cfe1eaa8fa0f",
+    "Source/demo3_UE58/ForestEnvironmentValidation.cpp": "a490fe2d107c20dbd03f13ea8b7d92cbc6660c51c1dfccb4d64419e126b77c81",
+    "Source/demo3_UE58/ForestZoneEnvironment.h": "8b72b987d68080e9f46bab92ed01534bcc565c83fc57f35a570a8326c26f1496",
+    "Source/demo3_UE58/ForestZoneEnvironment.cpp": "fab34234955193ec3461978c06431b9927b770cf7d22926f11fd7c514d64d1b9",
+    "Source/demo3_UE58/ForestWorldZones.h": "4237c2571c21df27e0cf09916af669f7e254cb6d588d42063c75fa16d838d298",
+    "Source/demo3_UE58/ForestWorldZones.cpp": "2a7a8ed6fb7555a1160880f200319686990b71df6621612d26160d6eb4a52e30",
+    "Source/demo3_UE58/ForestZoneVisuals.h": "47879b8511d5753cd96f55203334e5ea7fec867fc1b24bc80f21ad2b4c17f544",
+    "Source/demo3_UE58/ForestZoneVisuals.cpp": "32fe07a136e9caf6355f5f6322af416871fedc3eff189a90b4f63f04d967a2c7",
+    "Source/demo3_UE58/demo3_UE58.Build.cs": "f4fb0e8340bb5059d9db4972da000375c9952179cc19b53d5eb43ef495c1ef52",
+    "Config/ForestZones.json": "74be43451a4dafe79add4c928c75b8be5f715fdc2b1e0ddb3efca3c73dd03b1b",
+    "Tools/Editor/run_zone_environment_checks.py": "e76af6b632c1cce426d034fdd554d6a989bb83f280117b965c0e739421646d47",
+    "Tools/Editor/install_zone_environment_materials.py": "b3179362e926416d71e42b13ec88385ac6212cbfed2895ab530625f6496fb0ad",
+    "Tools/Editor/check_zone_environment.py": "6ebd6fd811bf485f1895ce87fdb58015d8688167044a371a5c589862d4e065e8",
+    "Tools/Editor/render_zone_environment_checks.py": "ea86b8fd4e5041ce3c204a794eca409485eb704704ae3001fa7b1633e4319812",
+    "Tools/Editor/run_zone_environment_materials.py": "cf94d40e3fcec9e329bdc866989f9e22f05295d97e91384bfce1039c36b5600f",
+    "Tools/Editor/check_zone_material_coverage.py": "487fc3fe9cd93f96dfb88d20b5557aad2dac6f42d120e5474ee3166b32eb41c5",
+    "Content/DreamscapeSeries/SharedResources/Materials/Foliage/M_Tree_GlobalWind_Master.uasset": "1753833f6d7d26074899ae4033d16bb04412d4ccb32388de919b383f257f59c1",
+    "Content/DreamscapeSeries/SharedResources/Materials/Foliage/M_Plants_Master.uasset": "4c85302df8de09d4ad005e0302422ff8d0bc0e2e6e60a946f61ae5ab133fafca",
+    "Content/DreamscapeSeries/SharedResources/Materials/Foliage/M_Grass_Master.uasset": "543a2123ee28da2aadaa0cbd76e99fe8bdbaf3efbd0a494be7c1d023ffbec599",
+    "Content/DreamscapeSeries/SharedResources/Materials/Foliage/M_FoliageBillboard_Master.uasset": "041764b9524ae870855d5fb4a23d29480ae86a54a7c7b3354dedfc608429125a",
+    "Content/DreamscapeSeries/SharedResources/Materials/Water/M_RiverMaster.uasset": "084387ab916132a5b79a0c947294701779c37ca36d9f61c3f8c526f9ca431aee",
+    "Content/DreamscapeSeries/SharedResources/Materials/Water/M_Water_Base.uasset": "ebd67b507b0d02bae5cf0cd6adf43c4c00898fae2ed574991f5b567f60751447"
+  },
+  "limitations": [
+    "Isolated material fixtures, not a real-map playthrough",
+    "No Windows or packaged-game validation"
+  ],
+  "initial_failures_and_fixes": [
+    "Python CustomInput construction required explicit property assignment; asset transaction restored originals on failed install.",
+    "Whole-attributes custom wrapper replaced by selective Get/SetMaterialAttributes bridge before final validation.",
+    "Transient reference shader was not ready and rendered checkerboard; added synchronous shader completion and explicit no-fallback assertion. Final thresholds were not relaxed."
+  ]
+}

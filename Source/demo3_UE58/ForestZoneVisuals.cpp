@@ -11,7 +11,8 @@
 bool FForestZoneVisualPreset::IsValid() const
 {
  auto ValidColor=[](const FLinearColor& C){return FMath::IsFinite(C.R) && FMath::IsFinite(C.G) && FMath::IsFinite(C.B) && FMath::IsFinite(C.A) && C.R>=0 && C.G>=0 && C.B>=0;};
- return GroundDamageSeverity>=0 && GroundDamageSeverity<=3 && !Id.IsNone() && ValidColor(FogColor) && ValidColor(ResourceColor) && ValidColor(GroundColor) && FMath::IsFinite(GroundOpacity) && GroundOpacity>=0 && GroundOpacity<=1 &&
+ auto Unit=[](float X){return FMath::IsFinite(X) && X>=0 && X<=1;};
+ return Unit(FoliageWilt) && Unit(FoliageDensityLoss) && Unit(WaterTurbidity) && Unit(WaterAgitation) && GroundDamageSeverity>=0 && GroundDamageSeverity<=3 && !Id.IsNone() && ValidColor(FogColor) && ValidColor(ResourceColor) && ValidColor(GroundColor) && FMath::IsFinite(GroundOpacity) && GroundOpacity>=0 && GroundOpacity<=1 &&
   FMath::IsFinite(FogDensity) && FogDensity>=0 && FogDensity<=2 &&
   FMath::IsFinite(FogRadius) && FogRadius>=200 && FogRadius<=1500 &&
   FMath::IsFinite(ResourceScale) && ResourceScale>=.5f && ResourceScale<=1.5f &&

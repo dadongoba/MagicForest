@@ -1,6 +1,7 @@
 #include "ForestWorldZones.h"
 #include "ForestZonePolicy.h"
 #include "ForestGroundPattern.h"
+#include "ForestZoneEnvironment.h"
 #include "Engine/Texture2D.h"
 #include "ForestElementRegions.h"
 #include "DailyMushroomSubsystem.h"
@@ -242,6 +243,7 @@ void UForestWorldZones::ClearVisuals()
 {
  for(auto& Pair:VisualActors)if(IsValid(Pair.Value))Pair.Value->Destroy();
  VisualActors.Reset();AppliedVisualIds.Reset();
+ if(IsValid(Environment))Environment->Destroy();Environment=nullptr;EnvironmentSignature.Reset();
 }
 void UForestWorldZones::ApplyVisuals()
 {
@@ -332,4 +334,51 @@ void UForestWorldZones::ApplyVisuals()
    VisualActors.Add(Zone.ZoneId,Visual);AppliedVisualIds.Add(Zone.ZoneId,Id);
   }
  }
+ ApplyEnvironment();
+}
+
+void UForestWorldZones::ApplyEnvironment()
+{
+ auto* R=GetWorld()->GetSubsystem<UForestElementRegions>();if(!R)return;
+ struct FArea {FName Id;FVector Center;float Radius;FForestZoneVisualPreset Preset;};
+ TArray<FArea> Areas;FString Signature;FVector2D Min(MAX_dbl,MAX_dbl),Max(-MAX_dbl,-MAX_dbl);
+ for(const auto& Z:Zones)
+ {
+  const auto S=GetZoneState(Z.ZoneId);FForestZoneVisualPreset P;
+  const FName Id=S.MapStateId.IsNone()?S.StateId:S.MapStateId;
+  if(Z.bProtected || !FForestZoneVisualPreset::Find(Id,Layout.VisualPresets,P) ||
+   (P.FoliageWilt==0 && P.FoliageDensityLoss==0 && P.WaterTurbidity==0 && P.WaterAgitation==0))continue;
+  const FString N=Z.ZoneId.ToString();const float Radius=N.StartsWith(TEXT("water"))?R->WaterRadius:N.StartsWith(TEXT("fire"))?R->FireRadius:R->WindRadius;
+  Areas.Add({Z.ZoneId,Z.Center,Radius,P});
+  Min.X=FMath::Min(Min.X,Z.Center.X-Radius);Min.Y=FMath::Min(Min.Y,Z.Center.Y-Radius);
+  Max.X=FMath::Max(Max.X,Z.Center.X+Radius);Max.Y=FMath::Max(Max.Y,Z.Center.Y+Radius);
+  Signature+=N+Id.ToString()+Z.Center.ToString()+FString::Printf(TEXT("/%.3f/%.3f/%.3f/%.3f/%.3f;"),Radius,P.FoliageWilt,P.FoliageDensityLoss,P.WaterTurbidity,P.WaterAgitation);
+ }
+ if(Areas.IsEmpty())
+ {if(IsValid(Environment))Environment->Destroy();Environment=nullptr;EnvironmentSignature.Reset();return;}
+ if(EnvironmentSignature==Signature && IsValid(Environment)){Environment->BindLoadedMeshes();return;}
+ constexpr int32 Size=1024;const double Span=FMath::Max(Max.X-Min.X,Max.Y-Min.Y)+4;
+ Min-=FVector2D(2,2);
+ auto* Texture=UTexture2D::CreateTransient(Size,Size,PF_B8G8R8A8);if(!Texture)return;
+ Texture->SRGB=false;Texture->NeverStream=true;Texture->Filter=TF_Bilinear;Texture->AddressX=TA_Clamp;Texture->AddressY=TA_Clamp;
+ auto* Pixels=static_cast<FColor*>(Texture->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
+ for(int32 Y=0;Y<Size;++Y)for(int32 X=0;X<Size;++X)
+ {
+  const FVector P(Min.X+(X+.5)*Span/Size,Min.Y+(Y+.5)*Span/Size,0);FLinearColor Value(0,0,0,0);
+  const FName Zone=Locate(P);
+  for(const auto& A:Areas)if(A.Id==Zone)
+  {
+   const auto Inside=[&](double WX,double WY){return Locate(FVector(WX,WY,0))==A.Id;};
+   const double C=ForestGroundPattern::Coverage(P.X,P.Y,A.Center.X,A.Center.Y,A.Radius,Span/Size,Inside);
+   const double Damage=A.Preset.GroundDamageSeverity>0?ForestGroundPattern::Damage(P.X,P.Y,A.Preset.GroundDamageSeverity):1;
+   const float Strength=C*Damage;
+   const bool Water=A.Id.ToString().StartsWith(TEXT("water"));
+   Value=FLinearColor(A.Preset.FoliageWilt*Strength,A.Preset.FoliageDensityLoss*Strength,
+    Water?A.Preset.WaterTurbidity*Strength:0,Water?A.Preset.WaterAgitation*Strength:0);break;
+  }
+  Pixels[Y*Size+X]=Value.ToFColor(false);
+ }
+ Texture->GetPlatformData()->Mips[0].BulkData.Unlock();Texture->UpdateResource();
+ if(!IsValid(Environment))Environment=GetWorld()->SpawnActor<AForestZoneEnvironment>();
+ if(Environment){Environment->Configure(Texture,FLinearColor(Min.X,Min.Y,Span,0));EnvironmentSignature=Signature;}
 }
