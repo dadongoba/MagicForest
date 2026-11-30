@@ -47,6 +47,7 @@ private:
  TSharedPtr<STextBlock> TravelTarget,TravelStory,TravelFee;
  TSharedPtr<SButton> FinderConfirm;
  FName SelectedFinderPersona;
+ FName DisplayPortraitPersona;
  FString SelectedFee;
  FString LastTravelTarget,LastTravelFee,LastTravelStory;
  bool bFinderVisible=false;

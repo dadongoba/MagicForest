@@ -2,6 +2,17 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-01-01：补齐三位 NPC 的真实角色头像
+
+- **基线 / 前置**：`751aaeb`，前批2026-11-30-02。按用户要求补齐头像；制作与核对均未打开编辑器窗口。
+- **新增源码 / 工具**：`Source/demo3_UE58/ForestNPCPortraits.h/.cpp`（别名、图片与持久画刷）、`ForestNPCPortraitCapture.h/.cpp`（编辑器离屏拍摄和实际Slate预览）；`Tools/Editor/capture_npc_portraits.py`、`preview_npc_portraits.py`。
+- **新增图片**：`Content/UI/Textures/NPCPortraits/Novelist.png`、`Blacksmith.png`、`Operator.png`，均为现有NPC Blueprint真实模型渲染，512×576；没有改地图、模型或材质资产。
+- **修改**：`ForestNPCInteraction.h/.cpp`将选人、选物确认／展示和引路的头像占位接入真实图片并跟随目标切换；修正确认页纸张留白引起的栏宽挤压；`demo3_UE58.Build.cs`加入图片NonUFS清单和仅编辑器的SlateRHIRenderer依赖；`Docs/NPC_Finder_Preview.html`同步图片及目标切换。
+- **记录 / 预览**：新增[应用与验证说明](Docs/NPC_Portraits_2026-12-01.md)、`Docs/Tests/NPC_Portraits_2026-12-01.json`及`Docs/NPC_Portraits_2026-12-01/`五张实际Slate截图。
+- **应用 / 依赖**：同路径合并源码、PNG并重新编译；重新拍摄需要完整工程现有三个NPC Blueprint及模型，游戏显示使用提交的PNG，无配置迁移、地图替换或删除。
+- **本次验证**：完整Air工程UE5.8 Mac Development Editor编译链接通过；三张头像、1100／620宽度的实际Slate选择页、三个角色的确认页完成视觉核对；别名与独立画刷、同步哈希检查通过。未进行全地图游玩及Windows打包加载验证。
+- **上传状态**：待推送；推送后核对远端SHA，实际结果在交付消息中报告。
+
 ## 2026-11-30-02：区块状态接入树草枯萎、植被疏密和局部水面材质
 
 - **基线 / 前置**：`72389f1`、本日01。用户要求补齐植被/水面，参考GitHub实际源码，并允许无界面资产处理与自有测试；没有打开编辑器窗口。

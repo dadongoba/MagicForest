@@ -1,4 +1,5 @@
 #include "ForestNPCInteraction.h"
+#include "ForestNPCPortraits.h"
 #include "ForestAlchemy.h"
 #include "ForestElementCodex.h"
 #include "ForestIsometricPlayer.h"
@@ -61,13 +62,15 @@ namespace ForestUI
   }
   return View;
  }
- TSharedRef<SWidget> Portrait(float Width,float Height)
+ TSharedRef<SWidget> Portrait(TAttribute<FName> Persona,float Width,float Height)
  {
-  static const FSlateRoundedBoxBrush Frame(FLinearColor(1,1,1,.08f),FVector4(35,35,4,4),ForestTheme::Edge,1.f);
+  static const FSlateRoundedBoxBrush Frame(FLinearColor(1,1,1,.08f),FVector4(24,24,3,3),ForestTheme::Edge,1.f);
   return SNew(SBox).WidthOverride(Width).HeightOverride(Height)
-   [SNew(SBorder).BorderImage(&Frame).HAlign(HAlign_Center).VAlign(VAlign_Center)
-    [SNew(STextBlock).Text(FText::FromString(TEXT("头像待补"))).Font(FinderFont(12)).ColorAndOpacity(Muted).WrapTextAt(FMath::Max(1.f,Width-10.f)).Justification(ETextJustify::Center)]];
+   [SNew(SOverlay)
+    +SOverlay::Slot()[SNew(SBorder).BorderImage(&Frame)]
+    +SOverlay::Slot()[SNew(SImage).Image_Lambda([Persona](){return ForestNPCPortraits::BrushFor(Persona.Get());})]];
  }
+
 }
 
 void UForestNPCInteractionWidget::SetPanel(EPanel Mode)
@@ -96,7 +99,7 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
    .ButtonColorAndOpacity_Lambda([this,Persona](){return SelectedFinderPersona==Persona?ForestTheme::SelectedPaper:FLinearColor::White;})
    .OnClicked_Lambda([this,Persona,SafeName](){SelectedFinderPersona=Persona;Prompt->SetText(FText::FromString(FString::Printf(TEXT("想去见 %s · 还未消耗物品"),*SafeName)));return FReply::Handled();})
    [SNew(SVerticalBox)
-    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,0,0,12)[ForestUI::Portrait(100,112)]
+    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,0,0,12)[ForestUI::Portrait(Persona,100,112)]
     +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Role)).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted).Justification(ETextJustify::Center).AutoWrapText(true)]
     +SVerticalBox::Slot().AutoHeight().Padding(0,6)[SNew(STextBlock).Text(FText::FromString(Name)).Font(ForestUI::FinderFont(18)).ColorAndOpacity(ForestUI::Ink).Justification(ETextJustify::Center).AutoWrapText(true)]
     +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Detail)).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted).Justification(ETextJustify::Center).AutoWrapText(true)]]];
@@ -118,13 +121,13 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
   +SVerticalBox::Slot().FillHeight(1).Padding(0,16)
    [SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()
     [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(24,18))
-     +SWrapBox::Slot()[SNew(SBox).WidthOverride_Lambda([this](){const float Inner=FMath::Max(1.f,LayoutWidth-84.f);return LayoutWidth<880.f?Inner:(Inner-24.f)*.55f;})
+     +SWrapBox::Slot()[SNew(SBox).WidthOverride_Lambda([this](){const float Inner=FMath::Max(1.f,LayoutWidth-168.f);return LayoutWidth<880.f?Inner:(Inner-24.f)*.55f;})
       [SAssignNew(FinderGrid,SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(9,9))]]
-     +SWrapBox::Slot()[SNew(SBox).WidthOverride_Lambda([this](){const float Inner=FMath::Max(1.f,LayoutWidth-84.f);return LayoutWidth<880.f?Inner:(Inner-24.f)*.45f;})
+     +SWrapBox::Slot()[SNew(SBox).WidthOverride_Lambda([this](){const float Inner=FMath::Max(1.f,LayoutWidth-168.f);return LayoutWidth<880.f?Inner:(Inner-24.f)*.45f;})
       [SNew(SVerticalBox)
        +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,16)
         [SNew(SHorizontalBox)
-         +SHorizontalBox::Slot().AutoWidth().Padding(0,0,12,0)[ForestUI::Portrait(52,60)]
+         +SHorizontalBox::Slot().AutoWidth().Padding(0,0,12,0)[ForestUI::Portrait(TAttribute<FName>::CreateLambda([this](){return DisplayPortraitPersona;}),52,60)]
          +SHorizontalBox::Slot().FillWidth(1)[SNew(SVerticalBox)
           +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(bPresentingItem?TEXT("展示给面前的同伴"):TEXT("这次要去见"));}).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted)]
           +SVerticalBox::Slot().AutoHeight().Padding(0,4)[SAssignNew(FinderTargetName,STextBlock).Font(ForestUI::FinderFont(16)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]]]
@@ -140,7 +143,7 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
  TSharedRef<SWidget> Travel=SNew(SVerticalBox)
   +SVerticalBox::Slot().AutoHeight()
    [SNew(SHorizontalBox)
-    +SHorizontalBox::Slot().AutoWidth().Padding(0,0,14,0)[ForestUI::Portrait(52,60)]
+    +SHorizontalBox::Slot().AutoWidth().Padding(0,0,14,0)[ForestUI::Portrait(TAttribute<FName>::CreateLambda([this](){return DisplayPortraitPersona;}),52,60)]
     +SHorizontalBox::Slot().FillWidth(1)[SNew(SVerticalBox)
      +SVerticalBox::Slot().AutoHeight()[Text(TEXT("小物正在为你带路"),10)]
      +SVerticalBox::Slot().AutoHeight().Padding(0,5)[SAssignNew(TravelTarget,STextBlock).Font(ForestUI::FinderFont(19)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]]]
@@ -206,7 +209,7 @@ void UForestNPCInteractionWidget::ShowFinderSelection()
 }
 void UForestNPCInteractionWidget::ShowFinderConfirmation(const FString& CharacterName,const TArray<FString>& Items)
 {
- if(!Title.IsValid())return;bPresentingItem=false;SetPanel(EPanel::Confirming);SelectedFee.Reset();FinderGrid->ClearChildren();
+ if(!Title.IsValid())return;DisplayPortraitPersona=ForestNPCPortraits::CanonicalId(FName(*CharacterName));bPresentingItem=false;SetPanel(EPanel::Confirming);SelectedFee.Reset();FinderGrid->ClearChildren();
  Title->SetText(FText::FromString(TEXT("让一件小物为你带路")));Subtitle->SetText(FText::FromString(TEXT("从背包中选一件。确认启程后，将消耗其中 1 个。")));
  FinderTargetName->SetText(FText::FromString(CharacterName+(CharacterName==TEXT("Natta")?TEXT(" · 铁匠"):CharacterName==TEXT("Fawnia")?TEXT(" · 传信人"):TEXT(" · 小说家"))));ShowSelectedFee(TEXT(""));
  for(const FString& Key:Items)
@@ -241,7 +244,7 @@ void UForestNPCInteractionWidget::ShowTravel(const FString& CharacterName,const 
 {
  if(!TravelTarget.IsValid())return;
  if(Panel==EPanel::Travelling && LastTravelTarget==CharacterName && LastTravelFee==FeeItem && LastTravelStory==Story)return;
- LastTravelTarget=CharacterName;LastTravelFee=FeeItem;LastTravelStory=Story;SetPanel(EPanel::Travelling);
+ LastTravelTarget=CharacterName;LastTravelFee=FeeItem;LastTravelStory=Story;DisplayPortraitPersona=ForestNPCPortraits::CanonicalId(FName(*CharacterName));SetPanel(EPanel::Travelling);
  TravelTarget->SetText(FText::FromString(FString::Printf(TEXT("去见 %s"),*CharacterName)));
  TravelStory->SetText(FText::FromString(Story.IsEmpty()?TEXT("小物轻轻一颤，正在为你辨认林间的方向……"):Story));
  TravelFee->SetText(FText::FromString(FString::Printf(TEXT("已交付　%s ×1"),*ForestUI::ReadItem(GetWorld(),FeeItem).Name)));

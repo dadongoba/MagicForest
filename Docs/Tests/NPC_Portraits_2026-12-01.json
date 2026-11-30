@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-01",
+  "capture": {
+    "passed": true,
+    "portraits": [
+      {
+        "id": "Novelist",
+        "blueprint": "/Game/NPC/AI/BP_NPC_WanderTest.BP_NPC_WanderTest_C",
+        "skeletal_mesh": "/Game/KindWitch/Mesh/Parts/SK_Head.SK_Head",
+        "head_bone": "head",
+        "head_position": "X=5.963 Y=2.219 Z=53.974",
+        "ortho_width": 88,
+        "saved": true,
+        "width": 512,
+        "height": 576
+      },
+      {
+        "id": "Blacksmith",
+        "blueprint": "/Game/NPC/AI/BP_NPC_Natta_Wander.BP_NPC_Natta_Wander_C",
+        "skeletal_mesh": "/Game/Natta/Mesh/SK_Natta.SK_Natta",
+        "head_bone": "head",
+        "head_position": "X=8.891 Y=3.434 Z=62.695",
+        "ortho_width": 56,
+        "saved": true,
+        "width": 512,
+        "height": 576
+      },
+      {
+        "id": "Operator",
+        "blueprint": "/Game/NPC/AI/BP_NPC_Fawnia_Wander.BP_NPC_Fawnia_Wander_C",
+        "skeletal_mesh": "/Game/Fawnia/Mesh/SK_DRYAD.SK_DRYAD",
+        "head_bone": "head",
+        "head_position": "X=-0.563 Y=1.399 Z=73.921",
+        "ortho_width": 82,
+        "saved": true,
+        "width": 512,
+        "height": 576
+      }
+    ]
+  },
+  "slate_ui": {
+    "passed": true,
+    "source": "actual Slate widget offscreen",
+    "aliases_and_distinct_images": true
+  },
+  "visual_review": [
+    "Three actual NPC appearances reviewed; blacksmith framing tightened",
+    "Actual Slate selection at 1100 and 620 pixels reviewed",
+    "Actual confirmation avatars reviewed for all three NPCs"
+  ],
+  "source_and_image_sha256": {
+    "Source/demo3_UE58/ForestNPCInteraction.cpp": "765174690b89fa474f95a831478e1fdf1dbae0931278dbacc588fb475f8c56a5",
+    "Source/demo3_UE58/ForestNPCInteraction.h": "f67eefd9bf3886809969832433a3eb2d2146ee7bc1fe195b38de1e83e2d59d0c",
+    "Source/demo3_UE58/ForestNPCPortraits.cpp": "845a297ca40ab41e408725ad7e5012425f61fea89831bca57369f86290c59f04",
+    "Source/demo3_UE58/ForestNPCPortraits.h": "46bb0c6ad87bb942aa1966e16cc5cda7b289b555fe469491e6a392f3116920d1",
+    "Source/demo3_UE58/ForestNPCPortraitCapture.cpp": "29ab6dfadb76a2c42e33cb6850f0158fb70b168cb9f3b9872f4d145d199f3389",
+    "Source/demo3_UE58/ForestNPCPortraitCapture.h": "459263fc145417a55ca1d4329105b703d1e3f7dd8eede0860e77ef4fb5b639b4",
+    "Source/demo3_UE58/demo3_UE58.Build.cs": "08e00c34c0da817801fd3fd497bf1bace00a9bacf7810307c55ebfe0ea36437e",
+    "Tools/Editor/capture_npc_portraits.py": "5979427536caead824d00c3d7b9c07fbb7c52878e5cc31335cf352258d4fb2ae",
+    "Tools/Editor/preview_npc_portraits.py": "035a8aae6300e0f8755541ba374eda3d93337b512ba3adff82d5955cb4e20b1d",
+    "Content/UI/Textures/NPCPortraits/Novelist.png": "917e42b12b38d778a7f806847ae75d9bbd099a3bd9720b0643a44d2c9e35c778",
+    "Content/UI/Textures/NPCPortraits/Blacksmith.png": "39f79e335880c5f01bab8bd814da612503fe3b0ef01ae99f462cfb905a99a29f",
+    "Content/UI/Textures/NPCPortraits/Operator.png": "042575d32c64225390b404ff9b60e166f0f10ec1f81a8601c24ba80dcbea24a8"
+  },
+  "limitations": [
+    "No editor window opened",
+    "Not a full-map gameplay screenshot",
+    "Packaged Windows image loading not executed"
+  ]
+}
