@@ -25,4 +25,32 @@ namespace ForestGroundPattern
   const double Fine=std::sin(X*.021+Y*.015)*std::cos(Y*.017);
   return std::clamp(.7+(Disturbed?.28:.15)*Large+.06*Fine,.32,1.0);
  }
+ // Same field at every grade: increasing severity expands existing damage instead of relocating it.
+ inline double Smooth(double A,double B,double X)
+ {const double T=std::clamp((X-A)/(B-A),0.0,1.0);return T*T*(3-2*T);}
+ inline double Damage(double X,double Y,int Severity)
+ {
+  if(Severity<=0)return 0;
+  const double Field=.50+.26*std::sin(X*.0023+std::sin(Y*.0017))+
+   .16*std::cos(Y*.002-X*.0007)+.08*std::sin(X*.006+Y*.004);
+  const double Threshold=Severity==1?.76:Severity==2?.53:.28;
+  return Smooth(Threshold-.07,Threshold+.07,Field);
+ }
+ struct Surface {double Mask,Roughness,Height;};
+ inline Surface Sample(double X,double Y,int Severity,bool Wet)
+ {
+  const double Mask=Damage(X,Y,Severity);
+  const double Grain=.5+.5*std::sin(X*.038+std::sin(Y*.019))*std::cos(Y*.033);
+  // Shallow pits for dry damage; low smooth pooling for wet damage. Units are centimetres.
+  const double Height=-Mask*(8+Severity*8)*(Wet?.75:(.55+.45*Grain));
+  return {Mask,Wet?(.30-.035*Severity):(.78+.045*Severity),Height};
+ }
+ struct Normal {double X,Y,Z;};
+ inline Normal SurfaceNormal(double X,double Y,double Step,int Severity,bool Wet)
+ {
+  const double DX=(Sample(X+Step,Y,Severity,Wet).Height-Sample(X-Step,Y,Severity,Wet).Height)/(2*Step);
+  const double DY=(Sample(X,Y+Step,Severity,Wet).Height-Sample(X,Y-Step,Severity,Wet).Height)/(2*Step);
+  const double Length=std::sqrt(1+DX*DX+DY*DY);
+  return {-DX/Length,-DY/Length,1/Length};
+ }
 }

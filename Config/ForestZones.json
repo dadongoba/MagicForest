@@ -36,7 +36,8 @@
         "B": 0.065,
         "A": 1
       },
-      "GroundOpacity": 0.6
+      "GroundOpacity": 0.6,
+      "GroundDamageSeverity": 0
     },
     {
       "Id": "overgrown",
@@ -64,7 +65,8 @@
         "B": 0.05,
         "A": 1
       },
-      "GroundOpacity": 0.6
+      "GroundOpacity": 0.6,
+      "GroundDamageSeverity": 0
     },
     {
       "Id": "disturbed",
@@ -91,7 +93,8 @@
         "B": 0.32,
         "A": 1
       },
-      "GroundOpacity": 0.6
+      "GroundOpacity": 0.6,
+      "GroundDamageSeverity": 0
     },
     {
       "Id": "inactive",
@@ -118,7 +121,8 @@
         "B": 0.12,
         "A": 1
       },
-      "GroundOpacity": 0.7
+      "GroundOpacity": 0.7,
+      "GroundDamageSeverity": 0
     },
     {
       "Id": "weakened_s1",
@@ -145,7 +149,8 @@
         "B": 0.065,
         "A": 1
       },
-      "GroundOpacity": 0.21
+      "GroundOpacity": 0.85,
+      "GroundDamageSeverity": 1
     },
     {
       "Id": "weakened_s2",
@@ -172,7 +177,8 @@
         "B": 0.065,
         "A": 1
       },
-      "GroundOpacity": 0.42
+      "GroundOpacity": 0.85,
+      "GroundDamageSeverity": 2
     },
     {
       "Id": "weakened_s3",
@@ -199,7 +205,8 @@
         "B": 0.065,
         "A": 1
       },
-      "GroundOpacity": 0.6
+      "GroundOpacity": 0.85,
+      "GroundDamageSeverity": 3
     },
     {
       "Id": "overgrown_s1",
@@ -227,7 +234,8 @@
         "B": 0.05,
         "A": 1
       },
-      "GroundOpacity": 0.21
+      "GroundOpacity": 0.78,
+      "GroundDamageSeverity": 1
     },
     {
       "Id": "overgrown_s2",
@@ -255,7 +263,8 @@
         "B": 0.05,
         "A": 1
       },
-      "GroundOpacity": 0.42
+      "GroundOpacity": 0.78,
+      "GroundDamageSeverity": 2
     },
     {
       "Id": "overgrown_s3",
@@ -283,7 +292,8 @@
         "B": 0.05,
         "A": 1
       },
-      "GroundOpacity": 0.6
+      "GroundOpacity": 0.78,
+      "GroundDamageSeverity": 3
     },
     {
       "Id": "disturbed_s1",
@@ -310,7 +320,8 @@
         "B": 0.32,
         "A": 1
       },
-      "GroundOpacity": 0.21
+      "GroundOpacity": 0.85,
+      "GroundDamageSeverity": 1
     },
     {
       "Id": "disturbed_s2",
@@ -337,7 +348,8 @@
         "B": 0.32,
         "A": 1
       },
-      "GroundOpacity": 0.42
+      "GroundOpacity": 0.85,
+      "GroundDamageSeverity": 2
     },
     {
       "Id": "disturbed_s3",
@@ -364,7 +376,8 @@
         "B": 0.32,
         "A": 1
       },
-      "GroundOpacity": 0.6
+      "GroundOpacity": 0.85,
+      "GroundDamageSeverity": 3
     },
     {
       "Id": "inactive_s1",
@@ -391,7 +404,8 @@
         "B": 0.12,
         "A": 1
       },
-      "GroundOpacity": 0.24499999999999997
+      "GroundOpacity": 0.85,
+      "GroundDamageSeverity": 1
     },
     {
       "Id": "inactive_s2",
@@ -418,7 +432,8 @@
         "B": 0.12,
         "A": 1
       },
-      "GroundOpacity": 0.48999999999999994
+      "GroundOpacity": 0.85,
+      "GroundDamageSeverity": 2
     },
     {
       "Id": "inactive_s3",
@@ -445,7 +460,8 @@
         "B": 0.12,
         "A": 1
       },
-      "GroundOpacity": 0.7
+      "GroundOpacity": 0.85,
+      "GroundDamageSeverity": 3
     }
   ]
 }

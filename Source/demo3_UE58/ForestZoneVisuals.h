@@ -26,6 +26,7 @@ struct DEMO3_UE58_API FForestZoneVisualPreset
  UPROPERTY(EditAnywhere,BlueprintReadWrite) bool bUseRegionColor=false;
  UPROPERTY(EditAnywhere,BlueprintReadWrite) FLinearColor GroundColor=FLinearColor(.22f,.18f,.12f);
  UPROPERTY(EditAnywhere,BlueprintReadWrite) float GroundOpacity=.65f;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite) int32 GroundDamageSeverity=0;
  bool IsValid() const;
  void ResolveRegionColor(FName ZoneId);
  static bool Find(FName Id,const TArray<FForestZoneVisualPreset>& Rows,FForestZoneVisualPreset& Out);
@@ -39,7 +40,7 @@ class DEMO3_UE58_API AForestZoneVisuals : public AActor
 public:
  AForestZoneVisuals();
  void Configure(const TArray<FVector>& SurfacePoints,const FForestZoneVisualPreset& Preset);
- bool ConfigureGround(const FVector& Center,float Radius,UTexture2D* ColorMask,UTexture2D* PackedMask,const FForestZoneVisualPreset& Preset);
+ bool ConfigureGround(const FVector& Center,float Radius,UTexture2D* ColorMask,UTexture2D* PackedMask,UTexture2D* NormalMask,const FForestZoneVisualPreset& Preset);
  virtual void Tick(float DeltaTime) override;
 private:
  UPROPERTY() TObjectPtr<UDecalComponent> Ground;
@@ -48,6 +49,7 @@ private:
  UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GroundInstance;
  UPROPERTY() TObjectPtr<UTexture2D> GroundColorMask;
  UPROPERTY() TObjectPtr<UTexture2D> GroundPackedMask;
+ UPROPERTY() TObjectPtr<UTexture2D> GroundNormalMask;
  UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Motes;
  UPROPERTY() TArray<TObjectPtr<ULocalFogVolumeComponent>> Fog;
  UPROPERTY() TObjectPtr<UStaticMesh> MoteMesh;

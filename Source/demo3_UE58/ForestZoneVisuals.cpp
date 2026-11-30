@@ -11,7 +11,7 @@
 bool FForestZoneVisualPreset::IsValid() const
 {
  auto ValidColor=[](const FLinearColor& C){return FMath::IsFinite(C.R) && FMath::IsFinite(C.G) && FMath::IsFinite(C.B) && FMath::IsFinite(C.A) && C.R>=0 && C.G>=0 && C.B>=0;};
- return !Id.IsNone() && ValidColor(FogColor) && ValidColor(ResourceColor) && ValidColor(GroundColor) && FMath::IsFinite(GroundOpacity) && GroundOpacity>=0 && GroundOpacity<=1 &&
+ return GroundDamageSeverity>=0 && GroundDamageSeverity<=3 && !Id.IsNone() && ValidColor(FogColor) && ValidColor(ResourceColor) && ValidColor(GroundColor) && FMath::IsFinite(GroundOpacity) && GroundOpacity>=0 && GroundOpacity<=1 &&
   FMath::IsFinite(FogDensity) && FogDensity>=0 && FogDensity<=2 &&
   FMath::IsFinite(FogRadius) && FogRadius>=200 && FogRadius<=1500 &&
   FMath::IsFinite(ResourceScale) && ResourceScale>=.5f && ResourceScale<=1.5f &&
@@ -87,7 +87,7 @@ void AForestZoneVisuals::Tick(float DT)
  if(!Origins.IsEmpty())Motes->MarkRenderStateDirty();
 }
 
-bool AForestZoneVisuals::ConfigureGround(const FVector& Center,float Radius,UTexture2D* ColorMask,UTexture2D* PackedMask,const FForestZoneVisualPreset& Preset)
+bool AForestZoneVisuals::ConfigureGround(const FVector& Center,float Radius,UTexture2D* ColorMask,UTexture2D* PackedMask,UTexture2D* NormalMask,const FForestZoneVisualPreset& Preset)
 {
  if(!GroundBase || !ColorMask || !PackedMask)return false;
  // Use the existing house decal master. Check the real parameter types before assigning.
@@ -99,7 +99,10 @@ bool AForestZoneVisuals::ConfigureGround(const FVector& Center,float Radius,UTex
  GroundInstance=UMaterialInstanceDynamic::Create(GroundBase,this);
  GroundInstance->SetTextureParameterValue(TEXT("Color"),ColorMask);
  GroundInstance->SetTextureParameterValue(TEXT("ARMO"),PackedMask);
- if(FlatNormal)GroundInstance->SetTextureParameterValue(TEXT("Normal"),FlatNormal);
+ const bool HasNormal=Parameters.ContainsByPredicate([](const auto& P){return P.Name==TEXT("Normal");});
+ GroundNormalMask=NormalMask;
+ if(HasNormal)GroundInstance->SetTextureParameterValue(TEXT("Normal"),NormalMask?NormalMask:FlatNormal.Get());
+ else if(Preset.GroundDamageSeverity>0)UE_LOG(LogTemp,Warning,TEXT("Zone ground decal has no Normal texture parameter; surface relief is unavailable."));
  GroundInstance->SetScalarParameterValue(TEXT("Opacity Strength"),Preset.GroundOpacity);
  Ground->SetDecalMaterial(GroundInstance);
  Ground->DecalSize=FVector(20000,Radius,Radius);

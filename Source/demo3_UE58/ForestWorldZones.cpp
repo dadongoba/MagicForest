@@ -304,24 +304,30 @@ void UForestWorldZones::ApplyVisuals()
     if(T){T->SRGB=SRGB;T->NeverStream=true;T->Filter=TF_Bilinear;T->AddressX=TA_Clamp;T->AddressY=TA_Clamp;}
     return T;
    };
-   auto* Color=MakeTexture(true);auto* Packed=MakeTexture(false);
-   if(Color && Packed)
+   auto* Color=MakeTexture(true);auto* Packed=MakeTexture(false);auto* Normal=MakeTexture(false);
+   if(Color && Packed && Normal)
    {
     auto* Colors=static_cast<FColor*>(Color->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
     auto* Masks=static_cast<FColor*>(Packed->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
+    auto* Normals=static_cast<FColor*>(Normal->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
+    const bool Wet=Zone.ZoneId.ToString().StartsWith(TEXT("water"));
     for(int32 V=0;V<Resolution;++V)for(int32 U=0;U<Resolution;++U)
     {
      const auto P=ForestGroundPattern::WorldPoint((U+.5)/Resolution,(V+.5)/Resolution,Radius,Zone.Center.X,Zone.Center.Y);
      const auto Inside=[&](double X,double Y){return Locate(FVector(X,Y,Zone.Center.Z))==Zone.ZoneId;};
      const float Coverage=ForestGroundPattern::Coverage(P.X,P.Y,Zone.Center.X,Zone.Center.Y,Radius,2*Radius/Resolution,Inside);
      const float Mottle=ForestGroundPattern::Mottle(P.X,P.Y,Id==TEXT("disturbed"));
-     FLinearColor Tint=Preset.GroundColor*Mottle;Tint.A=Coverage;
+     const auto Surface=ForestGroundPattern::Sample(P.X,P.Y,Preset.GroundDamageSeverity,Wet);
+     const float Alpha=Coverage*(Preset.GroundDamageSeverity>0?Surface.Mask:1.0);
+     FLinearColor Tint=Preset.GroundColor*Mottle;Tint.A=Alpha;
      Colors[V*Resolution+U]=Tint.ToFColorSRGB();
-     Masks[V*Resolution+U]=FColor(255,230,0,FMath::RoundToInt(Coverage*255));
+     Masks[V*Resolution+U]=FColor(255,FMath::RoundToInt((Preset.GroundDamageSeverity>0?Surface.Roughness:.9)*255),0,FMath::RoundToInt(Alpha*255));
+     const auto N=ForestGroundPattern::SurfaceNormal(P.X,P.Y,2*Radius/Resolution,Preset.GroundDamageSeverity,Wet);
+     Normals[V*Resolution+U]=FColor(FMath::RoundToInt((N.X*.5+.5)*255),FMath::RoundToInt((N.Y*.5+.5)*255),FMath::RoundToInt((N.Z*.5+.5)*255),255);
     }
-    Color->GetPlatformData()->Mips[0].BulkData.Unlock();Packed->GetPlatformData()->Mips[0].BulkData.Unlock();
-    Color->UpdateResource();Packed->UpdateResource();
-    Visual->ConfigureGround(Zone.Center,Radius,Color,Packed,Preset);
+    Color->GetPlatformData()->Mips[0].BulkData.Unlock();Packed->GetPlatformData()->Mips[0].BulkData.Unlock();Normal->GetPlatformData()->Mips[0].BulkData.Unlock();
+    Color->UpdateResource();Packed->UpdateResource();Normal->UpdateResource();
+    Visual->ConfigureGround(Zone.Center,Radius,Color,Packed,Normal,Preset);
    }
    VisualActors.Add(Zone.ZoneId,Visual);AppliedVisualIds.Add(Zone.ZoneId,Id);
   }

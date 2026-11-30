@@ -23,5 +23,25 @@ int main()
  assert(Coverage(-1200,1500,0,0,4000,31.25,Inside)==0);
  // Near a sector edge stays empty rather than leaking under bilinear sampling.
  assert(Coverage(-2000,1,0,0,4000,31.25,Inside)==0);
+ // Severity must expand the same scars, preserve protected boundaries, and change more than tint.
+ double Area[4]={};int Relief=0;
+ for(int V=0;V<256;++V)for(int U=0;U<256;++U)
+ {
+  const auto P=WorldPoint((U+.5)/256,(V+.5)/256,4000,0,0);
+  const auto C=Coverage(P.X,P.Y,0,0,4000,31.25,Inside);
+  double Prev=0;
+  for(int Grade=1;Grade<=3;++Grade)
+  {
+   const auto S=Sample(P.X,P.Y,Grade,false);assert(S.Mask>=Prev && S.Mask<=1);Prev=S.Mask;
+   Area[Grade]+=C*S.Mask;assert(S.Roughness>=0 && S.Roughness<=1);
+   if(C==0)assert(C*S.Mask==0);
+   const auto N=SurfaceNormal(P.X,P.Y,31.25,Grade,false);
+   assert(std::abs(N.X*N.X+N.Y*N.Y+N.Z*N.Z-1)<1e-9 && N.Z>0);
+   if(C>0 && Grade==3 && std::hypot(N.X,N.Y)>.01)++Relief;
+  }
+  assert(Damage(P.X,P.Y,0)==0);
+ }
+ assert(Area[1]>100 && Area[2]>Area[1]*1.5 && Area[3]>Area[2]*1.25 && Relief>100);
+ std::cout<<"Grade coverage: "<<Area[1]<<", "<<Area[2]<<", "<<Area[3]<<"; relief pixels: "<<Relief<<"\n";
  std::cout<<"PASS: projected UV orientation, full-area coverage, protected holes, sector edges, deterministic mottling\n";
 }
