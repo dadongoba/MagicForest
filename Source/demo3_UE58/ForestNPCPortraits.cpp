@@ -6,7 +6,7 @@
 
 FName ForestNPCPortraits::CanonicalId(FName Id)
 {
- if(Id==TEXT("forest_witch") || Id==TEXT("novelist") || Id==TEXT("森林女巫"))return TEXT("novelist");
+ if(Id==TEXT("forest_witch") || Id==TEXT("novelist") || Id==TEXT("Morganna") || Id==TEXT("森林女巫"))return TEXT("novelist");
  if(Id==TEXT("natta") || Id==TEXT("blacksmith"))return TEXT("blacksmith");
  if(Id==TEXT("fawnia") || Id==TEXT("operator"))return TEXT("operator");
  return NAME_None;

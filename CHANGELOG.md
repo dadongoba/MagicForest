@@ -2,6 +2,15 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-01-02：小说家统一改名 Morganna，明确玩家才是女巫
+
+- **基线 / 前置**：`46b28bb`，前批本日01。按用户要求替换游戏内旧名，移除该NPC的女巫身份。
+- **修改显示 / 头像**：`Source/demo3_UE58/ForestNPCDialogueSubsystem.cpp`、`ForestNPCInteraction.cpp`、`ForestAlchemyUI.cpp`、`ForestMinimap.cpp`统一对话、找人／展示／引路、合成台、小地图为Morganna；`ForestNPCPortraits.cpp`增加新名字映射并保留旧别名兼容；`ForestNPCPortraitCapture.cpp`用新名验证确认页。
+- **修改提示词**：`Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/AlchemyPersonaProfiles.inl`修改小说家的姓名与日常身份；`AlchemyGameplaySubsystem.cpp`在共享对话连续性及世界推演身份中明确Morganna是小说家兼代笔人，玩家才是女巫，旧记忆不得恢复旧身份。保留九份委托、数值、三层人设和记忆接口。
+- **兼容 / 应用**：内部forest_witch、novelist编号和Blueprint／模型资源路径保留，不重置存档、委托、熟悉度或记忆。同路径合并并编译，无新地图或资产。历史记录及旧截图保留当时名称，不作为当前版本预览；`Docs/NPC_Finder_Preview.html`、`Daily_Arcana_Brewing_Preview.html`更新名字。
+- **本次验证**：完整Air工程UE5.8 Mac Development Editor编译链接通过（18.26秒）；现有人设策略与对话知识回归通过，九份数值及272条事实检查通过。运行源文件旧名残留仅为旧别名兼容及明确禁止旧身份的规则；Config JSON解码检查无旧名。未开UE编辑器窗口、未做本轮线上自由对话实测。
+- **上传状态**：待推送，推送后核对远端SHA并在交付报告结果。
+
 ## 2026-12-01-01：补齐三位 NPC 的真实角色头像
 
 - **基线 / 前置**：`751aaeb`，前批2026-11-30-02。按用户要求补齐头像；制作与核对均未打开编辑器窗口。

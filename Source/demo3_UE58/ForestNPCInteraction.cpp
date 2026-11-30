@@ -108,7 +108,7 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
   +SVerticalBox::Slot().FillHeight(1).Padding(0,16)
    [SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()
     [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(16,16))
-     +SWrapBox::Slot()[NpcCard(TEXT("小说家"),TEXT("森林女巫"),TEXT("在故事与魔法之间等候"),TEXT("forest_witch"))]
+     +SWrapBox::Slot()[NpcCard(TEXT("小说家"),TEXT("Morganna"),TEXT("在故事与魔法之间等候"),TEXT("forest_witch"))]
      +SWrapBox::Slot()[NpcCard(TEXT("铁匠"),TEXT("Natta"),TEXT("有话直说，也愿意帮你想办法"),TEXT("natta"))]
      +SWrapBox::Slot()[NpcCard(TEXT("传信人"),TEXT("Fawnia"),TEXT("穿行森林的传信人"),TEXT("fawnia"))]]]
   +SVerticalBox::Slot().AutoHeight()
@@ -261,7 +261,7 @@ FReply UForestNPCInteractionWidget::NativeOnPreviewKeyDown(const FGeometry& Geom
 {if(Event.GetKey()==EKeys::Escape){if(bFinderVisible)FinderCancelClicked();else CloseClicked();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(Geometry,Event);}
 AForestNPCInteraction::AForestNPCInteraction(){PrimaryActorTick.bCanEverTick=true;SetActorEnableCollision(false);InputPriority=100;}
 FString AForestNPCInteraction::CharacterName(const ACharacter* C) const
-{const FString Name=GetNameSafe(C);return Name.Contains(TEXT("Natta"))?TEXT("Natta"):Name.Contains(TEXT("Fawnia"))?TEXT("Fawnia"):TEXT("森林女巫");}
+{const FString Name=GetNameSafe(C);return Name.Contains(TEXT("Natta"))?TEXT("Natta"):Name.Contains(TEXT("Fawnia"))?TEXT("Fawnia"):TEXT("Morganna");}
 FName AForestNPCInteraction::PersonaId(const ACharacter* C) const
 {const FString Name=GetNameSafe(C);if(Name.Contains(TEXT("Natta")))return TEXT("natta");if(Name.Contains(TEXT("Fawnia")))return TEXT("fawnia");if(Name.Contains(TEXT("NPC_WanderTest")) || Name.Contains(TEXT("KindWitch")))return TEXT("forest_witch");return NAME_None;}
 bool AForestNPCInteraction::CanReach(ACharacter* C) const
@@ -352,7 +352,7 @@ void AForestNPCInteraction::HandleTravelNarrative(const FForestTravelNarrativeRe
 void AForestNPCInteraction::SelectNpcForFinding(const FName Persona)
 {
  if(FinderStage!=EFinderStage::Selecting && FinderStage!=EFinderStage::Confirming)return;PendingFinderPersona=Persona;PendingFeeItem.Reset();FinderStage=EFinderStage::Confirming;
- if(Widget){auto* Character=FindCharacterByPersona(Persona);Widget->ShowFinderConfirmation(Character?CharacterName(Character):(Persona==TEXT("natta")?TEXT("Natta"):Persona==TEXT("fawnia")?TEXT("Fawnia"):TEXT("森林女巫")),GetFeeItems());}
+ if(Widget){auto* Character=FindCharacterByPersona(Persona);Widget->ShowFinderConfirmation(Character?CharacterName(Character):(Persona==TEXT("natta")?TEXT("Natta"):Persona==TEXT("fawnia")?TEXT("Fawnia"):TEXT("Morganna")),GetFeeItems());}
 }
 void AForestNPCInteraction::SelectFeeItem(const FString& Item)
 {

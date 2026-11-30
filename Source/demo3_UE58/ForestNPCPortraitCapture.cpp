@@ -140,7 +140,7 @@ FString UForestNPCPortraitCapture::CaptureUIPreview()
  Passed&=ForestNPCPortraits::BrushFor(TEXT("novelist"))==N && ForestNPCPortraits::BrushFor(TEXT("blacksmith"))==B && ForestNPCPortraits::BrushFor(TEXT("operator"))==O;
  Widget->ShowFinderConfirmation(TEXT("Natta"),{});Passed&=Render(TEXT("Confirm_Blacksmith"),FVector2D(1100,760));
  Widget->ShowFinderConfirmation(TEXT("Fawnia"),{});Passed&=Render(TEXT("Confirm_Operator"),FVector2D(1100,760));
- Widget->ShowFinderConfirmation(TEXT("森林女巫"),{});Passed&=Render(TEXT("Confirm_Novelist"),FVector2D(1100,760));
+ Widget->ShowFinderConfirmation(TEXT("Morganna"),{});Passed&=Render(TEXT("Confirm_Novelist"),FVector2D(1100,760));
  Slate=SNullWidget::NullWidget;Widget=nullptr;W->DestroyWorld(false);
  return FString::Printf(TEXT("{\"passed\":%s,\"source\":\"actual Slate widget offscreen\",\"aliases_and_distinct_images\":%s}"),Passed?TEXT("true"):TEXT("false"),Passed?TEXT("true"):TEXT("false"));
 #else

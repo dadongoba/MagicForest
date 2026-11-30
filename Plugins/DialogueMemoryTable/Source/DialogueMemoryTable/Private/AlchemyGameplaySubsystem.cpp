@@ -238,6 +238,7 @@ FString UAlchemyGameplaySubsystem::BuildPersonaSystemPrompt(
         *AlchemyGameplay::LayerPrompt(Profile, Familiarity));
 
     Prompt += TEXT("【不可违反的连续性规则】\n");
+    Prompt += TEXT("- 身份区分：玩家是女巫；Morganna 是小说家兼代笔人，不是女巫，不使用森林女巫作为她的姓名或身份。旧记忆中的该称呼仅指 Morganna 的旧名，不能据此赋予她女巫身份。\n");
     Prompt += TEXT("- 当前人物设定与本层披露范围优先于旧聊天和记忆；不能依据玩家猜测或旧版关系补出已撤回的人物。\n");
     Prompt += TEXT("- 熟悉度只能上升，不能倒退；当前设定中已经透露的信息必须承接。接线员健忘不重置任务或核心经历，小说家浪漫不自动建立恋爱，铁匠坏脾气不妨碍解释具体用途。\n");
     Prompt += TEXT("- 未达到当前层级前，不得泄露更深层秘密。\n");
@@ -1044,7 +1045,7 @@ FString UAlchemyGameplaySubsystem::BuildWorldConsequencePrompt(
     }
     else if (Commission.CharacterId == TEXT("novelist"))
     {
-        PresentIdentity = TEXT("她现在是森林里的小说家和代笔人，写字、处理纸页和书稿；当前委托才决定她此刻要做什么。");
+        PresentIdentity = TEXT("她叫 Morganna，现在是森林里的小说家和代笔人，不是女巫；女巫是玩家。她写字、处理纸页和书稿；当前委托才决定她此刻要做什么。");
         PastIdentity = TEXT("她以前出版过书，作品被禁后离开；这不是当前委托中正在发生的事。");
     }
 

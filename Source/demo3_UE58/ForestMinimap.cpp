@@ -67,7 +67,7 @@ namespace
     if(Home)Line({FVector2f(P.X-6,P.Y),FVector2f(P.X,P.Y-6),FVector2f(P.X+6,P.Y),FVector2f(P.X,P.Y+6),FVector2f(P.X-6,P.Y)},Color,3,Layer+9);
     else Box(P-FVector2D(3,3),FVector2D(6,6),Color,Layer+9);
     FString Name=Label;if(Outside)Name+=FString::Printf(TEXT(" %.0fm"),FVector::Dist2D(Map->PlayerLocation,World)/100.);
-    const double LabelOffset=Home?10:Label==TEXT("Fawnia")?-5:Label==TEXT("女巫")?-30:-17;
+    const double LabelOffset=Home?10:Label==TEXT("Fawnia")?-5:Label==TEXT("Morganna")?-30:-17;
     const FVector2D LabelPos(FMath::Clamp(P.X+9,Origin.X+4,Origin.X+Side-65),FMath::Clamp(P.Y+LabelOffset,Origin.Y+3,Origin.Y+Side-15));
     Text(Name,LabelPos+FVector2D(1,1),9,FLinearColor::Black,Layer+10);Text(Name,LabelPos,9,Color,Layer+11);
    };
@@ -125,7 +125,7 @@ void UForestMinimapWidget::UpdateMap(float DT)
  for(auto& Weak:NPCs)if(auto* NPC=Weak.Get())
  {
   FForestMapMarker M;M.Location=NPC->GetActorLocation();const FString N=NPC->GetName();
-  M.Label=N.Contains(TEXT("Natta"))?TEXT("Natta"):N.Contains(TEXT("Fawnia"))?TEXT("Fawnia"):TEXT("女巫");
+  M.Label=N.Contains(TEXT("Natta"))?TEXT("Natta"):N.Contains(TEXT("Fawnia"))?TEXT("Fawnia"):TEXT("Morganna");
   M.Color=N.Contains(TEXT("Natta"))?FLinearColor(.55f,.8f,1):N.Contains(TEXT("Fawnia"))?FLinearColor(1,.65f,.5f):FLinearColor(.83f,.64f,1);Markers.Add(M);
  }
  if(auto Widget=GetCachedWidget())Widget->Invalidate(EInvalidateWidgetReason::Paint);

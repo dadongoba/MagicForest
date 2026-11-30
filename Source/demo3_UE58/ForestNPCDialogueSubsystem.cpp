@@ -45,7 +45,7 @@ void UForestNPCDialogueSubsystem::RegisterForestPersonas()
  auto* Gameplay=GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>();
  const TArray<FName> Ids={TEXT("forest_witch"),TEXT("natta"),TEXT("fawnia")};
  const TArray<FName> SourceIds={TEXT("novelist"),TEXT("blacksmith"),TEXT("operator")};
- const TArray<FString> Names={TEXT("森林女巫"),TEXT("Natta"),TEXT("Fawnia")};
+ const TArray<FString> Names={TEXT("Morganna"),TEXT("Natta"),TEXT("Fawnia")};
  for(int32 I=0;I<Ids.Num();++I)
  {
   FDialoguePersonaProfile Profile;
@@ -252,7 +252,7 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
 FString UForestNPCDialogueSubsystem::OfflineReply(const FString& Text) const
 {
  if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->IsNpcDisconnected(ActiveNpc))return A->OutcomeFallback(ActiveNpc);
- const FString Name=ActiveNpc==TEXT("natta")?TEXT("Natta"):ActiveNpc==TEXT("fawnia")?TEXT("Fawnia"):TEXT("森林女巫");
+ const FString Name=ActiveNpc==TEXT("natta")?TEXT("Natta"):ActiveNpc==TEXT("fawnia")?TEXT("Fawnia"):TEXT("Morganna");
  FString Previous;for(const auto& S:GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>()->GetLedgerSnapshot().NpcStates)if(S.NpcId==ActiveNpc)Previous=AlchemyPersonaPolicy::ContextText(ActiveNpc,S.LastExchangeSummary);
  if(Text.Contains(TEXT("记得")) && !Previous.IsEmpty())return FString::Printf(TEXT("我是%s。记得，上次我们聊到：%s"),*Name,*Previous);
  const FName Canon=AlchemyPersonaPolicy::CanonicalId(ActiveNpc);
