@@ -60,6 +60,7 @@ public:
  UPROPERTY() TArray<FForestBrewRecord> Brews;
  UPROPERTY() TArray<FString> Epilogues;
  UPROPERTY() TArray<FString> EpilogueSources;
+ UPROPERTY() TMap<int32,FString> EpiloguePlans;
  UPROPERTY() TArray<int32> AcceptedCommissions;
  UPROPERTY() int32 PendingAdvanceFromDay=0;
  UPROPERTY() FString PendingResultId;
@@ -95,6 +96,8 @@ private:
  bool bEndingPreview=false;
  TArray<FForestBrewRecord> PreviewRecords;
  int32 EndingPageIndex=0;
+ int32 EndingTextPage=0,EndingTextChapter=-1;
+ float EndingReadWidth=820.f,EndingReadHeight=220.f;
  bool bEndingHistory=false;
  int32 GuidePage=0;
  int32 GuideCommission=0;
@@ -117,9 +120,9 @@ class DEMO3_UE58_API UForestConsequenceRequest : public UObject
 public:
  TWeakObjectPtr<UForestAlchemy> Owner;
  FString ReceiptId;
- bool bEpilogue=false,bEpilogueReview=false;
- int32 EpilogueIndex=0,EpilogueRepairs=0;
- FString EpilogueCandidate;
+ bool bEpilogue=false,bEpilogueReview=false,bEpiloguePlanning=false,bEpiloguePlanReview=false;
+ int32 EpilogueIndex=0,EpilogueRepairs=0,EpiloguePlanRepairs=0;
+ FString EpilogueCandidate,EpiloguePlan;
  bool bNoticePending=false,bNoticeReview=false;
  FString CandidateNotice;
  UFUNCTION() void Completed(bool bSuccess,const FString& Text);
@@ -177,6 +180,7 @@ public:
  const FForestBrewRecord* PendingResult() const;
  void FinishResult();
  void StartEpilogue();
+ void RequestEpilogueStory(UForestConsequenceRequest* Context);
  void HandleEpilogue(UForestConsequenceRequest* Context,bool Success,const FString& Text);
  FString EpilogueText(int32 Page) const;
  bool IsEpiloguePending() const{return EpilogueRequest!=nullptr;}

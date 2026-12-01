@@ -1,0 +1,133 @@
+{
+  "source": "Production prompts via Python HTTP, synthetic counterfactual fixtures, not UE playthrough; no keys persisted",
+  "results": [
+    {
+      "case": "failed_sealing",
+      "source": {
+        "world_people": [
+          {
+            "name": "Natta",
+            "current_identity": "女性铁匠",
+            "allowed_disclosed_past": "曾参与安置办清理运动，亲手拆除住处装置和旧物，真心赞同，有人反对，有人后来被带走，不知道其去向。"
+          },
+          {
+            "name": "Fawnia",
+            "current_identity": "女性传信跑腿人，曾在总局接线监听",
+            "allowed_disclosed_past": "曾在总局接线并监听，按要求记录、标记人们谈话。有人被标记后被带走，其中有自己交上去的记录。知道后当晚却睡得很好；对自己已习惯这一切的惊惧促使她离开。没有绑定某位具体受害者。她想要的风与声音，是一通没有被监听的电话，是无需记录、上报的私人谈话。"
+          },
+          {
+            "name": "Morganna",
+            "current_identity": "女性小说家兼代笔人",
+            "allowed_disclosed_past": "曾出版三本书，作品因作者身份不当被禁，被告知以后不用写了，当晚逃走，没有带走样书。"
+          }
+        ],
+        "ending_context": {
+          "last_day": 3,
+          "ending_reason": "三日完整收官；其余同伴完成当日委托"
+        },
+        "meta_events": [
+          {
+            "event_id": "E1",
+            "day": 1,
+            "person": "Fawnia",
+            "task_purpose": "帮助小舟赶路并保护信袋",
+            "authoritative_result": "小舟顺利抵达，信袋完好。",
+            "no_future_commissions": false
+          },
+          {
+            "event_id": "E2",
+            "day": 2,
+            "person": "Fawnia",
+            "task_purpose": "封装运输药粉，防止散失或受潮",
+            "authoritative_result": "药剂未能用于封装，运输准备受阻。",
+            "no_future_commissions": true
+          }
+        ],
+        "executed_history": [],
+        "final_snapshot": {
+          "name": "Fawnia",
+          "personality": "女性，热情活泼话多，健忘小事但记路好。",
+          "current_identity": "森林接线员兼传信跑腿人",
+          "allowed_disclosed_past": "曾在总局接线并监听，按要求记录、标记人们谈话。有人被标记后被带走，其中有自己交上去的记录。知道后当晚却睡得很好；对自己已习惯这一切的惊惧促使她离开。没有绑定某位具体受害者。她想要的风与声音，是一通没有被监听的电话，是无需记录、上报的私人谈话。",
+          "latest_people": [
+            {
+              "event_id": "E2",
+              "day": 2,
+              "person": "Fawnia",
+              "task_purpose": "封装运输药粉，防止散失或受潮",
+              "authoritative_result": "药剂未能用于封装，运输准备受阻。",
+              "no_future_commissions": true
+            }
+          ]
+        },
+        "source_contract": "人工构造结算夹具；假设所列过去均已披露。不补未发生的第三次失败委托。"
+      },
+      "runs": [
+        {
+          "text": "暴雨过后第三天，交换站的铁皮屋顶还在滴水。Fawnia蹲在操作台下面，把烧焦的线头一根根剪掉。她记得这条路——从森林到山外，她跑过多少趟，信袋在背上颠得发烫，但从来没丢过。所以当交换站短路、所有人都说“找Fawnia”的时候，她拎着工具就来了。\n\n麻烦是跟着电话铃一起来的。听筒里那个声音她认得，总局的老同事，语气像在派单：“把记录格式恢复，最近这片可疑谈话不少，你按老规矩报上来。”Fawnia的手停在记录本边上，指头已经摸到纸页了。以前她就是这么做的，记下来，标好，交上去。那天晚上她照样吃得下睡得着。后来她怕的就是这个——睡得太好了。\n\n门在这时候被推开，Natta扛着一捆铁件进来，雨水顺着她肩膀往下淌。她是来换药的，可药粉封装那批货出了岔子，跑腿的送不过来，她只好自己走一趟。她刚把铁件搁下，就听见听筒里总局的声音在说“上报”。Natta的脸沉了沉，没等Fawnia开口，她先说话了：“我以前拆过人家的住处。装置、旧物，一间一间拆，我那时候觉得对。”她顿了顿，“现在我不修带监听标记的东西。你这台，修不修？”\n\nFawnia把记录本合上了。她对着听筒说：“线路只转接，不记录。”然后拔掉了那根连着总局的插线，把它缠好丢进抽屉。她重新接了一根手动线，只接私人通话——这是她一直想要的东西，一通没人听着的电话。\n\n傍晚Morganna来了，没进门，从门缝底下塞进一页稿纸，上面压了张字条：用没登记的线传出去，别署我的名。Fawnia把稿子夹进信袋，从新接的线路上发了出去。Morganna没要回旧名，也没拿稿子去换什么安全，她只是写，换个法子写。\n\nNatta把那捆铁件留下了，说交换站的支架该换了，她接这活，但声明只修铁，不碰任何带标记的装置。Fawnia没再提总局的事，她开始教两个年轻跑腿人怎么记路、怎么封包，业务少了，但每条线都通得清楚。Morganna在隔壁租了间小屋，夜里灯亮着，纸页翻动的声音从墙那边传过来。\n\n雨又下起来的时候，Fawnia坐在操作台前，听筒搁在架子上，没有记录本。她伸手把窗推开一条缝，风灌进来，带着湿铁和松脂的气味。",
+          "han_count": 674,
+          "review": {
+            "facts_consistent": true,
+            "disclosures_safe": true,
+            "no_added_people": true,
+            "chronology_consistent": true,
+            "woven_not_recapped": true,
+            "causally_grounded": true,
+            "reason": "正文未转移物品主人或地点，未改写已发生事件；Fawnia、Natta、Morganna均为女性，代词正确；人物篇以Fawnia为中心，森林篇未出现；新人物仅为未具名旧同事和两个年轻跑腿人，未冒充为三天内已交往事实；E1作为交换站故障时人们找Fawnia接线并赋予操作权限的条件，E2作为Natta亲自带铁件来换药并当场面对过去的阻碍，删去本局经历则故事不成立；正文讲述角色生活与选择，未解释生成约束或替因果辩护。"
+          },
+          "passed": true
+        }
+      ],
+      "plan": {
+        "new_event": "森林边缘的旧电话交换站因暴雨短路，Fawnia被叫去临时接线。她发现线路另一端是总局旧同事，对方要求她恢复监听记录格式并上报“可疑谈话”。同时，Natta带着一批修补好的铁件来换药，Morganna匿名送来一页新写的小说稿，要求Fawnia用未登记线路传给山外出版商。三条线在同一间接线室交汇：Fawnia必须在恢复旧监听、保住新私人线路、以及帮Morganna传稿之间做出操作选择；Natta在场听见总局声音后，第一次公开说出自己拆过别人家。",
+        "causal_links": [
+          {
+            "meta_event_id": "E1",
+            "role": "condition",
+            "consequence_used": "Fawnia在E1中完好送达信袋，证明她能可靠跑通森林与外界之间的实物线路，因此旧交换站故障时人们首先找她接线，她拥有操作台的实际权限。"
+          },
+          {
+            "meta_event_id": "E2",
+            "role": "obstacle",
+            "consequence_used": "E2中药粉封装失败，运输准备受阻，导致Natta必须亲自带铁件到接线室换药，而不是通过常规跑腿完成；她的出现使Fawnia无法独自处理总局来电，也迫使Natta当场面对自己拆旧物的过去。"
+          }
+        ],
+        "career_life_resolution": "Fawnia没有恢复总局监听格式，而是把交换站改成只接私人通话的手动接线台，继续做森林接线员兼跑腿人，但不再为任何机构记录谈话；她开始教两个年轻跑腿人记路和封包，业务范围缩小却更稳定。Natta的铁匠铺接到交换站修复铁件的活，她接下但声明不再拆任何人的住处。Morganna没有取回样书，她用匿名稿换来的钱租下接线室隔壁的小间，继续写，但不再署旧名。",
+        "past_present_choice": "Fawnia过去在总局监听时习惯性记录并上报，当晚却睡得很好；这次总局旧同事的声音从听筒里传来，她先本能地伸手去拿记录本，随后把本子合上，选择只转接、不记录。Natta过去真心赞同清理运动，亲手拆过住处装置；这次她听见总局要求上报，没有替自己辩解，而是当着Fawnia的面说出自己拆过什么，并拒绝再修任何带监听标记的装置。Morganna过去因作者身份被禁、逃走时没带样书；这次她本可以把稿子交给总局换安全，但她选择匿名从私人线路传出，不要求恢复旧名。",
+        "departure_decision": "Fawnia留在森林。她刚把交换站改成私人线路，年轻跑腿人还需要她教记路；她也不再需要靠离开来证明自己不是监听者。Natta留在森林继续打铁，但不再接总局相关的修复活。Morganna暂时留下写下一部稿子，等私人线路稳定后再决定是否去山外见出版商。"
+      },
+      "plan_valid": true,
+      "plan_reviews": [
+        {
+          "plan": {
+            "new_event": "森林边缘的旧电话交换站因暴雨短路，Fawnia被叫去临时接线。她发现线路另一端是总局旧同事，对方要求她恢复监听记录格式并上报“可疑谈话”。同时，Natta带着一批修补好的铁件来换药，Morganna匿名送来一页新写的小说稿，要求Fawnia用未登记线路传给山外出版商。三条线在同一间接线室交汇：Fawnia必须在恢复旧监听、保住新私人线路、以及帮Morganna传稿之间做出操作选择；Natta在场听见总局声音后，第一次公开说出自己拆过别人家。",
+            "causal_links": [
+              {
+                "meta_event_id": "E1",
+                "role": "condition",
+                "consequence_used": "Fawnia在E1中完好送达信袋，证明她能可靠跑通森林与外界之间的实物线路，因此旧交换站故障时人们首先找她接线，她拥有操作台的实际权限。"
+              },
+              {
+                "meta_event_id": "E2",
+                "role": "obstacle",
+                "consequence_used": "E2中药粉封装失败，运输准备受阻，导致Natta必须亲自带铁件到接线室换药，而不是通过常规跑腿完成；她的出现使Fawnia无法独自处理总局来电，也迫使Natta当场面对自己拆旧物的过去。"
+              }
+            ],
+            "career_life_resolution": "Fawnia没有恢复总局监听格式，而是把交换站改成只接私人通话的手动接线台，继续做森林接线员兼跑腿人，但不再为任何机构记录谈话；她开始教两个年轻跑腿人记路和封包，业务范围缩小却更稳定。Natta的铁匠铺接到交换站修复铁件的活，她接下但声明不再拆任何人的住处。Morganna没有取回样书，她用匿名稿换来的钱租下接线室隔壁的小间，继续写，但不再署旧名。",
+            "past_present_choice": "Fawnia过去在总局监听时习惯性记录并上报，当晚却睡得很好；这次总局旧同事的声音从听筒里传来，她先本能地伸手去拿记录本，随后把本子合上，选择只转接、不记录。Natta过去真心赞同清理运动，亲手拆过住处装置；这次她听见总局要求上报，没有替自己辩解，而是当着Fawnia的面说出自己拆过什么，并拒绝再修任何带监听标记的装置。Morganna过去因作者身份被禁、逃走时没带样书；这次她本可以把稿子交给总局换安全，但她选择匿名从私人线路传出，不要求恢复旧名。",
+            "departure_decision": "Fawnia留在森林。她刚把交换站改成私人线路，年轻跑腿人还需要她教记路；她也不再需要靠离开来证明自己不是监听者。Natta留在森林继续打铁，但不再接总局相关的修复活。Morganna暂时留下写下一部稿子，等私人线路稳定后再决定是否去山外见出版商。"
+          },
+          "review": {
+            "causal_valid": true,
+            "history_consistent": true,
+            "character_consistent": true,
+            "resolution_supported": true,
+            "reason": "因果链接具体使用了E1（送达信袋证明可靠跑腿与实物线路经验）和E2（药粉封装失败导致运输受阻，Natta亲自带铁件换药）的结果，未将事件封装类比为技能或雇佣关系。未改写三天内结果、断线方向或物件归属；Natta、Fawnia、Morganna的过去严格分离，未合并共事或旧经历；角色行为与已知性格及披露过去一致。职业人生与去留选择基于真实条件与风险，允许新后果且不强制治愈或原谅。"
+          }
+        }
+      ],
+      "plan_review_passed": true,
+      "passed": true
+    }
+  ]
+}

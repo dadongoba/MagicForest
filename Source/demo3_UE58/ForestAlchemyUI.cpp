@@ -1,5 +1,9 @@
 #include "ForestAlchemy.h"
 #include "ForestEnding.h"
+#include "ForestReadingPages.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Rendering/SlateRenderer.h"
+#include "Fonts/FontMeasure.h"
 #include "ForestNPCPortraits.h"
 #include "AlchemyDialogueKnowledge.h"
 #include "AlchemyGameplaySubsystem.h"
@@ -49,7 +53,12 @@ void UForestBrewWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
  Frame->SetWidthOverride(Width);Frame->SetHeightOverride(Height);
  const bool Compact=Width<900.f;
  Paper->SetPadding(Compact?FMargin(18,32,18,36):FMargin(32,40,32,44));
- if(bCompact!=Compact){bCompact=Compact;Refresh();}
+ const float ReadWidth=FMath::Max(80.f,FMath::Min(820.f,Width-(Compact?36.f:64.f)-32.f));
+ const float PortraitHeight=EndingPageIndex>0?(Compact?128.f:174.f):0.f;
+ const float ReadHeight=FMath::Max(64.f,Height-(Compact?68.f:84.f)-80.f-PortraitHeight-144.f);
+ const bool ReadingResize=FMath::Abs(ReadWidth-EndingReadWidth)>8.f || FMath::Abs(ReadHeight-EndingReadHeight)>8.f;
+ EndingReadWidth=ReadWidth;EndingReadHeight=ReadHeight;
+ if(bCompact!=Compact || ((Owner.IsValid()&&Owner->IsCampaignCompleted())&&ReadingResize)){bCompact=Compact;Refresh();}
 }
 
 void UForestBrewWidget::Refresh()
@@ -142,6 +151,8 @@ void UForestBrewWidget::Refresh()
   EndingPageIndex=FMath::Clamp(EndingPageIndex,0,3);
   Body->AddSlot().AutoHeight()[BrewUI::Text(Ending.Early?FString::Printf(TEXT("旅程止于第 %d 天"),Ending.LastDay):TEXT("三日旅程 · 尾声"),23)];
   Body->AddSlot().AutoHeight().Padding(0,8,0,12)[BrewUI::Text(FString::Printf(TEXT("%d / 4 · %s"),EndingPageIndex+1,bEndingPreview?(EndingPageIndex<3?*Ending.People[EndingPageIndex].Name:TEXT("森林与你")):(EndingPageIndex==0?TEXT("森林与你"):*Ending.People[EndingPageIndex-1].Name)),13)];
+  TArray<FString> ReadingPages;
+  if(EndingTextChapter!=EndingPageIndex){EndingTextChapter=EndingPageIndex;EndingTextPage=0;}
   auto Content=SNew(SVerticalBox);
   if(bEndingHistory)
   {
@@ -159,7 +170,16 @@ void UForestBrewWidget::Refresh()
     +SHorizontalBox::Slot().AutoWidth().Padding(0,0,24,0)[SNew(SBox).WidthOverride(bCompact?100:140).HeightOverride(bCompact?112:158)[SNew(SImage).Image(ForestNPCPortraits::BrushFor(P.Persona))]]
     +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[BrewUI::Text(P.Name+TEXT(" · ")+P.Role,22)]];}
    const FString Prose=A->EpilogueText(EndingPageIndex);
-   Content->AddSlot().AutoHeight()[BrewUI::Text(Prose.IsEmpty()?(A->IsEpiloguePending()?TEXT("正在编织旅程的后日谈……"):TEXT("这一篇后日谈尚未生成。你可以重试，也可以先查看旅程记录。")):Prose,17)];
+   if(!Prose.IsEmpty()){
+    const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();const auto Font=ForestTheme::Font(24);
+    const float LineHeight=FMath::Max(30.f,Measure->Measure(TEXT("国"),Font).Y*1.45f);
+    std::u16string Source;for(TCHAR C:Prose)Source.push_back(static_cast<char16_t>(C));
+    const auto Pages=ForestReadingPages::Split(Source,EndingReadWidth,FMath::Max(1,FMath::FloorToInt(EndingReadHeight/LineHeight)),[&](char16_t C){TCHAR Glyph[2]={static_cast<TCHAR>(C),0};return Measure->Measure(Glyph,Font).X;});
+    for(const auto& Page:Pages){FString Part;for(char16_t C:Page)Part.AppendChar(static_cast<TCHAR>(C));ReadingPages.Add(Part);}
+    EndingTextPage=FMath::Clamp(EndingTextPage,0,ReadingPages.Num()-1);
+    Content->AddSlot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(EndingReadWidth)
+     [SNew(STextBlock).Text(FText::FromString(ReadingPages[EndingTextPage])).Font(Font).ColorAndOpacity(ForestTheme::Ink).WrapTextAt(EndingReadWidth).LineHeightPercentage(1.45f)]];
+   }else Content->AddSlot().AutoHeight()[BrewUI::Text(A->IsEpiloguePending()?TEXT("正在编织旅程的后日谈……"):TEXT("这一篇后日谈尚未生成。你可以重试，也可以先查看旅程记录。"),17)];
    if(!A->IsEpiloguePending() && Prose.IsEmpty())Content->AddSlot().AutoHeight().Padding(0,18)[BrewUI::Button(TEXT("重试生成后日谈"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->StartEpilogue();return FReply::Handled();}))];
   }
   else if(EndingPageIndex<3)
@@ -186,12 +206,18 @@ void UForestBrewWidget::Refresh()
    Content->AddSlot().AutoHeight().Padding(0,18)[BrewUI::Text(TEXT("旅程在这里结束。每一份帮助与失误，都留在已经发生的事情里。"),16)];
   }
   Body->AddSlot().FillHeight(1).Padding(0,8)[SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()[Content]];
+  if(!bEndingHistory && ReadingPages.Num()>1){auto ReadingNav=SNew(SHorizontalBox);
+   ReadingNav->AddSlot().AutoWidth()[SNew(SBox).IsEnabled(EndingTextPage>0)[BrewUI::Button(TEXT("前一页"),FOnClicked::CreateLambda([this](){EndingTextPage=FMath::Max(0,EndingTextPage-1);Refresh();return FReply::Handled();}))]];
+   ReadingNav->AddSlot().FillWidth(1).HAlign(HAlign_Center).VAlign(VAlign_Center)[BrewUI::Text(FString::Printf(TEXT("正文 %d / %d"),EndingTextPage+1,ReadingPages.Num()),13)];
+   ReadingNav->AddSlot().AutoWidth()[SNew(SBox).IsEnabled(EndingTextPage+1<ReadingPages.Num())[BrewUI::Button(TEXT("后一页"),FOnClicked::CreateLambda([this](){++EndingTextPage;Refresh();return FReply::Handled();}))]];
+   Body->AddSlot().AutoHeight().Padding(0,8,0,0)[ReadingNav];
+  }
   auto Nav=SNew(SHorizontalBox);
   Nav->AddSlot().AutoWidth()[BrewUI::Button(bEndingHistory?TEXT("返回尾声"):TEXT("旅程回顾"),FOnClicked::CreateLambda([this](){bEndingHistory=!bEndingHistory;Refresh();return FReply::Handled();}))];
   if(!bEndingHistory) {
-   if(EndingPageIndex>0)Nav->AddSlot().AutoWidth().Padding(12,0)[BrewUI::Button(TEXT("上一页"),FOnClicked::CreateLambda([this](){--EndingPageIndex;Refresh();return FReply::Handled();}))];
+   if(EndingPageIndex>0)Nav->AddSlot().AutoWidth().Padding(12,0)[BrewUI::Button(TEXT("上一章"),FOnClicked::CreateLambda([this](){--EndingPageIndex;Refresh();return FReply::Handled();}))];
    Nav->AddSlot().FillWidth(1)[SNew(SBox)];
-   if(EndingPageIndex<3)Nav->AddSlot().AutoWidth()[BrewUI::Button(TEXT("下一页"),FOnClicked::CreateLambda([this](){++EndingPageIndex;Refresh();return FReply::Handled();}),true)];
+   if(EndingPageIndex<3)Nav->AddSlot().AutoWidth()[BrewUI::Button(TEXT("下一章"),FOnClicked::CreateLambda([this](){++EndingPageIndex;Refresh();return FReply::Handled();}),true)];
    else Nav->AddSlot().AutoWidth()[BrewUI::Button(TEXT("结束旅程 · 退出游戏"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->ExitJourney();return FReply::Handled();}),true)];
   }
   Body->AddSlot().AutoHeight().Padding(0,12,0,0)[Nav];
