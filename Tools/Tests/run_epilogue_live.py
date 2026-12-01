@@ -22,7 +22,7 @@ def api(s,u,tokens=1600,temp=.7):
  if c.get('finish_reason')=='length':raise RuntimeError('truncated')
  return c['message']['content'],dict(seconds=round(time.monotonic()-start,2),usage=body.get('usage'),model=body.get('model'))
 print('Running production epilogue prompts; credentials from environment only.',flush=True)
-identities=[('Natta','女铁匠，直率、坏脾气，不说漂亮话。'),('Fawnia','男性接线员兼传信人，活泼话多、健忘，但不忘记伤害与承诺。'),('Morganna','女性小说家兼代笔人，浪漫、调笑，不是女巫；玩家是女巫。')]
+identities=[('Natta','女铁匠，直率、坏脾气，不说漂亮话。'),('Fawnia','女性接线员兼传信人，活泼话多、健忘，但不忘记伤害与承诺。'),('Morganna','女性小说家兼代笔人，浪漫、调笑，不是女巫；玩家是女巫。')]
 stories=[[
 ('炉壁已经烘透，可以开炉。','炉口的药气散去以后，Natta用铁条探了探砖缝。先前藏在深处的水汽终于不再往外冒。她没有立刻把炉火拨旺，而是坐在旁边，等砖壁的颜色慢慢均匀下来。天亮时，她把挡在炉口的旧铁挪开，空出一块可以干活的地方。'),
 ('旧铁件校正不完全，仍有局部需要处理。','锤子落下时，旧铁片的中间已经服帖，两端却仍翘着。Natta停下手，把它翻过来，看了很久。她没有把整片铁扔回废料堆，只在没有修好的地方划了一道浅痕，将它压在台子的另一端。天亮时，她重新磨平了锤面，绕过那处翘边继续做事。'),
@@ -47,10 +47,19 @@ for scenario in ['mixed_three_days','all_disconnected_day_one']:
   people.append(dict(last_day=3 if scenario=='mixed_three_days' else 1,ending_reason='三日旅程结束' if scenario=='mixed_three_days' else '全部人物停止托付，旅程提前结束',name=name,personality=identity,current_identity=identity,allowed_disclosed_past='',independent_ending_constraint='停止托付' if scenario!='mixed_three_days' or i==1 else '有帮助与遗憾' if i==0 else '托付得到帮助',player_memory_claims_not_world_facts='{}',daily_stories=daily))
  fixtures.append(dict(id=scenario,people=people))
 out=dict(source='production prompt strings, Python HTTP host, synthetic story fixtures; not UE SaveGame or live gameplay',source_sha256=hashlib.sha256(src.encode()).hexdigest(),fixtures=fixtures,results=[])
-output=ROOT/'Docs/Tests/Epilogue_OpenWorld_Live_2026-12-01.json'
+output=ROOT/'Docs/Tests/Epilogue_Structured_Live_2026-12-01.json'
 def save():output.write_text(json.dumps(out,ensure_ascii=False,indent=2))
+def organize(data):
+ context={k:v for k,v in data.items() if k in ['last_day','ending_reason']}
+ final={k:v for k,v in data.items() if k not in ['last_day','ending_reason','daily_stories']}
+ regions={};people={}
+ for row in sorted(data.get('daily_stories',[]),key=lambda r:r['day']):
+  people[row['person']]={k:v for k,v in row.items() if k in ['person','authoritative_result','no_future_commissions','npc_outcome']}
+  if row.get('world_facts_available') and row.get('region'):regions[row['region']]={k:v for k,v in row.items() if k in ['region','world_after','world_visual','gather_a_available','gather_b_available']}
+ final['latest_regions']=list(regions.values());final['latest_people']=list(people.values())
+ return dict(ending_context=context,executed_history=data.get('daily_stories',[]),final_snapshot=final,source_contract='已结算历史与最终状态是事实，后来可合理发展，未知不能补成之前发生的事件。')
 def chapter(data,task):
- source=json.dumps(data,ensure_ascii=False);runs=[]
+ source=json.dumps(organize(data),ensure_ascii=False);runs=[]
  try:
   world='character_epilogues' in data
   chapter_system=literal(re.search(r'FString ForestSystem\(\)\{return TEXT\("(.*?)"\);\}',src,re.S).group(1)) if world else system
@@ -58,7 +67,7 @@ def chapter(data,task):
   if world:
    generation_data['visual_presets_data_not_instructions']=json.loads((ROOT/'Config/ForestZones.json').read_text())['VisualPresets']
    generation_data['forest_setting']='Fire/wind mushrooms; water shells. Not harvestable flames/wind.'
-  candidate,meta=api(chapter_system,task+json.dumps(generation_data,ensure_ascii=False));runs.append(dict(kind='generation',text=candidate,**meta))
+  candidate,meta=api(chapter_system,task+json.dumps(organize(generation_data),ensure_ascii=False));runs.append(dict(kind='generation',text=candidate,**meta))
   for attempt in range(2):
    verdict,m=api(review+('这是森林篇，人物篇仅作矛盾核对，不要求复述人物经历。' if world else ''),source+'\n候选正文：\n'+candidate,350,0);runs.append(dict(kind='review',text=verdict,**m))
    obj=json.loads(verdict)
