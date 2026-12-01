@@ -58,6 +58,8 @@ public:
  UPROPERTY() TArray<FForestDailyMajor> Majors;
  UPROPERTY() TArray<FName> DiscoveredMajorIds;
  UPROPERTY() TArray<FForestBrewRecord> Brews;
+ UPROPERTY() TArray<FString> Epilogues;
+ UPROPERTY() TArray<FString> EpilogueSources;
  UPROPERTY() TArray<int32> AcceptedCommissions;
  UPROPERTY() int32 PendingAdvanceFromDay=0;
  UPROPERTY() FString PendingResultId;
@@ -115,6 +117,9 @@ class DEMO3_UE58_API UForestConsequenceRequest : public UObject
 public:
  TWeakObjectPtr<UForestAlchemy> Owner;
  FString ReceiptId;
+ bool bEpilogue=false,bEpilogueReview=false;
+ int32 EpilogueIndex=0,EpilogueRepairs=0;
+ FString EpilogueCandidate;
  bool bNoticePending=false,bNoticeReview=false;
  FString CandidateNotice;
  UFUNCTION() void Completed(bool bSuccess,const FString& Text);
@@ -171,6 +176,10 @@ public:
  void ConfirmBrew();
  const FForestBrewRecord* PendingResult() const;
  void FinishResult();
+ void StartEpilogue();
+ void HandleEpilogue(UForestConsequenceRequest* Context,bool Success,const FString& Text);
+ FString EpilogueText(int32 Page) const;
+ bool IsEpiloguePending() const{return EpilogueRequest!=nullptr;}
  void HandleConsequence(UForestConsequenceRequest* Context,bool bSuccess,const FString& Text);
  bool bNarrativePending=false;
  void RefreshUI();
@@ -181,6 +190,9 @@ public:
  bool bConfirming=false;
 private:
  UPROPERTY() TObjectPtr<UForestConsequenceRequest> ConsequenceRequest;
+ UPROPERTY() TObjectPtr<UForestConsequenceRequest> EpilogueRequest;
+ bool bEpilogueAttempted=false;
+ double EpilogueStarted=0;
  UPROPERTY() TObjectPtr<UForestAlchemySave> Save;
  UPROPERTY() TObjectPtr<UInputComponent> Input;
  UPROPERTY() TObjectPtr<UForestBrewWidget> Workbench;

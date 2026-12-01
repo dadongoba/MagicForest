@@ -235,6 +235,8 @@ void UForestAlchemy::Tick(float DT)
  if(!GetWorld() || !GetWorld()->IsGameWorld())return;if(!bReady){Setup();return;}if(!Player.IsValid() || !Player->GetPawn())return;
  if(bNarrativePending && GetWorld()->GetTimeSeconds()-ConsequenceStarted>45)HandleConsequence(ConsequenceRequest,false,TEXT("timeout"));
  if(PendingResult()){if(!IsWorkbenchOpen())OpenWorkbench();return;}
+ if(EpilogueRequest && FPlatformTime::Seconds()-EpilogueStarted>40)HandleEpilogue(EpilogueRequest,false,TEXT("timeout"));
+ if(IsCampaignCompleted() && !bEpilogueAttempted && !PendingResult())StartEpilogue();
  if(IsCampaignCompleted()){Focus.Reset();if(Notice)Notice->SetVisibility(ESlateVisibility::Collapsed);if(!IsWorkbenchOpen())OpenWorkbench();return;}
  if(!SyncDay())return;ScanTime+=DT;SpawnTime+=DT;if(ScanTime>=.75f){ScanTime=0;Discover();}if(bNeedsCabinSpawn && SpawnTime>=.5f){SpawnTime=0;StartInCabin();}
  Focus=FindFocus();const bool bFocusedBottle=Focus.IsValid() && ForestAlchemy::IsBottle(Focus->FindComponentByClass<UStaticMeshComponent>());
@@ -406,7 +408,7 @@ void UForestAlchemy::ConfirmBrew()
  Sequence.Reset();SelectedSlot=INDEX_NONE;bConfirming=false;Status.Reset();GenerateConsequence();RefreshUI();
 }
 TStatId UForestAlchemy::GetStatId() const{RETURN_QUICK_DECLARE_CYCLE_STAT(UForestAlchemy,STATGROUP_Tickables);}
-void UForestAlchemy::Deinitialize(){if(ConsequenceRequest)ConsequenceRequest->Owner.Reset();ConsequenceRequest=nullptr;CloseMajorDrawReveal();if(Workbench)Workbench->RemoveFromParent();if(Player.IsValid() && Input)Player->PopInputComponent(Input);if(Notice)Notice->RemoveFromParent();Super::Deinitialize();}
+void UForestAlchemy::Deinitialize(){if(EpilogueRequest)EpilogueRequest->Owner.Reset();EpilogueRequest=nullptr;if(ConsequenceRequest)ConsequenceRequest->Owner.Reset();ConsequenceRequest=nullptr;CloseMajorDrawReveal();if(Workbench)Workbench->RemoveFromParent();if(Player.IsValid() && Input)Player->PopInputComponent(Input);if(Notice)Notice->RemoveFromParent();Super::Deinitialize();}
 
 const FForestBrewRecord* UForestAlchemy::PendingResult() const
 {
@@ -414,7 +416,7 @@ const FForestBrewRecord* UForestAlchemy::PendingResult() const
  return Save->Brews.FindByPredicate([this](const auto& R){return R.ReceiptId==Save->PendingResultId;});
 }
 void UForestConsequenceRequest::Completed(bool bSuccess,const FString& Text)
-{if(Owner.IsValid())Owner->HandleConsequence(this,bSuccess,Text);}
+{if(Owner.IsValid()){if(bEpilogue)Owner->HandleEpilogue(this,bSuccess,Text);else Owner->HandleConsequence(this,bSuccess,Text);}}
 void UForestAlchemy::GenerateConsequence()
 {
  const auto* R=PendingResult();if(!R || bNarrativePending || (!R->Narrative.IsEmpty() && (!R->WorldOutcome.bDisconnected || !R->PlayerNotice.IsEmpty())))return;

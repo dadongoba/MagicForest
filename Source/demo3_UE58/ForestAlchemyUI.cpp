@@ -141,7 +141,7 @@ void UForestBrewWidget::Refresh()
   const auto Ending=ForestEnding::Calculate(Records,bEndingPreview?3:A->GetDay());
   EndingPageIndex=FMath::Clamp(EndingPageIndex,0,3);
   Body->AddSlot().AutoHeight()[BrewUI::Text(Ending.Early?FString::Printf(TEXT("旅程止于第 %d 天"),Ending.LastDay):TEXT("三日旅程 · 尾声"),23)];
-  Body->AddSlot().AutoHeight().Padding(0,8,0,12)[BrewUI::Text(FString::Printf(TEXT("%d / 4 · %s"),EndingPageIndex+1,EndingPageIndex<3?*Ending.People[EndingPageIndex].Name:TEXT("森林与你")),13)];
+  Body->AddSlot().AutoHeight().Padding(0,8,0,12)[BrewUI::Text(FString::Printf(TEXT("%d / 4 · %s"),EndingPageIndex+1,bEndingPreview?(EndingPageIndex<3?*Ending.People[EndingPageIndex].Name:TEXT("森林与你")):(EndingPageIndex==0?TEXT("森林与你"):*Ending.People[EndingPageIndex-1].Name)),13)];
   auto Content=SNew(SVerticalBox);
   if(bEndingHistory)
   {
@@ -152,6 +152,15 @@ void UForestBrewWidget::Refresh()
     Content->AddSlot().AutoHeight()[BrewUI::Text(FString::Printf(TEXT("需要：火%d / 风%d / 水%d\n成品：火%d / 风%d / 水%d"),R.Result.Target.Fire,R.Result.Target.Wind,R.Result.Target.Water,R.Result.Actual.Fire,R.Result.Actual.Wind,R.Result.Actual.Water),13)];
     Content->AddSlot().AutoHeight().Padding(0,8)[BrewUI::Text(R.Narrative,15)];
    }
+  }
+  else if(!bEndingPreview)
+  {
+   if(EndingPageIndex>0){const auto& P=Ending.People[EndingPageIndex-1];Content->AddSlot().AutoHeight().Padding(0,0,0,16)[SNew(SHorizontalBox)
+    +SHorizontalBox::Slot().AutoWidth().Padding(0,0,24,0)[SNew(SBox).WidthOverride(bCompact?100:140).HeightOverride(bCompact?112:158)[SNew(SImage).Image(ForestNPCPortraits::BrushFor(P.Persona))]]
+    +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[BrewUI::Text(P.Name+TEXT(" · ")+P.Role,22)]];}
+   const FString Prose=A->EpilogueText(EndingPageIndex);
+   Content->AddSlot().AutoHeight()[BrewUI::Text(Prose.IsEmpty()?(A->IsEpiloguePending()?TEXT("正在编织旅程的后日谈……"):TEXT("这一篇后日谈尚未生成。你可以重试，也可以先查看旅程记录。")):Prose,17)];
+   if(!A->IsEpiloguePending() && Prose.IsEmpty())Content->AddSlot().AutoHeight().Padding(0,18)[BrewUI::Button(TEXT("重试生成后日谈"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->StartEpilogue();return FReply::Handled();}))];
   }
   else if(EndingPageIndex<3)
   {

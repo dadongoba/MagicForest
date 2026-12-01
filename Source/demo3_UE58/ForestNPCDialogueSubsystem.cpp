@@ -394,3 +394,12 @@ int32 UForestNPCDialogueSubsystem::GetPendingSummaryCount() const
 {return 0;} // Compatibility: the end-of-session summarizer has been retired.
 void UForestNPCDialogueSubsystem::Deinitialize()
 {EndConversation();Persist();for(auto R:Requests)R->Owner.Reset();Requests.Reset();Super::Deinitialize();}
+
+FString UForestNPCDialogueSubsystem::GetEpilogueDisclosures(FName Id) const
+{
+ if(!Save)return FString();const FForestConversationRow* RowPtr=Save->Rows.FindByPredicate([&](const auto& R){return R.NpcId==Id;});
+ if(!RowPtr || RowPtr->KnowledgeRevision!=AlchemyDialogueKnowledge::Revision || RowPtr->KnowledgeFingerprint!=AlchemyDialogueKnowledge::Fingerprint())return FString();
+ FAlchemyCommissionDefinition C;const auto Canon=AlchemyPersonaPolicy::CanonicalId(Id);
+ if(!GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>()->GetCommission(Canon==TEXT("blacksmith")?1:Canon==TEXT("operator")?4:7,C))return FString();
+ FString Out;for(const auto& F:AlchemyDialogueKnowledge::Facts(C,3))if(F.Id.ToString().StartsWith(TEXT("person.")) && RowPtr->DeliveredPersonaFacts.Contains(F.Id))Out+=F.Text+TEXT("\n");return Out;
+}

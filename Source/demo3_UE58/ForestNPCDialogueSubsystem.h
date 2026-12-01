@@ -93,6 +93,7 @@ public:
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FString GetTranscript() const;
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FString GetStatus() const{return Status;}
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FName GetActiveNpcId() const{return ActiveNpc;}
+ FString GetEpilogueDisclosures(FName NpcId) const;
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FString GetCompactMemoryJson(FName NpcId) const;
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue|Memory") bool SetRoundMemoryContext(FName NpcId,const FString& Json,FString& OutError);
  UFUNCTION(BlueprintPure,Category="NPC Dialogue|Memory") FString GetRoundMemoryContext(FName NpcId) const;
