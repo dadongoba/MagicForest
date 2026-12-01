@@ -1,0 +1,525 @@
+{
+  "source": "production prompt strings, Python HTTP host, synthetic story fixtures; not UE SaveGame or live gameplay",
+  "source_sha256": "9ad5f3dcca8da29916b0f8391e496018432490a02cf0ed124207b815e0f1df2d",
+  "fixtures": [
+    {
+      "id": "mixed_three_days",
+      "people": [
+        {
+          "last_day": 3,
+          "ending_reason": "三日旅程结束",
+          "name": "Natta",
+          "personality": "女铁匠，直率、坏脾气，不说漂亮话。",
+          "current_identity": "女铁匠，直率、坏脾气，不说漂亮话。",
+          "allowed_disclosed_past": "",
+          "independent_ending_constraint": "有帮助与遗憾",
+          "player_memory_claims_not_world_facts": "{}",
+          "daily_stories": [
+            {
+              "day": 1,
+              "person": "Natta",
+              "story": "炉口的药气散去以后，Natta用铁条探了探砖缝。先前藏在深处的水汽终于不再往外冒。她没有立刻把炉火拨旺，而是坐在旁边，等砖壁的颜色慢慢均匀下来。天亮时，她把挡在炉口的旧铁挪开，空出一块可以干活的地方。",
+              "fact_fallback": false,
+              "authoritative_result": "炉壁已经烘透，可以开炉。",
+              "no_future_commissions": false,
+              "world_before": 0,
+              "world_after": 0,
+              "world_facts_available": true
+            },
+            {
+              "day": 2,
+              "person": "Natta",
+              "story": "锤子落下时，旧铁片的中间已经服帖，两端却仍翘着。Natta停下手，把它翻过来，看了很久。她没有把整片铁扔回废料堆，只在没有修好的地方划了一道浅痕，将它压在台子的另一端。天亮时，她重新磨平了锤面，绕过那处翘边继续做事。",
+              "fact_fallback": false,
+              "authoritative_result": "旧铁件校正不完全，仍有局部需要处理。",
+              "no_future_commissions": false,
+              "world_before": 0,
+              "world_after": 0,
+              "world_facts_available": true
+            },
+            {
+              "day": 3,
+              "person": "Natta",
+              "story": "最后一处接缝合拢以后，Natta提起那件旧铁，试着让它承受重量。它撑住了。昨天划出的浅痕没有被磨去，她的拇指沿着那里停了一下。她把它挂回能够伸手取到的地方，废料堆里于是空出了一个位置。",
+              "fact_fallback": false,
+              "authoritative_result": "旧铁件重新锻接可用，但前一天的翘边仍留下痕迹。",
+              "no_future_commissions": false,
+              "world_before": 0,
+              "world_after": 0,
+              "world_facts_available": true
+            }
+          ]
+        },
+        {
+          "last_day": 3,
+          "ending_reason": "三日旅程结束",
+          "name": "Fawnia",
+          "personality": "男性接线员兼传信人，活泼话多、健忘，但不忘记伤害与承诺。",
+          "current_identity": "男性接线员兼传信人，活泼话多、健忘，但不忘记伤害与承诺。",
+          "allowed_disclosed_past": "",
+          "independent_ending_constraint": "停止托付",
+          "player_memory_claims_not_world_facts": "{}",
+          "daily_stories": [
+            {
+              "day": 1,
+              "person": "Fawnia",
+              "story": "Fawnia到岸时还在自言自语，走上岸才想起先检查信袋。他拍掉袋角的水珠，把绳结重新勒紧。天亮前他已经走过那段熟悉的小路，手里空出的绳头随着步子轻轻晃动。",
+              "fact_fallback": false,
+              "authoritative_result": "小舟赶路顺利，信袋完好。",
+              "no_future_commissions": false,
+              "world_before": 0,
+              "world_after": 0,
+              "world_facts_available": true
+            },
+            {
+              "day": 2,
+              "person": "Fawnia",
+              "story": "那瓶药没有送到工作处。Fawnia把等着封口的纸包重新排好，又数了一次。他数到一半便停了，拉紧袋口，把袋子搁在脚边。你来时，他仍然先打了招呼；等你问起下一趟，他却摇了头。这一回他没有说自己忘了。",
+              "fact_fallback": false,
+              "authoritative_result": "药粉没有获得可用药剂，运输封装未完成，停止后续委托。",
+              "no_future_commissions": true,
+              "world_before": 0,
+              "world_after": 3,
+              "world_facts_available": true
+            }
+          ]
+        },
+        {
+          "last_day": 3,
+          "ending_reason": "三日旅程结束",
+          "name": "Morganna",
+          "personality": "女性小说家兼代笔人，浪漫、调笑，不是女巫；玩家是女巫。",
+          "current_identity": "女性小说家兼代笔人，浪漫、调笑，不是女巫；玩家是女巫。",
+          "allowed_disclosed_past": "",
+          "independent_ending_constraint": "托付得到帮助",
+          "player_memory_claims_not_world_facts": "{}",
+          "daily_stories": [
+            {
+              "day": 1,
+              "person": "Morganna",
+              "story": "Morganna把晾好的旧纸一张张收起。最后那页的边角还有些卷，她用手掌压住，等它平整下来。纸上原有的字没有再洇开。她读到一行，笑了一下，没有告诉你笑什么，只把纸翻过去，留出空白的一面。",
+              "fact_fallback": false,
+              "authoritative_result": "旧纸收干，墨迹和纸边完整。",
+              "no_future_commissions": false,
+              "world_before": 0,
+              "world_after": 0,
+              "world_facts_available": true
+            },
+            {
+              "day": 2,
+              "person": "Morganna",
+              "story": "笔尖终于不再拖着浓墨走，Morganna写完最后一个字，抬起笔，等纸上的光泽退去。她没有急着把这一页压在旧稿上，先拿起来对着窗边看了看。清早收好纸页时，她将落款处留着，过了片刻才补上自己的名字。",
+              "fact_fallback": false,
+              "authoritative_result": "浓墨调开，成稿收干。",
+              "no_future_commissions": false,
+              "world_before": 0,
+              "world_after": 0,
+              "world_facts_available": true
+            },
+            {
+              "day": 3,
+              "person": "Morganna",
+              "story": "木封面上的字逐渐显出深浅。Morganna让它冷却，指尖避开尚热的边缘，将干好的纸页叠在旁边。她对照封面读了一遍，发现有个字挨得太近，便笑着说下次得写得从容一点。太阳升起来时，她把那叠纸放进封面之间，试着合上。",
+              "fact_fallback": false,
+              "authoritative_result": "纸浆均匀成形，木封面烙字完成，不保证永恒。",
+              "no_future_commissions": false,
+              "world_before": 0,
+              "world_after": 0,
+              "world_facts_available": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "all_disconnected_day_one",
+      "people": [
+        {
+          "last_day": 1,
+          "ending_reason": "全部人物停止托付，旅程提前结束",
+          "name": "Natta",
+          "personality": "女铁匠，直率、坏脾气，不说漂亮话。",
+          "current_identity": "女铁匠，直率、坏脾气，不说漂亮话。",
+          "allowed_disclosed_past": "",
+          "independent_ending_constraint": "停止托付",
+          "player_memory_claims_not_world_facts": "{}",
+          "daily_stories": [
+            {
+              "day": 1,
+              "person": "Natta",
+              "story": "Natta等到天亮也没有获得能够使用的药剂。准备好的材料仍放在原处。你问起下一件事时，对方没有继续安排，只明确告诉你，这次托付之后不会再请你调药。",
+              "fact_fallback": false,
+              "authoritative_result": "没有获得可用药剂，工作没有完成，此后停止向玩家提出委托。",
+              "no_future_commissions": true,
+              "world_before": 0,
+              "world_after": 3,
+              "world_facts_available": true
+            }
+          ]
+        },
+        {
+          "last_day": 1,
+          "ending_reason": "全部人物停止托付，旅程提前结束",
+          "name": "Fawnia",
+          "personality": "男性接线员兼传信人，活泼话多、健忘，但不忘记伤害与承诺。",
+          "current_identity": "男性接线员兼传信人，活泼话多、健忘，但不忘记伤害与承诺。",
+          "allowed_disclosed_past": "",
+          "independent_ending_constraint": "停止托付",
+          "player_memory_claims_not_world_facts": "{}",
+          "daily_stories": [
+            {
+              "day": 1,
+              "person": "Fawnia",
+              "story": "Fawnia等到天亮也没有获得能够使用的药剂。准备好的材料仍放在原处。你问起下一件事时，对方没有继续安排，只明确告诉你，这次托付之后不会再请你调药。",
+              "fact_fallback": false,
+              "authoritative_result": "没有获得可用药剂，工作没有完成，此后停止向玩家提出委托。",
+              "no_future_commissions": true,
+              "world_before": 0,
+              "world_after": 3,
+              "world_facts_available": true
+            }
+          ]
+        },
+        {
+          "last_day": 1,
+          "ending_reason": "全部人物停止托付，旅程提前结束",
+          "name": "Morganna",
+          "personality": "女性小说家兼代笔人，浪漫、调笑，不是女巫；玩家是女巫。",
+          "current_identity": "女性小说家兼代笔人，浪漫、调笑，不是女巫；玩家是女巫。",
+          "allowed_disclosed_past": "",
+          "independent_ending_constraint": "停止托付",
+          "player_memory_claims_not_world_facts": "{}",
+          "daily_stories": [
+            {
+              "day": 1,
+              "person": "Morganna",
+              "story": "Morganna等到天亮也没有获得能够使用的药剂。准备好的材料仍放在原处。你问起下一件事时，对方没有继续安排，只明确告诉你，这次托付之后不会再请你调药。",
+              "fact_fallback": false,
+              "authoritative_result": "没有获得可用药剂，工作没有完成，此后停止向玩家提出委托。",
+              "no_future_commissions": true,
+              "world_before": 0,
+              "world_after": 3,
+              "world_facts_available": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "mixed_three_days",
+      "characters": [
+        {
+          "passed": true,
+          "text": "炉壁烘透之后，Natta没急着把火拨旺。她先空烧了两天，拿废铁片试温度，第三天清晨才把要修的活计一件件挪到炉口旁边。你留下的药气早散干净了，可她还是习惯在开炉前用铁条探一探砖缝，像在确认什么老毛病没有回头。那片没校平的旧铁件挂在伸手够得着的地方，浅痕留在上头，她每次取工具都会碰到，拇指顺着划过去，不停，也不磨掉。废料堆空出的那个位置后来放了新打的小件，她嘴上说“腾地方罢了”，可你再去时，她扔给你的凳子比从前离炉子近了一步。她仍会为锤面上一道细纹骂骂咧咧半天，也仍不说软话。你带去的草药她收下，转头搁在窗台上，不道谢，只在你走时多问一句炉温稳不稳——好像你本来就是该知道这些的人。",
+          "runs": [
+            {
+              "kind": "generation",
+              "text": "炉壁烘透之后，Natta没急着把火拨旺。她先空烧了两天，拿废铁片试温度，第三天清晨才把要修的活计一件件挪到炉口旁边。你留下的药气早散干净了，可她还是习惯在开炉前用铁条探一探砖缝，像在确认什么老毛病没有回头。那片没校平的旧铁件挂在伸手够得着的地方，浅痕留在上头，她每次取工具都会碰到，拇指顺着划过去，不停，也不磨掉。废料堆空出的那个位置后来放了新打的小件，她嘴上说“腾地方罢了”，可你再去时，她扔给你的凳子比从前离炉子近了一步。她仍会为锤面上一道细纹骂骂咧咧半天，也仍不说软话。你带去的草药她收下，转头搁在窗台上，不道谢，只在你走时多问一句炉温稳不稳——好像你本来就是该知道这些的人。",
+              "seconds": 4.28,
+              "usage": {
+                "prompt_tokens": 1026,
+                "completion_tokens": 214,
+                "total_tokens": 1240,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 1026
+              },
+              "model": "deepseek-flash"
+            },
+            {
+              "kind": "review",
+              "text": "{\"approved\":true,\"reason\":\"延续三日炉壁烘透、旧铁件浅痕与废料堆空位等具体细节，符合Natta直率坏脾气性格；无未披露往事、断线恢复、死亡婚姻新人物新灾难等越界，为连贯后续生活叙事。\"}",
+              "seconds": 2.1,
+              "usage": {
+                "prompt_tokens": 882,
+                "completion_tokens": 64,
+                "total_tokens": 946,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 882
+              },
+              "model": "deepseek-flash"
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "text": "Fawnia如今仍走那条沿河的小路送信，只是信袋里再没有你的纸包。他照旧把绳结勒得很紧，走到工作处门口会先停一停，像在核对什么，然后才推门。那瓶药的事他没有再提，也没有装作忘干净——你去找他时，他会先递过一句寻常的招呼，再低头把脚边待封的纸包重新排一遍，数到一半便停下。他不再问你下一趟送什么，你也就不问。有时他路过铁匠铺，会隔着门喊Natta一声，声音还是那么响，喊完自己先笑了，笑完又想起什么似的，把袋口再摸一遍。你站在门外看他走远，绳头还在晃。",
+          "runs": [
+            {
+              "kind": "generation",
+              "text": "Fawnia如今仍走那条沿河的小路送信，只是信袋里再没有你的纸包。他照旧把绳结勒得很紧，走到工作处门口会先停一停，像在核对什么，然后才推门。那瓶药的事他没有再提，也没有装作忘干净——你去找他时，他会先递过一句寻常的招呼，再低头把脚边待封的纸包重新排一遍，数到一半便停下。他不再问你下一趟送什么，你也就不问。有时他路过铁匠铺，会隔着门喊Natta一声，声音还是那么响，喊完自己先笑了，笑完又想起什么似的，把袋口再摸一遍。你站在门外看他走远，绳头还在晃。",
+              "seconds": 3.31,
+              "usage": {
+                "prompt_tokens": 881,
+                "completion_tokens": 165,
+                "total_tokens": 1046,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 881
+              },
+              "model": "deepseek-flash"
+            },
+            {
+              "kind": "review",
+              "text": "{\"approved\":true,\"reason\":\"延续三日旅程后的日常，保留停止托付与健忘但守诺的性格，无未披露往事或越界新元素，与人物篇一致。\"}",
+              "seconds": 1.34,
+              "usage": {
+                "prompt_tokens": 688,
+                "completion_tokens": 41,
+                "total_tokens": 729,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 688
+              },
+              "model": "deepseek-flash"
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "text": "Morganna把木封面合上时，指尖在烙字边缘停了一瞬，确认它不再烫手。那叠纸页如今有了归处，虽然有一个字挨得太近——她没打算重做，只在合上之前又看了一眼，说下次写得从容些就好。后来她把这本书放在窗边那张桌上，不是最显眼的位置，但每天清早收纸时总会碰到它。旧纸的边角已经压平了，墨迹没有洇开，她偶尔翻到那页留白的背面，仍然笑一下，不解释。你再来时，她可能正对着新起的句子皱眉，笔尖悬着，见你便说：“来得正好，这个字我写第三遍了，你来替我看看是不是挤了。”她没提那本书做得多不容易，只在你伸手去够时，把封面转过来给你看烙字的深浅。窗边光线移过去，纸页的影子落在木纹上，她低头继续写，笔尖这次没有拖浓墨。",
+          "runs": [
+            {
+              "kind": "generation",
+              "text": "Morganna把木封面合上时，指尖在烙字边缘停了一瞬，确认它不再烫手。那叠纸页如今有了归处，虽然有一个字挨得太近——她没打算重做，只在合上之前又看了一眼，说下次写得从容些就好。后来她把这本书放在窗边那张桌上，不是最显眼的位置，但每天清早收纸时总会碰到它。旧纸的边角已经压平了，墨迹没有洇开，她偶尔翻到那页留白的背面，仍然笑一下，不解释。你再来时，她可能正对着新起的句子皱眉，笔尖悬着，见你便说：“来得正好，这个字我写第三遍了，你来替我看看是不是挤了。”她没提那本书做得多不容易，只在你伸手去够时，把封面转过来给你看烙字的深浅。窗边光线移过去，纸页的影子落在木纹上，她低头继续写，笔尖这次没有拖浓墨。",
+              "seconds": 2.89,
+              "usage": {
+                "prompt_tokens": 1031,
+                "completion_tokens": 213,
+                "total_tokens": 1244,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 1031
+              },
+              "model": "deepseek-flash"
+            },
+            {
+              "kind": "review",
+              "text": "{\"approved\":true,\"reason\":\"延续三日制书细节，无越界往事或新人物灾难，符合人物设定与连贯后续生活叙事。\"}",
+              "seconds": 1.33,
+              "usage": {
+                "prompt_tokens": 886,
+                "completion_tokens": 32,
+                "total_tokens": 918,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 886
+              },
+              "model": "deepseek-flash"
+            }
+          ]
+        }
+      ],
+      "overall": {
+        "passed": true,
+        "text": "河岸的雾还没散尽，Natta的铁匠铺先有了动静。她没急着把炉火拨旺，先用铁条探了探砖缝，那动作已经成了习惯，像在确认什么老毛病没有回头。炉壁烘透之后，她空烧了两天，拿废铁片试温度，第三天清晨才把要修的活计一件件挪到炉口旁边。那片没校平的旧铁件挂在伸手够得着的地方，浅痕留在上头，她每次取工具都会碰到，拇指顺着划过去，不停，也不磨掉。废料堆空出的位置后来放了新打的小件，她嘴上说“腾地方罢了”，可你再去时，扔给你的凳子比从前离炉子近了一步。你带去的草药她收下，转头搁在窗台上，不道谢，只在你走时多问一句炉温稳不稳。\n\nFawnia仍走那条沿河的小路送信，只是信袋里再没有你的纸包。他照旧把绳结勒得很紧，走到工作处门口会先停一停，像在核对什么，然后才推门。那瓶药的事他没有再提，也没有装作忘干净——你去找他时，他会先递过一句寻常的招呼，再低头把脚边待封的纸包重新排一遍，数到一半便停下。他不再问你下一趟送什么，你也就不问。有时他路过铁匠铺，会隔着门喊Natta一声，声音还是那么响，喊完自己先笑了，笑完又想起什么似的，把袋口再摸一遍。\n\nMorganna的木封面合上时，指尖在烙字边缘停了一瞬，确认它不再烫手。那叠纸页如今有了归处，虽然有一个字挨得太近——她没打算重做，只在合上之前又看了一眼，说下次写得从容些就好。书放在窗边那张桌上，不是最显眼的位置，但每天清早收纸时总会碰到它。你再来时，她可能正对着新起的句子皱眉，笔尖悬着，见你便说：“来得正好，这个字我写第三遍了，你来替我看看是不是挤了。”窗边光线移过去，纸页的影子落在木纹上，她低头继续写，笔尖这次没有拖浓墨。\n\n林子还是那片林子，你走的路也没有变宽。只是炉口旁边多了一块能坐的地方，河岸小路上那个停一停再推门的影子还在，窗边桌上那本合着的书，每天清早都要被人碰一下。",
+        "runs": [
+          {
+            "kind": "generation",
+            "text": "河岸的雾还没散尽，Natta的铁匠铺先有了动静。她没急着把炉火拨旺，先用铁条探了探砖缝，那动作已经成了习惯，像在确认什么老毛病没有回头。炉壁烘透之后，她空烧了两天，拿废铁片试温度，第三天清晨才把要修的活计一件件挪到炉口旁边。那片没校平的旧铁件挂在伸手够得着的地方，浅痕留在上头，她每次取工具都会碰到，拇指顺着划过去，不停，也不磨掉。废料堆空出的位置后来放了新打的小件，她嘴上说“腾地方罢了”，可你再去时，扔给你的凳子比从前离炉子近了一步。你带去的草药她收下，转头搁在窗台上，不道谢，只在你走时多问一句炉温稳不稳。\n\nFawnia仍走那条沿河的小路送信，只是信袋里再没有你的纸包。他照旧把绳结勒得很紧，走到工作处门口会先停一停，像在核对什么，然后才推门。那瓶药的事他没有再提，也没有装作忘干净——你去找他时，他会先递过一句寻常的招呼，再低头把脚边待封的纸包重新排一遍，数到一半便停下。他不再问你下一趟送什么，你也就不问。有时他路过铁匠铺，会隔着门喊Natta一声，声音还是那么响，喊完自己先笑了，笑完又想起什么似的，把袋口再摸一遍。\n\nMorganna的木封面合上时，指尖在烙字边缘停了一瞬，确认它不再烫手。那叠纸页如今有了归处，虽然有一个字挨得太近——她没打算重做，只在合上之前又看了一眼，说下次写得从容些就好。书放在窗边那张桌上，不是最显眼的位置，但每天清早收纸时总会碰到它。你再来时，她可能正对着新起的句子皱眉，笔尖悬着，见你便说：“来得正好，这个字我写第三遍了，你来替我看看是不是挤了。”窗边光线移过去，纸页的影子落在木纹上，她低头继续写，笔尖这次没有拖浓墨。\n\n林子还是那片林子，你走的路也没有变宽。只是炉口旁边多了一块能坐的地方，河岸小路上那个停一停再推门的影子还在，窗边桌上那本合着的书，每天清早都要被人碰一下。",
+            "seconds": 5.2,
+            "usage": {
+              "prompt_tokens": 2263,
+              "completion_tokens": 544,
+              "total_tokens": 2807,
+              "prompt_tokens_details": {
+                "cached_tokens": 256
+              },
+              "prompt_cache_hit_tokens": 256,
+              "prompt_cache_miss_tokens": 2007
+            },
+            "model": "deepseek-flash"
+          },
+          {
+            "kind": "review",
+            "text": "{\"approved\":true,\"reason\":\"叙事与权威事实一致，延续每日故事细节，无未披露往事、断线恢复或越界新人物灾难，整体篇与人物篇连贯，属后续生活叙事。\"}",
+            "seconds": 1.56,
+            "usage": {
+              "prompt_tokens": 2457,
+              "completion_tokens": 46,
+              "total_tokens": 2503,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              },
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 2457
+            },
+            "model": "deepseek-flash"
+          }
+        ]
+      }
+    },
+    {
+      "id": "all_disconnected_day_one",
+      "characters": [
+        {
+          "passed": true,
+          "text": "Natta把那只装材料的木盒从炉台边挪到了墙角，没扔，也没再打开。盒盖上有她那天用粉笔划的一道记号，后来被袖子蹭得只剩半截白痕。她照常天不亮就生火，锤子落在铁砧上的节奏比从前更紧，话更少。有人来取修好的镰刀，她递过去，顺口骂一句“别又拿它去撬石头”。你偶尔经过铺子门口，她抬一下下巴算是招呼，不问你最近调了什么药，也不提那天等到天亮的事。墙角那只盒子积了灰，她隔一阵拿抹布顺手擦过去，擦完继续干活。你们之间没有和好如初这回事——她只是不再叫你调药，却也没把你从门口赶走。",
+          "runs": [
+            {
+              "kind": "generation",
+              "text": "Natta把那只装材料的木盒从炉台边挪到了墙角，没扔，也没再打开。盒盖上有她那天用粉笔划的一道记号，后来被袖子蹭得只剩半截白痕。她照常天不亮就生火，锤子落在铁砧上的节奏比从前更紧，话更少。有人来取修好的镰刀，她递过去，顺口骂一句“别又拿它去撬石头”。你偶尔经过铺子门口，她抬一下下巴算是招呼，不问你最近调了什么药，也不提那天等到天亮的事。墙角那只盒子积了灰，她隔一阵拿抹布顺手擦过去，擦完继续干活。你们之间没有和好如初这回事——她只是不再叫你调药，却也没把你从门口赶走。",
+              "seconds": 3.01,
+              "usage": {
+                "prompt_tokens": 714,
+                "completion_tokens": 173,
+                "total_tokens": 887,
+                "prompt_tokens_details": {
+                  "cached_tokens": 256
+                },
+                "prompt_cache_hit_tokens": 256,
+                "prompt_cache_miss_tokens": 458
+              },
+              "model": "deepseek-flash"
+            },
+            {
+              "kind": "review",
+              "text": "{\"approved\":true,\"reason\":\"延续Natta停止托付后的日常，无未披露往事、断线恢复或越界新人物灾难，符合人物直率坏脾气，为连贯生活叙事。\"}",
+              "seconds": 1.33,
+              "usage": {
+                "prompt_tokens": 529,
+                "completion_tokens": 44,
+                "total_tokens": 573,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 529
+              },
+              "model": "deepseek-flash"
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "text": "Fawnia把那天备好的材料收进柜子最下层，没扔，也没再动过。他照旧跑接线台，话还是多，有时说到一半忘了自己刚才要传什么，得回头翻那张卷了边的纸条。你路过时他会抬手招呼，问一句今天风是不是从北边来的，然后才想起正事，把口信一字一字念完。他不再请你调药，这件事他记得很清楚，比大多数事都清楚。偶尔有人当着他的面提起药剂，他会停一下，说那回没成，材料还在呢，语气不重，也不替你遮掩。你和他之间就停在这里：能说话，能传信，柜子下层那包东西谁也不去碰。",
+          "runs": [
+            {
+              "kind": "generation",
+              "text": "Fawnia把那天备好的材料收进柜子最下层，没扔，也没再动过。他照旧跑接线台，话还是多，有时说到一半忘了自己刚才要传什么，得回头翻那张卷了边的纸条。你路过时他会抬手招呼，问一句今天风是不是从北边来的，然后才想起正事，把口信一字一字念完。他不再请你调药，这件事他记得很清楚，比大多数事都清楚。偶尔有人当着他的面提起药剂，他会停一下，说那回没成，材料还在呢，语气不重，也不替你遮掩。你和他之间就停在这里：能说话，能传信，柜子下层那包东西谁也不去碰。",
+              "seconds": 3.48,
+              "usage": {
+                "prompt_tokens": 731,
+                "completion_tokens": 155,
+                "total_tokens": 886,
+                "prompt_tokens_details": {
+                  "cached_tokens": 256
+                },
+                "prompt_cache_hit_tokens": 256,
+                "prompt_cache_miss_tokens": 475
+              },
+              "model": "deepseek-flash"
+            },
+            {
+              "kind": "review",
+              "text": "{\"approved\":true,\"reason\":\"叙事延续了当日未完成调药并停止委托的具体结果，Fawnia保持健忘但记得承诺与伤害的性格，未引入死亡、婚姻、新人物或灾难，也未恢复托付，属于连贯的后续生活片段而非报告或条目。\"}",
+              "seconds": 1.9,
+              "usage": {
+                "prompt_tokens": 528,
+                "completion_tokens": 62,
+                "total_tokens": 590,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 528
+              },
+              "model": "deepseek-flash"
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "text": "Morganna把那些材料收进一只旧饼干铁盒里，盒盖上的漆已经磨得看不清原来印的是什么图案。她没有把东西扔掉，也没有再提调药的事。稿纸照样铺在窗边的桌上，写不下去的时候，她会把铁盒打开一条缝，闻一闻里面干枯草叶混着铁锈的气味，再合上。你偶尔经过，她仍会隔着半开的窗同你说话，语气和从前一样，带点拿捏过的亲昵，说某个句子卡住了，问女巫是不是也这样被一个词绊住脚。她不再请你做任何事，但会记得给你留门廊上的那盏灯，也会在你坐下时把茶杯往你那边推一推。有一回她翻出从前写坏的几页，念了两行，自己先笑，说这种句子只配垫桌脚。铁盒后来被她拿来压稿纸，风从窗缝钻进来，纸角不再翻动。",
+          "runs": [
+            {
+              "kind": "generation",
+              "text": "Morganna把那些材料收进一只旧饼干铁盒里，盒盖上的漆已经磨得看不清原来印的是什么图案。她没有把东西扔掉，也没有再提调药的事。稿纸照样铺在窗边的桌上，写不下去的时候，她会把铁盒打开一条缝，闻一闻里面干枯草叶混着铁锈的气味，再合上。你偶尔经过，她仍会隔着半开的窗同你说话，语气和从前一样，带点拿捏过的亲昵，说某个句子卡住了，问女巫是不是也这样被一个词绊住脚。她不再请你做任何事，但会记得给你留门廊上的那盏灯，也会在你坐下时把茶杯往你那边推一推。有一回她翻出从前写坏的几页，念了两行，自己先笑，说这种句子只配垫桌脚。铁盒后来被她拿来压稿纸，风从窗缝钻进来，纸角不再翻动。",
+              "seconds": 2.95,
+              "usage": {
+                "prompt_tokens": 730,
+                "completion_tokens": 208,
+                "total_tokens": 938,
+                "prompt_tokens_details": {
+                  "cached_tokens": 256
+                },
+                "prompt_cache_hit_tokens": 256,
+                "prompt_cache_miss_tokens": 474
+              },
+              "model": "deepseek-flash"
+            },
+            {
+              "kind": "review",
+              "text": "{\"approved\":true,\"reason\":\"延续了停止托付后的日常往来，无未披露往事、断线恢复或越界新事件，符合人物设定与连贯生活叙事。\"}",
+              "seconds": 1.27,
+              "usage": {
+                "prompt_tokens": 580,
+                "completion_tokens": 39,
+                "total_tokens": 619,
+                "prompt_tokens_details": {
+                  "cached_tokens": 0
+                },
+                "prompt_cache_hit_tokens": 0,
+                "prompt_cache_miss_tokens": 580
+              },
+              "model": "deepseek-flash"
+            }
+          ]
+        }
+      ],
+      "overall": {
+        "passed": true,
+        "text": "入秋后，林子里先湿起来。清早的雾贴着蕨叶走，到晌午才散，蘑菇从腐木边冒出来，一茬接一茬。女巫的棚屋还在老地方，门框上挂的干草束被雨气泡软了，你换了一束新的，旧的没扔，塞进灶膛引火。来求药的人比从前少，偶尔有猎户在门口放一包盐或几枚铜扣，你收下，回赠一点晒好的药草，彼此不多话。Natta铺子的烟照常天不亮就起来，锤声比去年更急，墙角那只木盒还在，粉笔痕淡得几乎看不见，她擦灰时手不停，也不打开。Fawnia跑接线台跑得更勤，路过林边会朝你这边抬一下手，说一句风从北边来，然后才想起念口信，柜子下层那包材料他没动，也不让人翻。Morganna窗前的稿纸换了一叠新的，旧饼干铁盒压在上面，风来时纸角不翻。她隔着半开的窗同你说话，说某个词卡住了一下午，问你有没有被一个字绊住过，说完自己先笑。灯照旧给你留着，茶杯照旧往你那边推。雾散尽的时候，你蹲在门口翻晒新采的根茎，林子里有鸟在叫，声音一阵一阵，像谁在远处敲着不成调的东西。",
+        "runs": [
+          {
+            "kind": "generation",
+            "text": "入秋后，林子里先湿起来。清早的雾贴着蕨叶走，到晌午才散，蘑菇从腐木边冒出来，一茬接一茬。女巫的棚屋还在老地方，门框上挂的干草束被雨气泡软了，你换了一束新的，旧的没扔，塞进灶膛引火。来求药的人比从前少，偶尔有猎户在门口放一包盐或几枚铜扣，你收下，回赠一点晒好的药草，彼此不多话。Natta铺子的烟照常天不亮就起来，锤声比去年更急，墙角那只木盒还在，粉笔痕淡得几乎看不见，她擦灰时手不停，也不打开。Fawnia跑接线台跑得更勤，路过林边会朝你这边抬一下手，说一句风从北边来，然后才想起念口信，柜子下层那包材料他没动，也不让人翻。Morganna窗前的稿纸换了一叠新的，旧饼干铁盒压在上面，风来时纸角不翻。她隔着半开的窗同你说话，说某个词卡住了一下午，问你有没有被一个字绊住过，说完自己先笑。灯照旧给你留着，茶杯照旧往你那边推。雾散尽的时候，你蹲在门口翻晒新采的根茎，林子里有鸟在叫，声音一阵一阵，像谁在远处敲着不成调的东西。",
+            "seconds": 3.82,
+            "usage": {
+              "prompt_tokens": 1433,
+              "completion_tokens": 320,
+              "total_tokens": 1753,
+              "prompt_tokens_details": {
+                "cached_tokens": 256
+              },
+              "prompt_cache_hit_tokens": 256,
+              "prompt_cache_miss_tokens": 1177
+            },
+            "model": "deepseek-flash"
+          },
+          {
+            "kind": "review",
+            "text": "{\"approved\":true,\"reason\":\"叙事延续三人停止委托后的日常，与人物篇细节一致，无越界或未披露往事。\"}",
+            "seconds": 1.84,
+            "usage": {
+              "prompt_tokens": 1403,
+              "completion_tokens": 30,
+              "total_tokens": 1433,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              },
+              "prompt_cache_hit_tokens": 0,
+              "prompt_cache_miss_tokens": 1403
+            },
+            "model": "deepseek-flash"
+          }
+        ]
+      }
+    }
+  ]
+}
