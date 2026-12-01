@@ -8,7 +8,7 @@ def literal(s):return json.loads('"'+s+'"')
 system=literal(re.search(r'FString PersonaSystem\(\)\{return TEXT\("(.*?)"\);\}',src,re.S).group(1))
 tasks=re.search(r'FString Task=C->EpilogueIndex<3\?(.*?);\n C->ReceiptId=',src,re.S).group(1)
 personal,overall=[literal(v) for v in re.findall(r'TEXT\("(.*?)"\)',tasks,re.S)]
-review=literal(re.search(r'S.Content=TEXT\("(你是后日谈事实与文学形式复核者.*?)"\);',src,re.S).group(1))
+review=literal(re.search(r'S.Content=TEXT\("(你是后日谈连续性与文学质量复核者.*?)"\);',src,re.S).group(1))
 key=os.environ.get('FOREST_DIALOGUE_API_KEY')
 if not key:raise SystemExit('credential_unavailable')
 endpoint='https://api.deepseek.com/v1/chat/completions'
@@ -47,7 +47,7 @@ for scenario in ['mixed_three_days','all_disconnected_day_one']:
   people.append(dict(last_day=3 if scenario=='mixed_three_days' else 1,ending_reason='三日旅程结束' if scenario=='mixed_three_days' else '全部人物停止托付，旅程提前结束',name=name,personality=identity,current_identity=identity,allowed_disclosed_past='',independent_ending_constraint='停止托付' if scenario!='mixed_three_days' or i==1 else '有帮助与遗憾' if i==0 else '托付得到帮助',player_memory_claims_not_world_facts='{}',daily_stories=daily))
  fixtures.append(dict(id=scenario,people=people))
 out=dict(source='production prompt strings, Python HTTP host, synthetic story fixtures; not UE SaveGame or live gameplay',source_sha256=hashlib.sha256(src.encode()).hexdigest(),fixtures=fixtures,results=[])
-output=ROOT/'Docs/Tests/Epilogue_Live_2026-12-01.json'
+output=ROOT/'Docs/Tests/Epilogue_OpenWorld_Live_2026-12-01.json'
 def save():output.write_text(json.dumps(out,ensure_ascii=False,indent=2))
 def chapter(data,task):
  source=json.dumps(data,ensure_ascii=False);runs=[]
@@ -60,7 +60,7 @@ def chapter(data,task):
    generation_data['forest_setting']='Fire/wind mushrooms; water shells. Not harvestable flames/wind.'
   candidate,meta=api(chapter_system,task+json.dumps(generation_data,ensure_ascii=False));runs.append(dict(kind='generation',text=candidate,**meta))
   for attempt in range(2):
-   verdict,m=api(review,source+'\n候选正文：\n'+candidate,350,0);runs.append(dict(kind='review',text=verdict,**m))
+   verdict,m=api(review+('这是森林篇，人物篇仅作矛盾核对，不要求复述人物经历。' if world else ''),source+'\n候选正文：\n'+candidate,350,0);runs.append(dict(kind='review',text=verdict,**m))
    obj=json.loads(verdict)
    passed=all(obj.get(k) is True for k in ['facts_consistent','disclosures_safe','no_added_people','chronology_consistent','woven_not_recapped'])
    if 'character_epilogues' in data:
@@ -68,7 +68,7 @@ def chapter(data,task):
      if any(prior[i:i+36] in candidate for i in range(max(0,len(prior)-35))):passed=False;obj['reason']='Whole epilogue repeats character prose; rewrite as one forest/witch scene.'
    if passed:return dict(passed=True,text=candidate,runs=runs)
    if attempt==0:
-    candidate,m=api(chapter_system,'修订后日谈，只输出连贯叙事正文，修正复核问题，不改变事实。整体篇必须围绕森林和女巫的一条场景线索，不按人物轮流复述、不得拼接或复制人物篇。不可新增任何人物，包括猎户顾客。不改变原事件顺序。资料：\n'+source+'\n旧稿：\n'+candidate+'\n复核指出：\n'+str(obj.get('reason','')));runs.append(dict(kind='repair',text=candidate,**m))
+    candidate,m=api(chapter_system,'修订后日谈，只输出连贯叙事正文，修正复核问题，不改变事实。整体篇以森林的后来和共同生活为主体，不按人物轮流复述、不得拼接或复制人物篇。允许普通森林居民与合理的结局后续发展，但不改变物品归属或已发生历史。不改变原事件顺序。资料：\n'+source+'\n旧稿：\n'+candidate+'\n复核指出：\n'+str(obj.get('reason','')));runs.append(dict(kind='repair',text=candidate,**m))
   return dict(passed=False,runs=runs)
  except Exception as e:return dict(passed=False,error=str(e),runs=runs)
 for fixture in fixtures:
