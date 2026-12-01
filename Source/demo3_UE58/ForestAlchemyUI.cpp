@@ -1,4 +1,6 @@
 #include "ForestAlchemy.h"
+#include "ForestEnding.h"
+#include "ForestNPCPortraits.h"
 #include "AlchemyDialogueKnowledge.h"
 #include "AlchemyGameplaySubsystem.h"
 #include "Widgets/Images/SImage.h"
@@ -135,17 +137,55 @@ void UForestBrewWidget::Refresh()
  }
  if(A->IsCampaignCompleted())
  {
-  Body->AddSlot().AutoHeight()[BrewUI::Text(TEXT("旅程结束 · 结局回顾"),23)];
-  auto Records=SNew(SVerticalBox);const auto Brews=A->GetBrewRecords();
-  for(int32 Day=1;Day<=A->GetDay();++Day)
+  const auto Records=A->GetBrewRecords();
+  const auto Ending=ForestEnding::Calculate(Records,A->GetDay());
+  EndingPageIndex=FMath::Clamp(EndingPageIndex,0,3);
+  Body->AddSlot().AutoHeight()[BrewUI::Text(Ending.Early?FString::Printf(TEXT("旅程止于第 %d 天"),Ending.LastDay):TEXT("三日旅程 · 尾声"),23)];
+  Body->AddSlot().AutoHeight().Padding(0,8,0,12)[BrewUI::Text(FString::Printf(TEXT("%d / 4 · %s"),EndingPageIndex+1,EndingPageIndex<3?*Ending.People[EndingPageIndex].Name:TEXT("森林与你")),13)];
+  auto Content=SNew(SVerticalBox);
+  if(bEndingHistory)
   {
-   Records->AddSlot().AutoHeight().Padding(0,18,0,8)[BrewUI::Text(FString::Printf(TEXT("第 %d 天"),Day),18)];
-   bool Found=false;for(const auto& R:Brews)if(R.Day==Day)
-   {Found=true;Records->AddSlot().AutoHeight()[BrewUI::Text(R.Customer+TEXT(" · ")+R.Result.Verdict,16)];Records->AddSlot().AutoHeight().Padding(0,8)[BrewUI::Text(R.Narrative.IsEmpty()?TEXT("此记录没有保存推演文本。"):R.Narrative,16)];if(R.WorldOutcome.Revision)Records->AddSlot().AutoHeight().Padding(0,8)[BrewUI::Text(R.WorldOutcome.TaskFact+TEXT("\n")+R.WorldOutcome.NpcFact,14)];}
-   if(!Found)Records->AddSlot().AutoHeight()[BrewUI::Text(TEXT("旧存档中没有这一天的交付记录。"))];
+   Content->AddSlot().AutoHeight()[BrewUI::Text(TEXT("旅程回顾 · 已发生的委托"),18)];
+   for(const auto& R:Records)if(R.Day<=Ending.LastDay && R.Result.bValid)
+   {
+    Content->AddSlot().AutoHeight().Padding(0,16,0,6)[BrewUI::Text(FString::Printf(TEXT("第 %d 天 · %s · %s"),R.Day,*R.Customer,*R.Result.Verdict),16)];
+    Content->AddSlot().AutoHeight()[BrewUI::Text(FString::Printf(TEXT("需要：火%d / 风%d / 水%d\n成品：火%d / 风%d / 水%d"),R.Result.Target.Fire,R.Result.Target.Wind,R.Result.Target.Water,R.Result.Actual.Fire,R.Result.Actual.Wind,R.Result.Actual.Water),13)];
+    Content->AddSlot().AutoHeight().Padding(0,8)[BrewUI::Text(R.Narrative,15)];
+   }
   }
-  Body->AddSlot().FillHeight(1).Padding(0,12)[SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()[Records]];
-  Body->AddSlot().AutoHeight()[BrewUI::Button(TEXT("结束旅程 · 退出游戏"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->ExitJourney();return FReply::Handled();}),true)];
+  else if(EndingPageIndex<3)
+  {
+   const auto& P=Ending.People[EndingPageIndex];
+   Content->AddSlot().AutoHeight()[SNew(SHorizontalBox)
+    +SHorizontalBox::Slot().AutoWidth().Padding(0,0,24,0)[SNew(SBox).WidthOverride(bCompact?100:160).HeightOverride(bCompact?112:180)[SNew(SImage).Image(ForestNPCPortraits::BrushFor(P.Persona))]]
+    +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[SNew(SVerticalBox)
+     +SVerticalBox::Slot().AutoHeight()[BrewUI::Text(P.Name+TEXT(" · ")+P.Role,20)]
+     +SVerticalBox::Slot().AutoHeight().Padding(0,12)[BrewUI::Text(P.Heading,18)]]];
+   if(P.Summary.TerminatedDay)Content->AddSlot().AutoHeight().Padding(0,16)[BrewUI::Text(FString::Printf(TEXT("第 %d 天的托付之后，对方停止向你提出新的委托。这件事没有因其他合成的成功而消除。"),P.Summary.TerminatedDay),15)];
+   for(const auto& Day:P.Days)Content->AddSlot().AutoHeight().Padding(0,12)[BrewUI::Text(Day,15)];
+  }
+  else
+  {
+   Content->AddSlot().AutoHeight()[BrewUI::Text(TEXT("森林与你"),22)];
+   Content->AddSlot().AutoHeight().Padding(0,14)[BrewUI::Text(FString::Printf(TEXT("这段旅程里，%d 份委托顺利完成，%d 份留下偏差；%d 位同伴停止了新的托付。"),Ending.Completed,Ending.Deviated,Ending.Terminated),17)];
+   const TCHAR* Regions[]={TEXT("火之产区"),TEXT("风之产区"),TEXT("水之产区")};
+   for(int32 I=0;I<3;++I) {
+    const auto& P=Ending.People[I];int32 Damage=0,Recovery=0,Known=0;
+    for(const auto& R:Records)if(R.Day<=Ending.LastDay && R.WorldOutcome.Revision && R.WorldOutcome.Persona==P.Persona){++Known;Damage+=FMath::Max(0,R.WorldOutcome.NextState-R.WorldOutcome.PreviousState);Recovery+=FMath::Max(0,R.WorldOutcome.PreviousState-R.WorldOutcome.NextState);}
+    Content->AddSlot().AutoHeight().Padding(0,14)[BrewUI::Text(FString::Printf(TEXT("%s · %s\n%s"),Regions[I],*P.Name,!Known?TEXT("这片产区缺少完整的变化记录。"):Damage && Recovery?TEXT("这里留下过损坏，也经历过修复。两种痕迹都属于这次旅程。"):Damage?TEXT("委托带来的损坏留在了这里，这段旅程中没有记录到恢复。"):Recovery?TEXT("这里曾经出现的异常，在后来的帮助中得到了缓解。"):TEXT("这段旅程没有使这里出现新的异常。")),16)];
+   }
+   Content->AddSlot().AutoHeight().Padding(0,18)[BrewUI::Text(TEXT("旅程在这里结束。每一份帮助与失误，都留在已经发生的事情里。"),16)];
+  }
+  Body->AddSlot().FillHeight(1).Padding(0,8)[SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()[Content]];
+  auto Nav=SNew(SHorizontalBox);
+  Nav->AddSlot().AutoWidth()[BrewUI::Button(bEndingHistory?TEXT("返回尾声"):TEXT("旅程回顾"),FOnClicked::CreateLambda([this](){bEndingHistory=!bEndingHistory;Refresh();return FReply::Handled();}))];
+  if(!bEndingHistory) {
+   if(EndingPageIndex>0)Nav->AddSlot().AutoWidth().Padding(12,0)[BrewUI::Button(TEXT("上一页"),FOnClicked::CreateLambda([this](){--EndingPageIndex;Refresh();return FReply::Handled();}))];
+   Nav->AddSlot().FillWidth(1)[SNew(SBox)];
+   if(EndingPageIndex<3)Nav->AddSlot().AutoWidth()[BrewUI::Button(TEXT("下一页"),FOnClicked::CreateLambda([this](){++EndingPageIndex;Refresh();return FReply::Handled();}),true)];
+   else Nav->AddSlot().AutoWidth()[BrewUI::Button(TEXT("结束旅程 · 退出游戏"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->ExitJourney();return FReply::Handled();}),true)];
+  }
+  Body->AddSlot().AutoHeight().Padding(0,12,0,0)[Nav];
   return;
  }
  auto Draft=SNew(SVerticalBox);

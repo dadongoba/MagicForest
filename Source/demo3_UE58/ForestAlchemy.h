@@ -87,6 +87,8 @@ private:
  bool bShowSettlementDetails=false;
  FString SettlementReceiptId;
  int32 SettlementPageIndex=0;
+ int32 EndingPageIndex=0;
+ bool bEndingHistory=false;
  int32 GuidePage=0;
  int32 GuideCommission=0;
  bool bGuideSawMaterial=false,bGuideWasConfirming=false;
