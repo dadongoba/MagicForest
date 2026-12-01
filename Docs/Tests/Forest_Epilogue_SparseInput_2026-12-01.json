@@ -1,0 +1,71 @@
+{
+  "source": "Independent production ForestSystem, real DeepSeek, frozen synthetic histories; not engine runtime",
+  "results": [
+    {
+      "id": "mixed_three_days",
+      "text": "炉壁烘透之后，火区的空气先变了。砖缝里不再渗出水汽，靠近炉口的那片地面干得比别处快，脚踩上去有细碎的响。旧铁件挂在伸手可及的地方，接缝撑得住重量，那道浅痕也还留在上面，像一段没被磨尽的旧路。废料堆空出一个位置，风从那里穿过时，声音比从前短促。\n\n水边的日子照旧缓慢。晾过的纸收干了，墨迹不再洇开，木封面上的字有了深浅，合上时纸页之间留着一点空隙。河面偶尔把天光反上来，落在小屋的窗沿，又退回去。通往小屋的路没有断，只是走的人不再急着赶路，风区的信袋和纸包在远处出现又消失，那一带的风声比先前沉，像是把没说完的话含在树梢里。林地没有被谁重新安排，采得到的东西仍在老地方，只是火区边缘的草长得更干，水边的苔痕更深。\n\n日头低下来时，风从火区吹向水面，带着一点铁锈和纸浆混在一起的气味。小屋的炉口空着，砖壁还温，河上漂过一片被风翻了个面的叶子，翻回来，又翻过去。",
+      "review": "{\"forest_focus\": false, \"no_character_collage\": false, \"facts_consistent\": true, \"no_invented_events\": true, \"reason\": \"候选以火区、水边、风区等区域状态为主体，但包含人物篇串联痕迹（如'风区的信袋和纸包在远处出现又消失'直接指涉Fawnia的运输线），且整体为多区域状态汇总而非森林环境叙事；事实与各区域最后世界状态一致（火区0、风区3、水区0），无新增人物或物件转移，无无据灾难魔法。\"}",
+      "generation": {
+        "seconds": 4.27,
+        "usage": {
+          "prompt_tokens": 1828,
+          "completion_tokens": 280,
+          "total_tokens": 2108,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 1828
+        },
+        "model": "deepseek-flash"
+      },
+      "review_metadata": {
+        "seconds": 1.8,
+        "usage": {
+          "prompt_tokens": 1625,
+          "completion_tokens": 132,
+          "total_tokens": 1757,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 1625
+        },
+        "model": "deepseek-flash"
+      }
+    },
+    {
+      "id": "all_disconnected_day_one",
+      "text": "那片火最先变了。林火不再沿着旧有的纹路走，像是被什么无形的边界拦了一下，火舌舔到某处便缩回去，留下焦痕边缘一圈未燃的枯叶。风经过时，火声低下去，像人屏住呼吸。此后那片林地一直半温半冷，火只在少数石缝间维持着能用的热度，其余地方的火线退成暗红，不再向外蔓延。采火的人仍会来，但只取石缝里那一点，取完便走，不再往深处去。\n\n风地那边稀了。原先盘在树冠间的气流不再成股地绕，散成零碎的小旋，走几步才遇上一阵。风信子一类的草还在，却长得矮，穗子迟迟不扬。沿风的边缘，林下能采到的东西比从前少，采的人绕着走，把空出来的路径让给风自己慢慢找方向。水边则安静得沉一些。水面不再随意改道，停在低处，映着树影，偶尔有提炼过的水汽浮上来，在叶背结成细小的珠子，天亮前又散掉。水脉还是通的，只是慢，像在重新认路。\n\n通向小屋的路被踩得比从前实了，两边草伏下去，雨后也不容易起泥。小屋仍在原处，屋檐下挂着几串没被取走的干草，风来时轻轻碰墙。远处偶尔能看见一个人的影子沿路过来，又沿路回去，不进屋，也不久留。森林没有因此荒掉，也没有恢复成旧时的样子：火守着石缝，风自己找方向，水慢慢流，人走人自己的路。傍晚时分，林隙间亮起一小片火色，风从旁边绕过去，水面映着那点光，晃了晃，又平了。",
+      "review": "{\"forest_focus\": true, \"no_character_collage\": true, \"facts_consistent\": false, \"no_invented_events\": false, \"reason\": \"候选以森林环境为主体，无人物篇串联，但世界状态与给定事实不一致：给定记录中火、风、水三区域在最后一天均从0变为3（严重扰动），候选却描写火被限制、风稀散、水安静缓慢，呈现轻度或局部变化，未体现严重扰动；同时候选新增了‘林火被无形边界拦住’‘火线退成暗红’‘水汽在叶背结珠’‘小屋屋檐挂干草’等无据事件与物件细节，超出给定事实范围。\"}",
+      "generation": {
+        "seconds": 3.73,
+        "usage": {
+          "prompt_tokens": 1024,
+          "completion_tokens": 395,
+          "total_tokens": 1419,
+          "prompt_tokens_details": {
+            "cached_tokens": 384
+          },
+          "prompt_cache_hit_tokens": 384,
+          "prompt_cache_miss_tokens": 640
+        },
+        "model": "deepseek-flash"
+      },
+      "review_metadata": {
+        "seconds": 2.08,
+        "usage": {
+          "prompt_tokens": 936,
+          "completion_tokens": 155,
+          "total_tokens": 1091,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 936
+        },
+        "model": "deepseek-flash"
+      }
+    }
+  ]
+}

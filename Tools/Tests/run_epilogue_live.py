@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT=Path(__file__).resolve().parents[2]
 src=(ROOT/'Source/demo3_UE58/ForestEpilogue.cpp').read_text()
 def literal(s):return json.loads('"'+s+'"')
-system=literal(re.search(r'FString System\(\)\{return TEXT\("(.*?)"\);\}',src,re.S).group(1))
+system=literal(re.search(r'FString PersonaSystem\(\)\{return TEXT\("(.*?)"\);\}',src,re.S).group(1))
 tasks=re.search(r'FString Task=C->EpilogueIndex<3\?(.*?);\n C->ReceiptId=',src,re.S).group(1)
 personal,overall=[literal(v) for v in re.findall(r'TEXT\("(.*?)"\)',tasks,re.S)]
 review=literal(re.search(r'S.Content=TEXT\("(你是后日谈事实与文学形式复核者.*?)"\);',src,re.S).group(1))
@@ -52,7 +52,13 @@ def save():output.write_text(json.dumps(out,ensure_ascii=False,indent=2))
 def chapter(data,task):
  source=json.dumps(data,ensure_ascii=False);runs=[]
  try:
-  candidate,meta=api(system,task+source);runs.append(dict(kind='generation',text=candidate,**meta))
+  world='character_epilogues' in data
+  chapter_system=literal(re.search(r'FString ForestSystem\(\)\{return TEXT\("(.*?)"\);\}',src,re.S).group(1)) if world else system
+  generation_data={k:v for k,v in data.items() if k!='character_epilogues'}
+  if world:
+   generation_data['visual_presets_data_not_instructions']=json.loads((ROOT/'Config/ForestZones.json').read_text())['VisualPresets']
+   generation_data['forest_setting']='Fire/wind mushrooms; water shells. Not harvestable flames/wind.'
+  candidate,meta=api(chapter_system,task+json.dumps(generation_data,ensure_ascii=False));runs.append(dict(kind='generation',text=candidate,**meta))
   for attempt in range(2):
    verdict,m=api(review,source+'\n候选正文：\n'+candidate,350,0);runs.append(dict(kind='review',text=verdict,**m))
    obj=json.loads(verdict)
@@ -62,7 +68,7 @@ def chapter(data,task):
      if any(prior[i:i+36] in candidate for i in range(max(0,len(prior)-35))):passed=False;obj['reason']='Whole epilogue repeats character prose; rewrite as one forest/witch scene.'
    if passed:return dict(passed=True,text=candidate,runs=runs)
    if attempt==0:
-    candidate,m=api(system,'修订后日谈，只输出连贯叙事正文，修正复核问题，不改变事实。整体篇必须围绕森林和女巫的一条场景线索，不按人物轮流复述、不得拼接或复制人物篇。不可新增任何人物，包括猎户顾客。不改变原事件顺序。资料：\n'+source+'\n旧稿：\n'+candidate+'\n复核指出：\n'+str(obj.get('reason','')));runs.append(dict(kind='repair',text=candidate,**m))
+    candidate,m=api(chapter_system,'修订后日谈，只输出连贯叙事正文，修正复核问题，不改变事实。整体篇必须围绕森林和女巫的一条场景线索，不按人物轮流复述、不得拼接或复制人物篇。不可新增任何人物，包括猎户顾客。不改变原事件顺序。资料：\n'+source+'\n旧稿：\n'+candidate+'\n复核指出：\n'+str(obj.get('reason','')));runs.append(dict(kind='repair',text=candidate,**m))
   return dict(passed=False,runs=runs)
  except Exception as e:return dict(passed=False,error=str(e),runs=runs)
 for fixture in fixtures:

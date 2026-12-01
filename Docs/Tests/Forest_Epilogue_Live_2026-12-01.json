@@ -1,0 +1,75 @@
+{
+  "source": "Independent production ForestSystem, real DeepSeek, frozen synthetic histories; not engine runtime",
+  "results": [
+    {
+      "id": "mixed_three_days",
+      "text": "那片曾托住小舟的水面，如今仍把光揉成细碎的鳞片，只是靠北的岸线比先前安静了许多。风从林梢穿过时，许多叶子还照旧翻出银白的背面，可走到某一段路，枝条忽然稀了，蘑菇也不再密密地冒出来，像有谁把这片林下的呼吸调轻了一档。采菇的人会绕开那处，脚步放慢，把篮子提得高些，不让空荡的地面显得太刺眼。\n\n火区那边，炉壁烘透以后，砖缝不再沁出水汽，空气里只剩一点干爽的暖意。蘑菇照常从落叶堆里拱出来，采的人弯腰时，能闻到土被翻开后那种沉沉的甜。再往深处走，旧铁件挂回伸手可及的地方，废料堆空出一个位置，风从那里穿过，带着微微的铁腥，像森林把一件用旧的东西重新收进了自己的账里。\n\n水边的贝壳仍散在浅滩上，潮退时露出半掩的弧光。女巫的小屋立在林与岸之间，烟囱冒出的气比从前更淡，路通向那里，经过一段密、一段疏，脚下时软时硬。黄昏时，风把远处的纸页声和近处的锤音混在一起，又轻轻放下；水面映着渐暗的天，一只迟归的鸟掠过，涟漪荡开，久久才平。",
+      "review": "{\"forest_focus\":true,\"no_character_collage\":true,\"facts_consistent\":true,\"no_invented_events\":true,\"reason\":\"候选以森林环境（水面、林梢、蘑菇、炉壁、贝壳、小屋）为主体，未以人物篇串联，未新增人物或物件转移；风区枝条稀疏、蘑菇减少与world_after=3及weakened视觉一致，火区炉壁烘透、旧铁件挂回与事实一致，水区贝壳与纸页声有据；无无据灾难魔法。\"}",
+      "generation": {
+        "seconds": 4.87,
+        "usage": {
+          "prompt_tokens": 5814,
+          "completion_tokens": 309,
+          "total_tokens": 6123,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 5814
+        },
+        "model": "deepseek-flash"
+      },
+      "review_metadata": {
+        "seconds": 2.38,
+        "usage": {
+          "prompt_tokens": 5505,
+          "completion_tokens": 120,
+          "total_tokens": 5625,
+          "prompt_tokens_details": {
+            "cached_tokens": 128
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 5377
+        },
+        "model": "deepseek-flash"
+      }
+    },
+    {
+      "id": "all_disconnected_day_one",
+      "text": "林下的蘑菇先变了。火与风经过的那两片坡地，菌盖缩小了一圈，颜色也暗下去，像是把光收进了更深的褶里。拨开落叶仍能采到，只是不再一丛接一丛地冒，得走得更远、弯更低的腰。风穿过树干时声音变薄了，先前那种卷着孢子气息的暖响散了，剩下干涩的窸窣，贴着地面走。\n\n往低处去，水边的贝壳还留在浅滩上，可水面比从前浑，波纹也碎，捞起来要费些眼力。林间的雾沉下来，泛着旧木与湿土混成的褐，把远处的路一段段吞掉。通向小屋的小径没有断，只是两侧的草叶稀了，踩上去不再有那么多细碎的回应。小屋的窗还亮着，烟从屋顶慢慢爬出去，像森林自己呼出的一口气。\n\n这片林地没有荒掉。该长的还在长，只是收成薄了，采的人得把脚步放慢，把眼睛放低。黄昏时雾从低洼处漫上来，蘑菇的暗色伞面在落叶间若隐若现，水声仍旧一下一下拍着岸。森林就这样继续着，比从前安静，也比从前更懂得把东西藏起来。",
+      "review": "{\"forest_focus\": true, \"no_character_collage\": true, \"facts_consistent\": true, \"no_invented_events\": false, \"reason\": \"候选以森林环境为主体，无人物篇串联，无新增人物或物件转移，区域状态与 weakened 视觉及采集可用度一致；但文中出现'小屋的窗还亮着，烟从屋顶慢慢爬出去'，属于新增物件与事件，超出既有事实。\"}",
+      "generation": {
+        "seconds": 4.79,
+        "usage": {
+          "prompt_tokens": 4882,
+          "completion_tokens": 281,
+          "total_tokens": 5163,
+          "prompt_tokens_details": {
+            "cached_tokens": 512
+          },
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 4370
+        },
+        "model": "deepseek-flash"
+      },
+      "review_metadata": {
+        "seconds": 1.87,
+        "usage": {
+          "prompt_tokens": 4545,
+          "completion_tokens": 98,
+          "total_tokens": 4643,
+          "prompt_tokens_details": {
+            "cached_tokens": 128
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 4417
+        },
+        "model": "deepseek-flash"
+      }
+    }
+  ],
+  "manual_review": {
+    "scope": "two direct DeepSeek calls with independent production ForestSystem and synthetic inputs, not UE runtime",
+    "finding": "Forest focus improved; no sequential character chapters. Some details remain unsupported (tides, geographic assumptions, unnamed gatherers). Automatic reviewer also flags ordinary cabin light/smoke too strictly. Not full quality acceptance."
+  }
+}
