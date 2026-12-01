@@ -10,4 +10,5 @@ class DEMO3_UE58_API UForestNPCPortraitCapture : public UBlueprintFunctionLibrar
 public:
  UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString CapturePortraits();
  UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString CaptureUIPreview();
+ UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString CaptureEndingUIPreview();
 };

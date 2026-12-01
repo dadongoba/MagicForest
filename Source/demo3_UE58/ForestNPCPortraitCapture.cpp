@@ -2,6 +2,7 @@
 #if WITH_EDITOR
 #include "Engine/World.h"
 #include "ForestNPCInteraction.h"
+#include "ForestAlchemy.h"
 #include "ForestNPCPortraits.h"
 #include "Slate/WidgetRenderer.h"
 #include "Framework/Application/SlateApplication.h"
@@ -145,5 +146,41 @@ FString UForestNPCPortraitCapture::CaptureUIPreview()
  return FString::Printf(TEXT("{\"passed\":%s,\"source\":\"actual Slate widget offscreen\",\"aliases_and_distinct_images\":%s}"),Passed?TEXT("true"):TEXT("false"),Passed?TEXT("true"):TEXT("false"));
 #else
  return TEXT("{\"passed\":false,\"error\":\"editor authoring only\"}");
+#endif
+}
+
+FString UForestNPCPortraitCapture::CaptureEndingUIPreview()
+{
+#if WITH_EDITOR
+ if(GUsingNullRHI)return TEXT("{\"passed\":false}");
+ if(!FSlateApplication::IsInitialized()) {
+  auto& M=FModuleManager::LoadModuleChecked<ISlateRHIRendererModule>(TEXT("SlateRHIRenderer"));
+  FSlateApplication::InitializeAsStandaloneApplication(M.CreateSlateRHIRenderer());
+ }
+ auto* W=UWorld::CreateWorld(EWorldType::Game,false,FName(TEXT("ForestEndingUIPreview")));
+ auto* Owner=NewObject<UForestAlchemy>(W);auto* Widget=NewObject<UForestBrewWidget>(W);Widget->Owner=Owner;
+ if(!Widget->Initialize()){W->DestroyWorld(false);return TEXT("{\"passed\":false}");}
+ auto Slate=Widget->TakeWidget();TArray<FForestBrewRecord> Records;
+ const TCHAR* Ids[]={TEXT("blacksmith"),TEXT("operator"),TEXT("novelist")};
+ const TCHAR* Names[]={TEXT("Natta"),TEXT("Fawnia"),TEXT("Morganna")};
+ const TCHAR* Facts[]={TEXT("炉壁已经烘透，铁匠可以开炉。"),TEXT("旧铁件经过校正，仍有局部需要处理。"),TEXT("旧铁件重新接成可用的东西。"),TEXT("小舟平稳赶路，信袋保持完好。"),TEXT("药粉没有完好送到，后续安排中断。"),TEXT(""),TEXT("受潮旧纸与墨迹收干，纸边完整。"),TEXT("墨迹收干，纸页可以收存。"),TEXT("纸浆均匀，木封面留下清楚的字迹。")};
+ for(int P=0;P<3;++P)for(int D=1;D<=3;++D){if(P==1 && D==3)continue;
+  FForestBrewRecord R;R.Day=D;R.CommissionId=P*3+D;R.Customer=Names[P];R.Result.bValid=true;
+  R.WorldOutcome.Revision=1;R.WorldOutcome.Persona=Ids[P];R.WorldOutcome.Grade=P==1 && D==2?4:P==0 && D==2?2:1;
+  R.WorldOutcome.bDisconnected=P==1 && D==2;R.WorldOutcome.PreviousState=0;R.WorldOutcome.NextState=R.WorldOutcome.Grade>=2?2:0;
+  R.Result.Verdict=ForestOutcome::GradeName(R.WorldOutcome.Grade);R.WorldOutcome.TaskFact=Facts[P*3+D-1];Records.Add(R);
+ }
+ FWidgetRenderer Renderer(false);FVector2D Size(1280,800);bool Passed=true;
+ const FString Dir=FPaths::ProjectSavedDir()/TEXT("EndingUI");IFileManager::Get().MakeDirectory(*Dir,true);
+ for(int Page=0;Page<4;++Page){Widget->SetEndingPreview(Records,Page);
+  auto* RT=FWidgetRenderer::CreateTargetFor(Size,TF_Bilinear,true);
+  Renderer.DrawWidget(RT,Slate,Size,0);Renderer.DrawWidget(RT,Slate,Size,0);FlushRenderingCommands();
+  TArray<FColor> Pixels;RT->GameThread_GetRenderTargetResource()->ReadPixels(Pixels);TArray64<uint8> PNG;
+  FImageUtils::PNGCompressImageArray(Size.X,Size.Y,Pixels,PNG);Passed&=FFileHelper::SaveArrayToFile(PNG,*(Dir/FString::Printf(TEXT("Ending_%d.png"),Page+1)));
+ }
+ Slate=SNullWidget::NullWidget;W->DestroyWorld(false);
+ return Passed?TEXT("{\"passed\":true,\"fixture\":true}"):TEXT("{\"passed\":false}");
+#else
+ return TEXT("{\"passed\":false}");
 #endif
 }

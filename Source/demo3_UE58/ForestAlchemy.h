@@ -74,6 +74,9 @@ class DEMO3_UE58_API UForestBrewWidget : public UUserWidget
 public:
  TWeakObjectPtr<UForestAlchemy> Owner;
  void Refresh();
+#if WITH_EDITOR
+ void SetEndingPreview(const TArray<FForestBrewRecord>& Records,int32 Page){PreviewRecords=Records;bEndingPreview=true;EndingPageIndex=Page;Refresh();}
+#endif
 protected:
  virtual TSharedRef<SWidget> RebuildWidget() override;
  virtual void NativeTick(const FGeometry&,float) override;
@@ -87,6 +90,8 @@ private:
  bool bShowSettlementDetails=false;
  FString SettlementReceiptId;
  int32 SettlementPageIndex=0;
+ bool bEndingPreview=false;
+ TArray<FForestBrewRecord> PreviewRecords;
  int32 EndingPageIndex=0;
  bool bEndingHistory=false;
  int32 GuidePage=0;

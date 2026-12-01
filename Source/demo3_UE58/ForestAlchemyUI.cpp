@@ -135,10 +135,10 @@ void UForestBrewWidget::Refresh()
   Body->AddSlot().AutoHeight()[Navigation];
   return;
  }
- if(A->IsCampaignCompleted())
+ if(bEndingPreview || A->IsCampaignCompleted())
  {
-  const auto Records=A->GetBrewRecords();
-  const auto Ending=ForestEnding::Calculate(Records,A->GetDay());
+  const auto Records=bEndingPreview?PreviewRecords:A->GetBrewRecords();
+  const auto Ending=ForestEnding::Calculate(Records,bEndingPreview?3:A->GetDay());
   EndingPageIndex=FMath::Clamp(EndingPageIndex,0,3);
   Body->AddSlot().AutoHeight()[BrewUI::Text(Ending.Early?FString::Printf(TEXT("旅程止于第 %d 天"),Ending.LastDay):TEXT("三日旅程 · 尾声"),23)];
   Body->AddSlot().AutoHeight().Padding(0,8,0,12)[BrewUI::Text(FString::Printf(TEXT("%d / 4 · %s"),EndingPageIndex+1,EndingPageIndex<3?*Ending.People[EndingPageIndex].Name:TEXT("森林与你")),13)];
