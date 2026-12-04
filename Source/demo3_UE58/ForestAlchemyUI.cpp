@@ -264,10 +264,17 @@ void UForestBrewWidget::Refresh()
  {
   const bool Occupied=A->Sequence.IsValidIndex(I);const FString Label=Occupied?FString::Printf(TEXT("%d\n%s\n%s\n额度 %d"),I+1,*A->Sequence[I].Name,*A->Sequence[I].Description,A->Sequence[I].Card.Cost):FString::Printf(TEXT("%d\n空槽"),I+1);
   auto SlotContents=SNew(SHorizontalBox);
-  if(Occupied && A->Sequence[I].Card.Type!=EAlchemyCardType::Pip)
-   if(const FSlateBrush* Art=ForestMajorArt::BrushFor(A->Sequence[I].Card.CardId))
+  if(Occupied)
+  {
+   const auto& Card=A->Sequence[I].Card;
+   if(Card.Type==EAlchemyCardType::Pip)
+    SlotContents->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)
+     [SNew(SBox).WidthOverride(40).HeightOverride(40)
+      [SNew(SImage).Image(ForestTheme::ElementIcon(Card.Element==EAlchemyElement::Fire?0:Card.Element==EAlchemyElement::Water?2:1))]];
+   else if(const FSlateBrush* Art=ForestMajorArt::BrushFor(Card.CardId))
     SlotContents->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)
      [SNew(SBox).WidthOverride(27).HeightOverride(96)[SNew(SImage).Image(Art)]];
+  }
   SlotContents->AddSlot().FillWidth(1)[SNew(SScrollBox)+SScrollBox::Slot()[BrewUI::Text(Label,10)]];
   Slots->AddSlot().AutoWidth().Padding(0,0,8,0)[SNew(SBox).WidthOverride(154).HeightOverride(132)
    [SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ButtonColorAndOpacity(A->SelectedSlot==I?ForestTheme::SelectedPaper:FLinearColor::White)
