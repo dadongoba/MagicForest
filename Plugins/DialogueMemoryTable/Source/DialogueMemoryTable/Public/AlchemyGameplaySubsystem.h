@@ -62,6 +62,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "Alchemy|Cards")
     bool PreviewAlchemySequence(const TArray<FAlchemyCardSequenceItem>& Sequence, FAlchemyVector& OutVector, int32& OutCost) const;
 
+    /** Same evaluator, with per-operation main/subpot states; no commission input. */
+    bool TraceAlchemySequence(const TArray<FAlchemyCardSequenceItem>& Sequence, FAlchemyVector& OutVector, int32& OutCost, TArray<FAlchemyBrewStep>& OutSteps) const;
+
     UFUNCTION(BlueprintCallable, Category = "Alchemy|Commissions")
     bool EvaluateAlchemySequence(
         int32 OrderIndex,
@@ -78,7 +81,7 @@ public:
         const FString& CompactMemoryJson) const;
 
 private:
-    static void ComputeAlchemySequence(const TArray<FAlchemyCardSequenceItem>& Sequence, FAlchemyVector& OutVector, int32& OutCost, TSet<FName>& OutPipIds);
+    static void ComputeAlchemySequence(const TArray<FAlchemyCardSequenceItem>& Sequence, FAlchemyVector& OutVector, int32& OutCost, TSet<FName>& OutPipIds, TArray<FAlchemyBrewStep>* Trace=nullptr);
     UPROPERTY(Transient) TMap<FName, FDialoguePersonaProfile> CustomPersonas;
     static FDialoguePersonaProfile MakeBlacksmithProfile();
     static FDialoguePersonaProfile MakeOperatorProfile();

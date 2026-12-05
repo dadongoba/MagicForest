@@ -8,6 +8,7 @@
 #include "ForestAlchemy.generated.h"
 class UInputComponent;class APlayerController;class UStaticMeshComponent;class UForestAlchemy;class UForestMajorDrawWidget;
 struct FForestMagicItem;
+class SForestBrewGraph;
 class STextBlock;class SVerticalBox;class SBox;class SBorder;
 
 /** Future restrictions are data, not an LLM decision. Empty allowlists accept any major and any of the seven bound workbench bottles. */
@@ -77,6 +78,7 @@ class DEMO3_UE58_API UForestBrewWidget : public UUserWidget
 public:
  TWeakObjectPtr<UForestAlchemy> Owner;
  void Refresh();
+ void BuildWorkbench();
 #if WITH_EDITOR
  void SetEndingPreview(const TArray<FForestBrewRecord>& Records,int32 Page){PreviewRecords=Records;bEndingPreview=true;EndingPageIndex=Page;Refresh();}
 #endif
@@ -85,11 +87,12 @@ protected:
  virtual void NativeTick(const FGeometry&,float) override;
  virtual FReply NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent&) override;
 private:
+ TSharedPtr<SForestBrewGraph> BrewGraph;
  TSharedPtr<SVerticalBox> Body;
  TSharedPtr<SBox> Frame;
  TSharedPtr<SBorder> Paper;
  bool bCompact=false;
- bool bGuideExpanded=true;
+ bool bGuideExpanded=false;
  bool bShowSettlementDetails=false;
  FString SettlementReceiptId;
  int32 SettlementPageIndex=0;

@@ -48,11 +48,12 @@ void UForestBrewWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
  if(!Frame.IsValid())return;
  // Geometry is already in Slate units after DPI: never mix it with physical display pixels.
  const FVector2D Available=Geometry.GetLocalSize();if(Available.X<=0 || Available.Y<=0)return;
- const float Width=FMath::Max(1.f,FMath::Min(1180.f,static_cast<float>(Available.X)-32.f));
- const float Height=FMath::Max(1.f,FMath::Min(740.f,static_cast<float>(Available.Y)-32.f));
+ const bool Brewing=Owner.IsValid() && !Owner->PendingResult() && !Owner->IsCampaignCompleted();
+ const float Width=FMath::Max(1.f,FMath::Min(Brewing?1520.f:1180.f,static_cast<float>(Available.X)-32.f));
+ const float Height=FMath::Max(1.f,FMath::Min(Brewing?1000.f:740.f,static_cast<float>(Available.Y)-32.f));
  Frame->SetWidthOverride(Width);Frame->SetHeightOverride(Height);
- const bool Compact=Width<900.f;
- Paper->SetPadding(Compact?FMargin(18,32,18,36):FMargin(32,40,32,44));
+ const bool Compact=Width<(Brewing?1080.f:900.f);
+ Paper->SetPadding(Brewing?FMargin(0):Compact?FMargin(18,32,18,36):FMargin(32,40,32,44));
  const float ReadWidth=FMath::Max(80.f,FMath::Min(820.f,Width-(Compact?36.f:64.f)-32.f));
  const float PortraitHeight=EndingPageIndex>0?(Compact?128.f:174.f):0.f;
  const float ReadHeight=FMath::Max(64.f,Height-(Compact?68.f:84.f)-80.f-PortraitHeight-144.f);
@@ -63,7 +64,10 @@ void UForestBrewWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
 
 void UForestBrewWidget::Refresh()
 {
- if(!Body.IsValid() || !Owner.IsValid())return;Body->ClearChildren();auto* A=Owner.Get();int32 Cost=0;for(const auto& C:A->Sequence)Cost+=C.Card.Cost;
+ if(!Body.IsValid() || !Owner.IsValid())return;
+ StaticCastSharedPtr<SForestPaperBorder>(Paper)->SetArtworkVisible(Owner->PendingResult() || Owner->IsCampaignCompleted());
+ Paper->SetBorderImage(Owner->PendingResult() || Owner->IsCampaignCompleted()?ForestTheme::PaperSheet():FCoreStyle::Get().GetBrush(TEXT("NoBrush")));
+ Body->ClearChildren();auto* A=Owner.Get();int32 Cost=0;for(const auto& C:A->Sequence)Cost+=C.Card.Cost;
  if(const auto* R=A->PendingResult())
  {
   if(SettlementReceiptId!=R->ReceiptId){SettlementReceiptId=R->ReceiptId;SettlementPageIndex=0;bShowSettlementDetails=false;}
@@ -223,130 +227,6 @@ void UForestBrewWidget::Refresh()
   Body->AddSlot().AutoHeight().Padding(0,12,0,0)[Nav];
   return;
  }
- auto Draft=SNew(SVerticalBox);
- FAlchemyCommissionDefinition Comm;const bool HasCommission=A->CurrentCommission(Comm);
- if(HasCommission && GuideCommission!=Comm.OrderIndex){GuideCommission=Comm.OrderIndex;GuidePage=1;bGuideSawMaterial=false;}
- else if(!HasCommission && GuideCommission!=0){GuideCommission=0;GuidePage=0;bGuideSawMaterial=false;}
- if(!bGuideSawMaterial && A->Sequence.ContainsByPredicate([](const auto& C){return C.Card.Type==EAlchemyCardType::Pip;})){bGuideSawMaterial=true;GuidePage=2;}
- if(A->bConfirming && !bGuideWasConfirming)GuidePage=3;
- bGuideWasConfirming=A->bConfirming;
- Body->AddSlot().AutoHeight()[BrewUI::Text(FString::Printf(TEXT("夜间合成台 · 第 %d 天                 今晚额度 %d / 5"),A->GetDay(),5-Cost),bCompact?16:21)];
- // Help lives inside the scrolling draft; the action footer remains outside it.
- auto Guide=SNew(SVerticalBox);
- Guide->AddSlot().AutoHeight()[BrewUI::Button(bGuideExpanded?TEXT("调配指引 · 收起"):TEXT("调配指引 · 重新查看"),FOnClicked::CreateLambda([this](){bGuideExpanded=!bGuideExpanded;Refresh();return FReply::Handled();}))];
- if(bGuideExpanded)
- {
-  const FString Titles[]={TEXT("1 / 4 · 先想清楚为谁调药"),TEXT("2 / 4 · 用元素小物凑出药性"),TEXT("3 / 4 · 用日运牌改变药性"),TEXT("4 / 4 · 检查后，再封瓶交付")};
-  const FString Copy[]={
-   TEXT("先选已接取的委托对象。回想白天对话里提到的用途：需要热量、气流还是水分？需要多强？元素图鉴说明各个档位能做到什么，委托的标准值要等交付后才揭示。切换委托会清空本次选料。"),
-   TEXT("先从背包中选元素小物，放进槽位。它们提供火、风、水：两件火3，在没有其他变换时合成火6。下方「当前试配」会显示锅里的结果。选料、移除都不会扣物品；放好后再决定要不要加入日运牌。"),
-   TEXT("如果想使用日运牌，从「今日大牌」栏选一张放入。注意放牌顺序：有些牌只影响放牌前加入的元素。先点「查阅今日大牌」看这张牌的具体作用，再决定放在哪里。也可以不放牌。"),
-   TEXT("查看当前试配，判断它是否符合客人描述的用途。正数表示给予，负数表示取走；0表示不额外改变这一种性质。三种元素的绝对值合计超过24会使药剂报废。第一次点「封瓶交付」只弹出确认提示，第二次确认才消耗槽内物品与大牌。当天仍有效的委托都封瓶后，破晓时逐页揭示各自的标准、成品、偏离与推演；看完当天全部结算后才开始下一天，第三天或所有人物断线后进入结局。")};
-  GuidePage=FMath::Clamp(GuidePage,0,3);
-  Guide->AddSlot().AutoHeight().Padding(0,12,0,8)[BrewUI::Text(Titles[GuidePage],15)];
-  Guide->AddSlot().AutoHeight().Padding(0,0,0,10)[BrewUI::Text(Copy[GuidePage],14)];
-  auto Steps=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,5));
-  if(GuidePage>0)Steps->AddSlot()[BrewUI::Button(TEXT("上一步"),FOnClicked::CreateLambda([this](){--GuidePage;Refresh();return FReply::Handled();}))];
-  if(GuidePage<3)Steps->AddSlot()[BrewUI::Button(TEXT("下一步"),FOnClicked::CreateLambda([this](){++GuidePage;Refresh();return FReply::Handled();}))];
-  Steps->AddSlot()[BrewUI::Button(TEXT("查阅今日大牌"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->OpenMajorGuide();return FReply::Handled();}))];
-  Guide->AddSlot().AutoHeight()[Steps];
- }
- Draft->AddSlot().AutoHeight().Padding(0,12)[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(ForestTheme::InsetPaper).Padding(16)[Guide]];
- auto Customers=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,6));
- for(const auto& C:A->Commissions())
- {
-  const FString Name=C.CharacterId==TEXT("blacksmith")?TEXT("Natta · 铁匠"):C.CharacterId==TEXT("operator")?TEXT("Fawnia · 传信人"):TEXT("Morganna · 小说家");
-  Customers->AddSlot()[BrewUI::Button(Name,FOnClicked::CreateLambda([this,C](){if(Owner.IsValid())Owner->ChooseCommission(C.OrderIndex);return FReply::Handled();}),HasCommission && C.OrderIndex==Comm.OrderIndex)];
- }
- Draft->AddSlot().AutoHeight().Padding(0,5)[Customers];
- auto Slots=SNew(SHorizontalBox);
- for(int32 I=0;I<(HasCommission?Comm.SlotCount:3);++I)
- {
-  const bool Occupied=A->Sequence.IsValidIndex(I);const FString Label=Occupied?FString::Printf(TEXT("%d\n%s\n%s\n额度 %d"),I+1,*A->Sequence[I].Name,*A->Sequence[I].Description,A->Sequence[I].Card.Cost):FString::Printf(TEXT("%d\n空槽"),I+1);
-  auto SlotContents=SNew(SHorizontalBox);
-  if(Occupied)
-  {
-   const auto& Card=A->Sequence[I].Card;
-   if(Card.Type==EAlchemyCardType::Pip)
-    SlotContents->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)
-     [SNew(SBox).WidthOverride(40).HeightOverride(40)
-      [SNew(SImage).Image(ForestTheme::ElementIcon(Card.Element==EAlchemyElement::Fire?0:Card.Element==EAlchemyElement::Water?2:1))]];
-   else if(const FSlateBrush* Art=ForestMajorArt::BrushFor(Card.CardId))
-    SlotContents->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,6,0)
-     [SNew(SBox).WidthOverride(27).HeightOverride(96)[SNew(SImage).Image(Art)]];
-  }
-  SlotContents->AddSlot().FillWidth(1)[SNew(SScrollBox)+SScrollBox::Slot()[BrewUI::Text(Label,10)]];
-  Slots->AddSlot().AutoWidth().Padding(0,0,8,0)[SNew(SBox).WidthOverride(154).HeightOverride(132)
-   [SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ButtonColorAndOpacity(A->SelectedSlot==I?ForestTheme::SelectedPaper:FLinearColor::White)
-    .OnClicked_Lambda([this,I](){if(Owner.IsValid()){Owner->SelectedSlot=I;Owner->RefreshUI();}return FReply::Handled();})
-    [SlotContents]]];
- }
- Draft->AddSlot().AutoHeight().Padding(0,8)[SNew(SBox).HeightOverride(150)[SNew(SScrollBox).Orientation(Orient_Horizontal)+SScrollBox::Slot()[Slots]]];
- auto Tools=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,6));
- Tools->AddSlot()[BrewUI::Button(TEXT("← 前移"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->MoveSlot(-1);return FReply::Handled();}))];
- Tools->AddSlot()[BrewUI::Button(TEXT("后移 →"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->MoveSlot(1);return FReply::Handled();}))];
- Tools->AddSlot()[BrewUI::Button(TEXT("移除所选"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->RemoveSlot();return FReply::Handled();}))];
- Tools->AddSlot()[BrewUI::Button(TEXT("清空"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->ClearSequence();return FReply::Handled();}))];Draft->AddSlot().AutoHeight()[Tools];
- auto Materials=SNew(SVerticalBox);auto Majors=SNew(SVerticalBox);auto Result=SNew(SVerticalBox);
- Materials->AddSlot().AutoHeight().Padding(0,0,0,8)[BrewUI::Text(TEXT("元素小物 · 来自背包"),16)];
- Majors->AddSlot().AutoHeight().Padding(0,0,0,8)[BrewUI::Text(FString::Printf(TEXT("今日大牌 · 可用%d张 · 已抽%d/%d"),A->GetTodayMajors().Num(),A->GetTodayDrawCount(),A->GetMaxDailyDraws()),16)];
- Majors->AddSlot().AutoHeight().Padding(0,0,0,10)[BrewUI::Button(TEXT("翻书 · 查看今日大牌用法"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->OpenMajorGuide();return FReply::Handled();}))];
- const auto Choices=A->Choices();bool HasPips=false,HasMajors=false;
- for(const auto& C:Choices)
- {
-  if(C.Key.StartsWith(TEXT("court:")))continue;const bool IsPip=C.Card.Type==EAlchemyCardType::Pip;HasPips|=IsPip;HasMajors|=!IsPip;
-  auto ChoiceButton=BrewUI::Button(C.Name+FString::Printf(TEXT("   额度%d\n%s"),C.Card.Cost,*C.Description),FOnClicked::CreateLambda([this,C](){if(Owner.IsValid())Owner->AddChoice(C);return FReply::Handled();}));
-  if(IsPip)Materials->AddSlot().AutoHeight().Padding(0,0,0,7)
-   [SNew(SHorizontalBox)+SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,8,0)
-    [SNew(SBox).WidthOverride(40).HeightOverride(40)[SNew(SImage).Image(ForestTheme::ElementIcon(C.Card.Element==EAlchemyElement::Fire?0:C.Card.Element==EAlchemyElement::Water?2:1))]]
-    +SHorizontalBox::Slot().FillWidth(1)[ChoiceButton]];
-  else
-  {
-   auto MajorRow=SNew(SHorizontalBox);
-   if(const FSlateBrush* Art=ForestMajorArt::BrushFor(C.Card.CardId))
-    MajorRow->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,8,0)
-     [SNew(SBox).WidthOverride(28).HeightOverride(100)[SNew(SImage).Image(Art)]];
-   MajorRow->AddSlot().FillWidth(1)[ChoiceButton];
-   Majors->AddSlot().AutoHeight().Padding(0,0,0,7)[MajorRow];
-  }
- }
- if(!HasPips)Materials->AddSlot().AutoHeight()[BrewUI::Text(TEXT("背包中还没有可用于炼药的元素小物。"))];
- if(!HasMajors)Majors->AddSlot().AutoHeight()[BrewUI::Text(A->GetMaxDailyDraws()>0 && A->GetTodayDrawCount()>=A->GetMaxDailyDraws()?TEXT("今天的日运牌已用在药里，抽取次数不会补回。"):
-  TEXT("还没有可用的日运牌。靠近小屋工作台的药瓶按 E 抽取；抽到后在这里选择。"))];
- Majors->AddSlot().AutoHeight().Padding(0,14,0,8)[BrewUI::Text(TEXT("通用修饰"),14)];
- for(const auto& C:Choices)if(C.Key.StartsWith(TEXT("court:")))Majors->AddSlot().AutoHeight().Padding(0,0,0,5)[BrewUI::Button(C.Name+FString::Printf(TEXT(" · 额度%d\n%s"),C.Card.Cost,*C.Description),FOnClicked::CreateLambda([this,C](){if(Owner.IsValid())Owner->AddChoice(C);return FReply::Handled();}))];
- Result->AddSlot().AutoHeight()[BrewUI::Text(TEXT("今晚的委托"),16)];
- if(HasCommission)Result->AddSlot().AutoHeight().Padding(0,10)[BrewUI::Text(Comm.Wish+FString::Printf(TEXT("\n\n槽位 %d · %s\n委托标准在交付后揭示，请根据对话与图鉴判断。"),Comm.SlotCount,Comm.bMustUseAll?TEXT("指定用料需全部使用"):TEXT("可自行选料")),12)];
- else Result->AddSlot().AutoHeight().Padding(0,10)[BrewUI::Text(TEXT("只有已接取且尚未结算的委托会列在这里。与 NPC 交谈并答应承担委托，系统自动登记后，再回小屋的合成台调配。"))];
- FAlchemyVector Preview;int32 PreviewCost=0;
- Result->AddSlot().AutoHeight().Padding(0,18,0,8)[BrewUI::Text(TEXT("当前试配 · 尚未交付"),16)];
- if(A->PreviewDraft(Preview,PreviewCost))
- {
-  Result->AddSlot().AutoHeight()[BrewUI::Text(ForestAlchemyGuide::VectorText(Preview.Fire,Preview.Wind,Preview.Water),16)];
-  const int64 Total=FMath::Abs(static_cast<int64>(Preview.Fire))+FMath::Abs(static_cast<int64>(Preview.Wind))+FMath::Abs(static_cast<int64>(Preview.Water));
-  Result->AddSlot().AutoHeight().Padding(0,8)[BrewUI::Text(FString::Printf(TEXT("槽位 %d / %d · 额度 %d / 5\n药性总量 %lld / 24\n%s"),A->Sequence.Num(),HasCommission?Comm.SlotCount:0,Cost,Total,Total>24?TEXT("总量超过24，封瓶会得到报废药剂，请调整。"):TEXT("这是你的配方结果，不代表客人的标准或评分。")),11)];
- }
- else Result->AddSlot().AutoHeight()[BrewUI::Text(TEXT("暂时无法读取试配结果。"))];
- if(bCompact)
- {
-  Draft->AddSlot().AutoHeight().Padding(0,14)[Result];
-  Draft->AddSlot().AutoHeight().Padding(0,8)[Materials];
-  Draft->AddSlot().AutoHeight().Padding(0,14)[Majors];
-  Body->AddSlot().FillHeight(1).Padding(0,8)[SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()[Draft]];
- }
- else
- {
-  // The whole draft scrolls when the viewport is short; the action footer stays outside.
-  Draft->AddSlot().AutoHeight().Padding(0,14)[SNew(SHorizontalBox)
-   +SHorizontalBox::Slot().FillWidth(.32f).Padding(0,0,16,0)[Materials]
-   +SHorizontalBox::Slot().FillWidth(.35f).Padding(0,0,16,0)[Majors]
-   +SHorizontalBox::Slot().FillWidth(.33f)[Result]];
-  Body->AddSlot().FillHeight(1).Padding(0,8)[SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()[Draft]];
- }
- Body->AddSlot().AutoHeight().Padding(0,0,0,8)[BrewUI::Text(A->Status,10)];
- Body->AddSlot().AutoHeight()
-  [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,6))
-   +SWrapBox::Slot()[BrewUI::Button(TEXT("收起 · Esc"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->CloseWorkbench();return FReply::Handled();}))]
-   +SWrapBox::Slot()[BrewUI::Button(A->bConfirming?TEXT("确认封瓶"):TEXT("封瓶交付"),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->ConfirmBrew();return FReply::Handled();}),true)]];
+ BuildWorkbench();
 }
 FReply UForestBrewWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(E.GetKey()==EKeys::Escape){if(Owner.IsValid() && !Owner->PendingResult())Owner->CloseWorkbench();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}

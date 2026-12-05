@@ -26,8 +26,10 @@ public:
  using FArguments=SBorder::FArguments;
  void Construct(const FArguments& Args);
  void SetPadding(TAttribute<FMargin> InPadding);
+ void SetArtworkVisible(bool Visible){bArtworkVisible=Visible;}
  virtual int32 OnPaint(const FPaintArgs&,const FGeometry&,const FSlateRect&,FSlateWindowElementList&,int32,const FWidgetStyle&,bool) const override;
 private:
+ bool bArtworkVisible=true;
  // Rebuild clipping only on resize; transforms and tint remain live each paint.
  mutable FVector2f CachedPaperSize=FVector2f(-1,-1);
  mutable TArray<FVector2f> PaperPositions,PaperUVs;

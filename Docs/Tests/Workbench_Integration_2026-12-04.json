@@ -1,0 +1,46 @@
+{
+  "baseline": "0170606",
+  "arithmetic_cases": 44,
+  "guide_examples": 22,
+  "traced_cases": 44,
+  "special_trace_checks": [
+    "no early subpot flush",
+    "ignored after seal"
+  ],
+  "sanitizers": [
+    "address",
+    "undefined"
+  ],
+  "arithmetic_after_removing_instrumentation": "byte-identical to baseline",
+  "approved_configs": "parsed unchanged",
+  "files_sha256": {
+    "Source/demo3_UE58/ForestAlchemy.h": "bc025ff03cf053efc311061521d069f9696f7e63b1dfadf21d7674e2ccc9a24f",
+    "Source/demo3_UE58/ForestAlchemyUI.cpp": "a49abfbc3763b983c91423bbfd17519f409e49ad57a113cd9a1cb1cabb153874",
+    "Source/demo3_UE58/ForestWorkbenchUI.cpp": "8417a7cd37208519d992f6898b69480f35cb2a1f0b652353cb9cc6e54adab173",
+    "Source/demo3_UE58/ForestBrewGraph.h": "ef4a378c91e44092614f50c92600a699363cd591cfd35b76f4f6e81688f2adde",
+    "Source/demo3_UE58/ForestBrewGraph.cpp": "ffe76635215ac1aac7c28880e9184cee3d02d44689d66adc0e0b5a45da879f21",
+    "Source/demo3_UE58/ForestUITheme.h": "23c8128097d241c8030bf53b478fe99cc646e60d488c1128f1cf67440bdcf3e5",
+    "Source/demo3_UE58/ForestUITheme.cpp": "cd8a9bf339beb386cc3d8c717d861a977fa8c1fc7e8f4570ab65ee5222ac6f60",
+    "Source/demo3_UE58/demo3_UE58.Build.cs": "fbef546993d7a599cb54e100eacc463f7988793108eb6eabc62f0bf61f75d765",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Public/AlchemyGameplayTypes.h": "752901f5e7f4c90518f5006e7745fb647c901d3fbac6a05e970a0bc894090d6f",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Public/AlchemyGameplaySubsystem.h": "959d1a35f5c0cee2c4e760cca82291b7eec4930bbc901a94b9489dab7e60de6a",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/AlchemyGameplaySubsystem.cpp": "c80b001e25cf209f207b2d92b93edb9a3c765c079d8c28fd2836b1521ddab349",
+    "Tools/Tests/run_alchemy_guide_tests.py": "e41081ef7b19850f5712813d1b9fe987736d1bbf045ca19249d93aef95366470",
+    "Docs/Workbench_Integration_2026-12-04.md": "543943ecdb25ca3d3ecb8ac22eaa1138ca7b4732cc92f990485fa5bce5402181",
+    "Content/UI/Textures/Workbench/WorkbenchFrame.png": "afebf1ef8441d62b098480285a275e56e98bbab82fa1440ded0a7e668368bf70",
+    "Content/UI/Textures/Workbench/IngredientTray.png": "576a9c17dee4f13d4b4a5ccdbdf6167331969502d0e0120bdebbb3c6465610d5",
+    "Content/UI/Textures/Workbench/Cauldron.png": "052af2a417cb3d36e7e822dbf468eba44c0a8dbdfc0ac94170ba4d0d87578dc7"
+  },
+  "limitations": [
+    "No UE editor opened",
+    "No real Slate screenshot or click/resize runtime acceptance",
+    "No packaged or full three-day run"
+  ],
+  "final_build": {
+    "target": "demo3_UE58Editor Mac Development",
+    "result": "Succeeded",
+    "seconds": 6.56,
+    "editor_opened": false
+  },
+  "build_history_note": "Earlier build overlapped source rewriting and saw a partially written file; final frozen source compiled and linked successfully."
+}

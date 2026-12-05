@@ -38,6 +38,13 @@ struct DIALOGUEMEMORYTABLE_API FAlchemyVector
     int32 Water = 0;
 };
 
+/** Target-free trace recorded inside the authoritative sequence evaluator. Not saved. */
+struct DIALOGUEMEMORYTABLE_API FAlchemyBrewStep
+{
+ FAlchemyVector MainBefore, MainAfter, ActiveBefore, ActiveAfter, SubResult;
+ bool bSubBefore=false, bSubAfter=false, bIgnored=false, bMerged=false, bFinalMerge=false;
+};
+
 USTRUCT(BlueprintType)
 struct DIALOGUEMEMORYTABLE_API FAlchemyCardDefinition
 {

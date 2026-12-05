@@ -566,8 +566,9 @@ void UAlchemyGameplaySubsystem::AddVectors(FAlchemyVector& Target, const FAlchem
 }
 
 void UAlchemyGameplaySubsystem::ComputeAlchemySequence(
-    const TArray<FAlchemyCardSequenceItem>& Sequence, FAlchemyVector& OutVector, int32& OutCost, TSet<FName>& OutPipIds)
+    const TArray<FAlchemyCardSequenceItem>& Sequence, FAlchemyVector& OutVector, int32& OutCost, TSet<FName>& OutPipIds, TArray<FAlchemyBrewStep>* Trace)
 {
+    if(Trace)Trace->Reset();
     struct FSubPot
     {
         bool bActive = false;
@@ -768,8 +769,10 @@ void UAlchemyGameplaySubsystem::ComputeAlchemySequence(
 
     for (const FAlchemyCardSequenceItem& Item : Sequence)
     {
+        FAlchemyBrewStep Step;Step.MainBefore=Vector;Step.ActiveBefore=CurrentTarget();Step.bSubBefore=SubPot.bActive;
         if (bSealed)
         {
+            Step.MainAfter=Vector;Step.ActiveAfter=Vector;Step.bIgnored=true;if(Trace)Trace->Add(Step);
             continue;
         }
 
@@ -846,6 +849,7 @@ void UAlchemyGameplaySubsystem::ComputeAlchemySequence(
                 Target.Water = bReverse ? FMath::TruncToInt(Target.Water / 2.0f) : Target.Water * 2;
                 if (SubPot.bActive)
                 {
+                    Step.SubResult=SubPot.Vector;Step.bMerged=true;
                     AddVectors(Vector, SubPot.Vector, SubPot.bNegative ? -1 : 1);
                     SubPot = FSubPot();
                 }
@@ -861,15 +865,19 @@ void UAlchemyGameplaySubsystem::ComputeAlchemySequence(
             ++SubPot.Cards;
             if (SubPot.Cards >= SubPot.Length)
             {
+                Step.SubResult=SubPot.Vector;Step.bMerged=true;
                 AddVectors(Vector, SubPot.Vector, SubPot.bNegative ? -1 : 1);
                 SubPot = FSubPot();
             }
         }
+        Step.MainAfter=Vector;Step.ActiveAfter=CurrentTarget();Step.bSubAfter=SubPot.bActive;
+        if(Trace)Trace->Add(Step);
     }
 
     if (SubPot.bActive)
     {
         AddVectors(Vector, SubPot.Vector, SubPot.bNegative ? -1 : 1);
+        if(Trace && !Trace->IsEmpty()){Trace->Last().MainAfter=Vector;Trace->Last().SubResult=SubPot.Vector;Trace->Last().bFinalMerge=true;}
     }
 
     OutVector = Vector;
@@ -883,6 +891,11 @@ bool UAlchemyGameplaySubsystem::PreviewAlchemySequence(
     TSet<FName> UsedPips;
     ComputeAlchemySequence(Sequence, OutVector, OutCost, UsedPips);
     return true;
+}
+
+bool UAlchemyGameplaySubsystem::TraceAlchemySequence(const TArray<FAlchemyCardSequenceItem>& Sequence,FAlchemyVector& OutVector,int32& OutCost,TArray<FAlchemyBrewStep>& OutSteps) const
+{
+ TSet<FName> UsedPips;ComputeAlchemySequence(Sequence,OutVector,OutCost,UsedPips,&OutSteps);return true;
 }
 
 bool UAlchemyGameplaySubsystem::EvaluateAlchemySequence(

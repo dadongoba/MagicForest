@@ -99,12 +99,13 @@ using int32=int;
 #define MAX_int32 std::numeric_limits<int>::max()
 struct FName:std::string {using std::string::string;bool IsNone()const{return empty();}};
 const FName NAME_None;
-template<class T>using TArray=std::vector<T>;
+template<class T>struct TArray:std::vector<T>{using std::vector<T>::vector;void Reset(){this->clear();}void Add(const T& x){this->push_back(x);}bool IsEmpty()const{return this->empty();}T& Last(){return this->back();}};
 template<class T>struct TSet:std::set<T>{void Add(const T& x){this->insert(x);}};
 struct FMath {template<class T>static T Abs(T x){return std::abs(x);} template<class T>static T Max(T a,T b){return a>b?a:b;} static int TruncToInt(float x){return static_cast<int>(x);}};
 enum class EAlchemyElement{Fire,Wind,Water};
 enum class EAlchemyCardType{Pip,Transform,Bracket,Prefix,Court,Seal};
 struct FAlchemyVector {int Fire=0,Wind=0,Water=0;};
+struct FAlchemyBrewStep{FAlchemyVector MainBefore,MainAfter,ActiveBefore,ActiveAfter,SubResult;bool bSubBefore=false,bSubAfter=false,bIgnored=false,bMerged=false,bFinalMerge=false;};
 struct FAlchemyCardSequenceItem {FName CardId;EAlchemyCardType Type;EAlchemyElement Element;int PipValue,Cost,BracketLength;};
 class UAlchemyGameplaySubsystem {
 public:
@@ -113,7 +114,7 @@ public:
  static int32 AbsMaxAxis(const FAlchemyVector&);
  static int32 AbsMinNonZeroAxis(const FAlchemyVector&);
  static void AddVectors(FAlchemyVector&,const FAlchemyVector&,int32);
- static void ComputeAlchemySequence(const TArray<FAlchemyCardSequenceItem>&,FAlchemyVector&,int32&,TSet<FName>&);
+ static void ComputeAlchemySequence(const TArray<FAlchemyCardSequenceItem>&,FAlchemyVector&,int32&,TSet<FName>&,TArray<FAlchemyBrewStep>* Trace=nullptr);
 };
 '''
 knowledge=json.loads((ROOT/'Config/ForestCommissionKnowledge.json').read_text())
@@ -127,10 +128,16 @@ for label, tokens, actual in cases:
     cpp += '{FAlchemyVector v;int cost=0;TSet<FName> ids;UAlchemyGameplaySubsystem::ComputeAlchemySequence(%s,v,cost,ids);if(v.Fire!=%d || v.Wind!=%d || v.Water!=%d){std::cerr<<"%s failed: "<<v.Fire<<","<<v.Wind<<","<<v.Water;return 1;}}\n' % (sequence(tokens), *actual, label)
     if label in expected_cost:
         cpp += '{FAlchemyVector v;int cost=0;TSet<FName> ids;UAlchemyGameplaySubsystem::ComputeAlchemySequence(%s,v,cost,ids);if(cost!=%d){std::cerr<<"%s cost failed";return 1;}}\n' % (sequence(tokens), expected_cost[label], label)
+# Trace/non-trace equivalence for every production case, including incomplete subpots.
+for label,tokens,actual in cases:
+    cpp += '{FAlchemyVector v;int cost=0;TSet<FName> ids;TArray<FAlchemyBrewStep> trace;UAlchemyGameplaySubsystem::ComputeAlchemySequence(%s,v,cost,ids,&trace);if(trace.size()!=%d || v.Fire!=%d || v.Wind!=%d || v.Water!=%d)return 10;if(!trace.empty()){const auto& last=trace.Last().MainAfter;if(last.Fire!=v.Fire||last.Wind!=v.Wind||last.Water!=v.Water)return 11;}}\n' % (sequence(tokens),len(tokens),*actual)
+# Opening a subpot must not flush it after every prefix; only its closure/end merges it.
+cpp += '{FAlchemyVector v;int cost=0;TSet<FName> ids;TArray<FAlchemyBrewStep> t;UAlchemyGameplaySubsystem::ComputeAlchemySequence(%s,v,cost,ids,&t);if(t[2].MainAfter.Fire!=1 || t[2].ActiveAfter.Fire!=3 || !t[2].bSubAfter || t[3].MainAfter.Fire!=7 || !t[3].bFinalMerge)return 12;}\n' % sequence(['fire:1','I','fire:3','IV'])
+cpp += '{FAlchemyVector v;int cost=0;TSet<FName> ids;TArray<FAlchemyBrewStep> t;UAlchemyGameplaySubsystem::ComputeAlchemySequence(%s,v,cost,ids,&t);if(!t[2].bIgnored || t[2].MainBefore.Fire!=6 || t[2].MainAfter.Fire!=6)return 13;}\n' % sequence(['fire:3','XIX','fire:2'])
 cpp += 'std::cout<<"PASS: %d production arithmetic cases; 22 guide definitions/examples validated\\n";}\n' % len(cases)
 with tempfile.TemporaryDirectory(prefix='forest-alchemy-guide-') as temp:
     source = Path(temp) / 'test.cpp'
     binary = Path(temp) / 'test'
     source.write_text(cpp)
-    subprocess.run(['c++', '-std=c++17', '-O0', str(source), '-o', str(binary)], check=True)
+    subprocess.run(['c++', '-std=c++17', '-O0', '-fsanitize=address,undefined', str(source), '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True)
