@@ -1,0 +1,15 @@
+{
+  "inventory_deterministic": true,
+  "unique_candidate_keys": true,
+  "source_hashes_unchanged": true,
+  "json_parse_passed": true,
+  "runtime_enabled": false,
+  "ue_opened": false,
+  "live_ai_called": false,
+  "summary": {
+    "candidate_count": 1474,
+    "source_file_count": 33,
+    "cpp_candidates": 979,
+    "json_candidates": 495
+  }
+}

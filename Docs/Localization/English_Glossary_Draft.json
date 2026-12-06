@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "status": "draft_for_review_not_runtime",
+  "language_pair": ["zh-Hans", "en"],
+  "terms": [
+    {"zh":"火","en":"Fire"}, {"zh":"风","en":"Wind"}, {"zh":"水","en":"Water"},
+    {"zh":"火5","en":"Fire 5","note":"Element plus numeric value; not a card or named object."},
+    {"zh":"元素物品","en":"Elemental Item"}, {"zh":"背包","en":"Inventory"},
+    {"zh":"日运","en":"Daily Fortune","note":"A drawn Major Arcana card, usable only today; not an extra stat."},
+    {"zh":"日运牌","en":"Daily Fortune Card"}, {"zh":"大阿卡纳","en":"Major Arcana"},
+    {"zh":"小牌","en":"Minor Card","note":"Internal/legacy term only; harvested player items are elemental objects, not literal cards."},
+    {"zh":"魔法书","en":"Spellbook"}, {"zh":"元素手札","en":"Elemental Field Guide"},
+    {"zh":"委托手札","en":"Commission Journal"}, {"zh":"委托","en":"Commission"},
+    {"zh":"合成台","en":"Alchemy Workbench"}, {"zh":"调配","en":"Brew"},
+    {"zh":"主锅","en":"Main Cauldron"}, {"zh":"副锅","en":"Side Cauldron"},
+    {"zh":"封瓶","en":"Seal the Bottle"}, {"zh":"采集","en":"Gather"},
+    {"zh":"火纹蘑菇","en":"Embercap Mushroom","note":"Provisional; does not rename mesh/source IDs."},
+    {"zh":"风息蘑菇","en":"Breezecap Mushroom","note":"Provisional."},
+    {"zh":"漂浮贝壳","en":"Floating Shell"}, {"zh":"炼出","en":"Distill"},
+    {"zh":"余烬","en":"Ember"}, {"zh":"后日谈","en":"Epilogue"},
+    {"zh":"铁匠","en":"Blacksmith"}, {"zh":"接线员","en":"Operator","note":"Keep public messenger role and historical operator role distinct by context; not an automatic global replacement."},
+    {"zh":"传信人","en":"Messenger"}, {"zh":"小说家","en":"Novelist"},
+    {"zh":"Natta","en":"Natta","note":"She/her."},
+    {"zh":"Fawnia","en":"Fawnia","note":"She/her; do not infer male gender from older operator templates."},
+    {"zh":"Morganna","en":"Morganna","note":"She/her; a novelist, not the forest witch. The player is the witch."}
+  ]
+}
