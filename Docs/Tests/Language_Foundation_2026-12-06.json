@@ -1,0 +1,65 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "missing preference defaults to Chinese",
+      "passed": true
+    },
+    {
+      "check": "selecting English does not persist",
+      "passed": true
+    },
+    {
+      "check": "cancel clears pending only",
+      "passed": true
+    },
+    {
+      "check": "confirm English persists and survives reread",
+      "passed": true
+    },
+    {
+      "check": "selecting Chinese does not replace English",
+      "passed": true
+    },
+    {
+      "check": "confirm restores Chinese",
+      "passed": true
+    },
+    {
+      "check": "unknown locale cannot overwrite preference",
+      "passed": true
+    },
+    {
+      "check": "write failure reports failure",
+      "passed": true
+    },
+    {
+      "check": "invalid saved locale falls back to Chinese",
+      "passed": true
+    },
+    {
+      "check": "player preference untouched by verification",
+      "passed": true
+    },
+    {
+      "check": "temporary check file removed",
+      "passed": true
+    }
+  ],
+  "build_succeeded": true,
+  "build_seconds": 11.77,
+  "ui_click_or_layout_verified": false,
+  "packaged_verified": false,
+  "visible_editor_opened": false,
+  "ai_calls": false,
+  "scope": "interface preference and workbench controls only",
+  "files_sha256": {
+    "Source/demo3_UE58/ForestLanguage.h": "c48014be17a25f93f6efc0d7a9c7895caf8a98be78dbd04fb36bbc2aabd7df8d",
+    "Source/demo3_UE58/ForestLanguage.cpp": "49ae73739322a7e6e29de1699235152f1347a874639d2e9f0d62f75a86c71cc2",
+    "Source/demo3_UE58/ForestAlchemy.h": "7a6a1bbe96031f20c3f416c59fdcc40217104c002aae43b19a47e1892121eca3",
+    "Source/demo3_UE58/ForestWorkbenchUI.cpp": "3d92359a8d494f969e8b928c87ba86f6ce341ce1a89f71f5ade1232aa5c33308",
+    "Source/demo3_UE58/ForestBrewGraph.cpp": "67e557b40b597662ddf8be2f17dce26fdbf23de713ac7d01787574bdbe65ba1b",
+    "Tools/Editor/check_language_foundation.py": "0e0629958aa65c1c3bc12107062bed1e61dcf342713a238997c25541fe527b1c",
+    "Docs/Localization/Language_Foundation_2026-12-06.md": "2638993ebd2cb3780c1c1fcc3c6a014cb3e0187a5be9b960014239cd92178f6e"
+  }
+}

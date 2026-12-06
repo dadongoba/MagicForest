@@ -1,0 +1,27 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Kismet/BlueprintFunctionLibrary.h"
+#include "ForestLanguage.generated.h"
+
+/** Selection is deliberately separate from the persisted preference. */
+struct FForestLanguageSelection
+{
+ FString Pending;
+ void Select(const FString& Locale){if(Locale==TEXT("zh-Hans") || Locale==TEXT("en"))Pending=Locale;}
+ void Cancel(){Pending.Reset();}
+};
+namespace ForestLanguage
+{
+ FString Current();
+ bool IsEnglish();
+ bool Confirm(const FString& Locale);
+ FString Pick(const TCHAR* Chinese,const TCHAR* English);
+}
+UCLASS()
+class DEMO3_UE58_API UForestLanguageChecks : public UBlueprintFunctionLibrary
+{
+ GENERATED_BODY()
+public:
+ /** Developer-only checks use a disposable ini, never the player's configuration. */
+ UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString RunChecks();
+};

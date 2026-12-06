@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "ForestLanguage.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "GameFramework/SaveGame.h"
 #include "Blueprint/UserWidget.h"
@@ -87,6 +88,8 @@ protected:
  virtual void NativeTick(const FGeometry&,float) override;
  virtual FReply NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent&) override;
 private:
+ FForestLanguageSelection PendingLanguage;
+ FString LanguageError;
  TSharedPtr<SForestBrewGraph> BrewGraph;
  TSharedPtr<SVerticalBox> Body;
  TSharedPtr<SBox> Frame;
