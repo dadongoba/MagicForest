@@ -1,0 +1,13 @@
+{
+  "build_passed": true,
+  "build_seconds": 12.14,
+  "inventory_identity_and_mutation_unchanged": true,
+  "generation_and_prompt_unchanged": true,
+  "scope": "inventory labels and detail formatting only",
+  "not_verified": [
+    "real UI layout and clicks",
+    "English generation",
+    "old item translation"
+  ],
+  "sha256": "d59e38e177715a66b99cd43ff0dc84a4d21a406f22bce63c842a362cd2eaafc0"
+}
