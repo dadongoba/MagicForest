@@ -28,6 +28,7 @@ struct DEMO3_UE58_API FForestMagicItem
  UPROPERTY(BlueprintReadOnly) FString Description;
  UPROPERTY(BlueprintReadOnly) FString EnglishName;
  UPROPERTY(BlueprintReadOnly) FString EnglishDescription;
+ UPROPERTY() bool bEnglishTranslationPending=false;
  UPROPERTY(BlueprintReadOnly) FString SourceMushroom;
  UPROPERTY(BlueprintReadOnly) EAlchemyElement Element=EAlchemyElement::Fire;
  UPROPERTY(BlueprintReadOnly) int32 PipValue=1;
@@ -50,6 +51,8 @@ class DEMO3_UE58_API UForestHarvestRequest : public UObject
 public:
  TWeakObjectPtr<UForestHarvestMagic> Owner;
  FString ItemId;
+ bool bTranslateExisting=false;
+ FString OriginalName,OriginalDescription;
  int32 RepairCount=0;
  TSharedPtr<FDialogueRequestScope> Scope;
  UFUNCTION() void Completed(bool bSuccess,const FString& Text);
@@ -118,6 +121,7 @@ public:
  virtual void Deinitialize() override;
  UFUNCTION(BlueprintCallable) void ToggleInventory();
  UFUNCTION(BlueprintPure) bool FindItem(const FString& Key,FForestMagicItem& Item) const;
+ void EnsureEnglishItem(const FString& Key);
  /** Preserve region element/value; refine every collected source into an AI-named magic item. */
  bool GrantRegionalMaterial(EAlchemyElement Element,int32 PipValue,UStaticMeshComponent* SourceMesh);
  /** Keep harvest traces, but never obstruct either character channel or navigation. */
@@ -132,6 +136,7 @@ public:
 private:
  UPROPERTY() TObjectPtr<UForestMagicItemSave> Ledger;
  UPROPERTY() TArray<TObjectPtr<UForestHarvestRequest>> Requests;
+ TSet<FString> TranslationAttempted;
  UPROPERTY() TObjectPtr<UForestMagicInventoryWidget> Inventory;
  UPROPERTY() TObjectPtr<UUserWidget> NoticeWidget;
  UPROPERTY() TObjectPtr<UForestFieldHUDWidget> FieldHUD;
@@ -164,7 +169,7 @@ private:
  void RefreshFieldUI();
  void Harvest(const FString& Source,int32 Count);
  void PrepareItem(FForestMagicItem& Item);
- void RequestItemName(const FString& ItemId);
+ void RequestItemName(const FString& ItemId,bool TranslateExisting=false);
  void SendItemNameRequest(UForestHarvestRequest* Request,const FString& Repair=FString());
  void RefreshItemViews(const FForestMagicItem& Item);
  void Adjust(const FString& Key,int32 Delta);
