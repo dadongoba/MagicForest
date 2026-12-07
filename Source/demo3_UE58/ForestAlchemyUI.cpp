@@ -49,8 +49,8 @@ void UForestBrewWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
  // Geometry is already in Slate units after DPI: never mix it with physical display pixels.
  const FVector2D Available=Geometry.GetLocalSize();if(Available.X<=0 || Available.Y<=0)return;
  const bool Brewing=Owner.IsValid() && !Owner->PendingResult() && !Owner->IsCampaignCompleted();
- const float Width=FMath::Max(1.f,FMath::Min(Brewing?1520.f:1180.f,static_cast<float>(Available.X)-32.f));
- const float Height=FMath::Max(1.f,FMath::Min(Brewing?1000.f:740.f,static_cast<float>(Available.Y)-32.f));
+ const float Width=FMath::Max(1.f,FMath::Min(Brewing?1600.f:1180.f,static_cast<float>(Available.X)-32.f));
+ const float Height=FMath::Max(1.f,FMath::Min(Brewing?1200.f:740.f,static_cast<float>(Available.Y)-32.f));
  Frame->SetWidthOverride(Width);Frame->SetHeightOverride(Height);
  const bool Compact=Width<(Brewing?1080.f:900.f);
  Paper->SetPadding(Brewing?FMargin(0):Compact?FMargin(18,32,18,36):FMargin(32,40,32,44));

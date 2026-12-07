@@ -16,6 +16,9 @@ namespace ForestLanguage
  bool IsEnglish();
  bool Confirm(const FString& Locale);
  FString Pick(const TCHAR* Chinese,const TCHAR* English);
+#if WITH_EDITOR
+ void WithPreviewLanguage(const FString& Locale,TFunctionRef<void()> Work);
+#endif
 }
 UCLASS()
 class DEMO3_UE58_API UForestLanguageChecks : public UBlueprintFunctionLibrary
@@ -24,4 +27,5 @@ class DEMO3_UE58_API UForestLanguageChecks : public UBlueprintFunctionLibrary
 public:
  /** Developer-only checks use a disposable ini, never the player's configuration. */
  UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString RunChecks();
+ UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString CaptureLayoutChecks();
 };

@@ -11,6 +11,7 @@ public class demo3_UE58 : ModuleRules
 		RuntimeDependencies.Add("$(ProjectDir)/Config/ForestWorldRules.json", StagedFileType.NonUFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Config/ForestElementCodex.json", StagedFileType.NonUFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Config/ForestMajorGuide.json", StagedFileType.NonUFS);
+		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Fonts/*", StagedFileType.NonUFS);
 		// File-backed Slate brush must be staged as a loose file in packaged builds.
 		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/WoodlandPaper.png", StagedFileType.NonUFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/ElementEmblems.png", StagedFileType.NonUFS);

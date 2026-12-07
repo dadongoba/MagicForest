@@ -1,0 +1,158 @@
+{
+  "passed": true,
+  "player_locale_unchanged": true,
+  "type": "actual Slate workbench with authoring fixture, not gameplay",
+  "frames": [
+    {
+      "file": "zh-Hans_1620_1250.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": false,
+      "width": 1620,
+      "height": 1250
+    },
+    {
+      "file": "zh-Hans_1620_1250_long.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": true,
+      "width": 1620,
+      "height": 1250
+    },
+    {
+      "file": "zh-Hans_1000_1000.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": false,
+      "width": 1000,
+      "height": 1000
+    },
+    {
+      "file": "zh-Hans_1000_1000_long.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": true,
+      "width": 1000,
+      "height": 1000
+    },
+    {
+      "file": "zh-Hans_720_900.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": false,
+      "width": 720,
+      "height": 900
+    },
+    {
+      "file": "zh-Hans_720_900_long.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": true,
+      "width": 720,
+      "height": 900
+    },
+    {
+      "file": "en_1620_1250.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": false,
+      "width": 1620,
+      "height": 1250
+    },
+    {
+      "file": "en_1620_1250_long.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": true,
+      "width": 1620,
+      "height": 1250
+    },
+    {
+      "file": "en_1000_1000.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": false,
+      "width": 1000,
+      "height": 1000
+    },
+    {
+      "file": "en_1000_1000_long.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": true,
+      "width": 1000,
+      "height": 1000
+    },
+    {
+      "file": "en_720_900.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": false,
+      "width": 720,
+      "height": 900
+    },
+    {
+      "file": "en_720_900_long.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": true,
+      "width": 720,
+      "height": 900
+    }
+  ],
+  "foundation_checks": {
+    "passed": true,
+    "checks": [
+      {
+        "check": "missing preference defaults to Chinese",
+        "passed": true
+      },
+      {
+        "check": "selecting English does not persist",
+        "passed": true
+      },
+      {
+        "check": "cancel clears pending only",
+        "passed": true
+      },
+      {
+        "check": "confirm English persists and survives reread",
+        "passed": true
+      },
+      {
+        "check": "selecting Chinese does not replace English",
+        "passed": true
+      },
+      {
+        "check": "confirm restores Chinese",
+        "passed": true
+      },
+      {
+        "check": "unknown locale cannot overwrite preference",
+        "passed": true
+      },
+      {
+        "check": "write failure reports failure",
+        "passed": true
+      },
+      {
+        "check": "invalid saved locale falls back to Chinese",
+        "passed": true
+      },
+      {
+        "check": "player preference untouched by verification",
+        "passed": true
+      },
+      {
+        "check": "temporary check file removed",
+        "passed": true
+      }
+    ]
+  },
+  "build_seconds": 9.24,
+  "build_succeeded": true,
+  "real_window_clicks_verified": false,
+  "source_sha256": {
+    "Source/demo3_UE58/ForestWorkbenchUI.cpp": "9b0efeefc6ecaffb8e43292dac516efd9b78a5e382a8a9fd8a1592926498f1d3",
+    "Source/demo3_UE58/ForestAlchemy.h": "d543ea3284dc04918c7f48819d72ff7437a7c06843fe300bd4bf8ebd079b333b",
+    "Source/demo3_UE58/ForestAlchemyUI.cpp": "643e52d9306aa9a98081295d16a9645d4e27235b1839134d8a478e15ff8d8086",
+    "Source/demo3_UE58/ForestBrewGraph.cpp": "cd7fae99b6c70e26b409232dc45345d00b77d4d3405d7465bb3392eae50fbd42",
+    "Source/demo3_UE58/ForestLanguage.h": "74981908646e4cfb32a484b723f64edd7fe1422ab58453f617259e06ec9d442c",
+    "Source/demo3_UE58/ForestLanguage.cpp": "025d6df894a901eb88be1a02e1f0d2dbd31d4623e35dfdf7d5eaf20b5ad61935",
+    "Source/demo3_UE58/ForestLanguageLayoutCapture.cpp": "23d54b12b80f667d996fa06702a58375bac1278d8dc8ba3236ff186fc102b515",
+    "Source/demo3_UE58/ForestWorkbenchStyle.h": "ce5b181aa1018677b3ad1e15085b757fa8edd6f41b1e6d1dce8ff559fd53ae00",
+    "Source/demo3_UE58/demo3_UE58.Build.cs": "0e6b8c03cf913143b56835e2845a322e81887ab0335af5b1a574baa68e6cec89",
+    "Tools/Editor/check_language_layout.py": "f45c25fa8d48c3363f5caa811a3008266efe2e97eb80cd0626b3a9016a21dd77",
+    "Docs/Localization/Workbench_Visual_2026-12-07.md": "2dbdd9b65206d8209a1cafb5e93727c3733cbac11c80f0773fddd275be7c1ba1",
+    "Content/UI/Fonts/SourceHanSerifCN-Regular.otf": "3754ea669c530e2473354f8f6d9f79680a44d7e26ec7d00eeabee4a7e0753c5d",
+    "Content/UI/Fonts/SourceHanSerif-LICENSE.txt": "9ff5bb567e1b92c801fc1069e5fbf992ff8efccacb9db94e5959a5b3ba9bb903"
+  }
+}

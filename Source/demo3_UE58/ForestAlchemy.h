@@ -81,6 +81,7 @@ public:
  void Refresh();
  void BuildWorkbench();
 #if WITH_EDITOR
+ void SetWorkbenchLayoutPreview(FVector2D Size,bool Stress=false);
  void SetEndingPreview(const TArray<FForestBrewRecord>& Records,int32 Page){PreviewRecords=Records;bEndingPreview=true;EndingPageIndex=Page;Refresh();}
 #endif
 protected:
@@ -88,6 +89,10 @@ protected:
  virtual void NativeTick(const FGeometry&,float) override;
  virtual FReply NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent&) override;
 private:
+#if WITH_EDITOR
+ bool bWorkbenchPreview=false;
+ TArray<FForestBrewChoice> PreviewChoices;
+#endif
  FForestLanguageSelection PendingLanguage;
  FString LanguageError;
  TSharedPtr<SForestBrewGraph> BrewGraph;
@@ -96,6 +101,7 @@ private:
  TSharedPtr<SBorder> Paper;
  bool bCompact=false;
  bool bGuideExpanded=false;
+ bool bLanguageSettingsOpen=false;
  bool bShowSettlementDetails=false;
  FString SettlementReceiptId;
  int32 SettlementPageIndex=0;

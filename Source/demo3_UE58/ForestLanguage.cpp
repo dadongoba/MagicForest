@@ -6,6 +6,7 @@
 #include "Serialization/JsonWriter.h"
 namespace
 {
+ FString PreviewLocale;
  FString ChecksPath; // Non-empty only inside the isolated editor verification.
  const TCHAR* Section=TEXT("Forest.InterfaceLanguage");
  bool Valid(const FString& L){return L==TEXT("zh-Hans") || L==TEXT("en");}
@@ -26,10 +27,14 @@ namespace ForestLanguage
 {
  FString Current()
  {
+  if(!PreviewLocale.IsEmpty())return PreviewLocale;
   if(!ChecksPath.IsEmpty())return Read(ChecksPath);
   FString L;if(GConfig && GConfig->GetString(Section,TEXT("Locale"),L,GGameUserSettingsIni) && Valid(L))return L;
   return TEXT("zh-Hans");
  }
+#if WITH_EDITOR
+ void WithPreviewLanguage(const FString& Locale,TFunctionRef<void()> Work){check(Valid(Locale));TGuardValue<FString> Preview(PreviewLocale,Locale);Work();}
+#endif
  bool IsEnglish(){return Current()==TEXT("en");}
  FString Pick(const TCHAR* Z,const TCHAR* E){return IsEnglish()?E:Z;}
  bool Confirm(const FString& L)
