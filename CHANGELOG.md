@@ -2,6 +2,14 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-07-05：22张日运牌完整英文说明
+
+- **基线 / 前置**：12582bc，本日04已推送并核对远端SHA。
+- **修改**：新增Config/ForestMajorGuide.en.json；修改ForestAlchemyGuide.h/.cpp、ForestHarvestMagic.cpp、ForestAlchemy.cpp、ForestElementCodex.cpp、ForestMajorDrawWidget.cpp、ForestLanguage.cpp及demo3_UE58.Build.cs。
+- **行为**：按确认的语言读取完整使用说明、恶魔反向效果、放置提醒与生产计算示例；抽牌、背包和合成台采用对应英文名称与说明；图鉴保留22张解锁展示。中文配置、ID、牌图、运算与示例输入不变。英文JSON随游戏以NonUFS分发。部分通用提示和其他系统仍在继续本地化。
+- **验证**：Mac UE5.8编译链接成功；22项真实UE检查通过，含全部22英文说明加载及示例计算、中文名称恢复、用户语言配置不被测试改写；便携生产运算44例与22份中文示例回归通过；两语示例序列逐项相同。报告Docs/Tests/Fortune_English_2026-12-07.json。
+- **限制 / 应用**：未开编辑器、未做抽牌点击或打包验收、未做线上AI测试。合入源码和英文配置并重编译；无须清存档。上传待推送并核对SHA。
+
 ## 2026-12-07-04：旧物品英文补译入口
 
 - **基线**：2e8677f。修改ForestHarvestMagic.h/.cpp；新增Docs/Tests/Legacy_Item_English_2026-12-07.json。

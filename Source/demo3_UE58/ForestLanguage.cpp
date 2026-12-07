@@ -1,4 +1,7 @@
 #include "ForestLanguage.h"
+#include "ForestAlchemyGuide.h"
+#include "AlchemyGameplaySubsystem.h"
+#include "Engine/GameInstance.h"
 #include "ForestItemNarrativePolicy.h"
 #include "ForestHarvestMagic.h"
 #include "Misc/ConfigCacheIni.h"
@@ -77,6 +80,14 @@ FString UForestLanguageChecks::RunChecks()
  auto Legacy=Item;Legacy.EnglishName.Reset();Legacy.EnglishDescription.Reset();ForestItemNarrativePolicy::LocalizeDisplay(Legacy,true);Check(TEXT("legacy item text is not erased"),Legacy.Name==Item.Name && Legacy.Description==Item.Description);
  auto Consumed=Item;ForestItemNarrativePolicy::Apply(Consumed,TEXT("新名字"),TEXT("新描述"),true,false,[](){return true;});Check(TEXT("late completion does not recreate consumed item metadata"),Consumed.Name==Item.Name && Consumed.InventoryKey==Item.InventoryKey && Consumed.PipValue==5);
  auto FailedSave=Item;ForestItemNarrativePolicy::Apply(FailedSave,TEXT("新名字"),TEXT("新描述"),true,true,[](){return false;});Check(TEXT("save failure restores canonical metadata"),FailedSave.Name==Item.Name && FailedSave.Description==Item.Description && FailedSave.Id==Item.Id);
+
+ ForestLanguage::WithPreviewLanguage(TEXT("en"),[&](){
+ auto* Gameplay=NewObject<UAlchemyGameplaySubsystem>(NewObject<UGameInstance>());bool All=true;
+ for(const auto& D:Gameplay->GetMajorCards()){FForestMajorGuide G;All &= ForestAlchemyGuide::Major(Gameplay,D.Id,G) && !G.HowToUse.IsEmpty() && !G.Reverse.IsEmpty() && !G.Caution.IsEmpty() && G.Example.Contains(TEXT("Result:")) && ForestAlchemyGuide::Name(D.Id,D.Name)!=D.Name;}
+ Check(TEXT("all 22 English fortune guides load and compute examples"),All && Gameplay->GetMajorCards().Num()==22);
+ Check(TEXT("English vector labels"),ForestAlchemyGuide::VectorText(6,0,0)==TEXT("Fire 6 · Wind 0 · Water 0"));
+ });
+ ForestLanguage::WithPreviewLanguage(TEXT("zh-Hans"),[&](){Check(TEXT("Chinese fortune name remains unchanged"),ForestAlchemyGuide::Name(TEXT("I"),TEXT("魔术师"))==TEXT("魔术师"));});
  Check(TEXT("player preference untouched by verification"),ForestLanguage::Current()==PlayerBefore);
  Check(TEXT("temporary check file removed"),IFileManager::Get().Delete(*Path));
  auto R=MakeShared<FJsonObject>();R->SetBoolField(TEXT("passed"),Passed);R->SetArrayField(TEXT("checks"),Rows);FString Out;auto Writer=TJsonWriterFactory<>::Create(&Out);FJsonSerializer::Serialize(R,Writer);return Out;

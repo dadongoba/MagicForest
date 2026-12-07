@@ -218,7 +218,7 @@ void UForestAlchemy::OpenMajorDrawReveal(const FAlchemyCardDefinition& Card)
  DrawReveal->Owner=this;
  FForestMajorGuide Guide;auto* GI=GetWorld()->GetGameInstance();const auto* Gameplay=GI?GI->GetSubsystem<UAlchemyGameplaySubsystem>():nullptr;
  const FString Effect=ForestAlchemyGuide::Major(Gameplay,Card.Id,Guide)?Guide.HowToUse:Card.Description;
- DrawReveal->Configure(Card.Id,Card.Name,Effect,Card.Cost,GetDay(),GetTodayDrawCount(),GetMaxDailyDraws(),GetDay()==1 && GetTodayDrawCount()==1);
+ DrawReveal->Configure(Card.Id,ForestAlchemyGuide::Name(Card.Id,Card.Name),Effect,Card.Cost,GetDay(),GetTodayDrawCount(),GetMaxDailyDraws(),GetDay()==1 && GetTodayDrawCount()==1);
  bDrawOldCursor=PC->bShowMouseCursor;
  DrawReveal->AddToViewport(120);
  FInputModeUIOnly Mode;Mode.SetWidgetToFocus(DrawReveal->TakeWidget());PC->SetInputMode(Mode);PC->bShowMouseCursor=true;
@@ -265,7 +265,7 @@ TArray<FForestBrewChoice> UForestAlchemy::Choices() const
  TArray<FForestBrewChoice> Out;auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>();auto* A=GetWorld()->GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>();if(!H || !A)return Out;
  for(const auto& Pair:ReadBag())if(Pair.Value>0){FForestMagicItem I;if(!H->FindItem(Pair.Key,I))continue;FForestBrewChoice C;C.Key=TEXT("pip:")+Pair.Key;C.Name=I.Name+FString::Printf(TEXT(" · %s%d"),*UForestHarvestMagic::ElementText(I.Element),I.PipValue);C.Description=I.Description;C.Card.Type=EAlchemyCardType::Pip;C.Card.CardId=FName(*I.Id);C.Card.Element=I.Element;C.Card.PipValue=I.PipValue;Out.Add(C);}
  Out.Sort([](const auto& L,const auto& R){return L.Key<R.Key;});
- for(const auto& I:GetTodayMajors()){FAlchemyCardDefinition D;if(GetMajorDefinition(I.CardId,D)){FForestBrewChoice C;C.Key=TEXT("major:")+I.InstanceId;C.Name=D.Id.ToString()+TEXT(" · ")+D.Name;C.Description=D.Description;C.Card=ForestAlchemy::AsSequence(D);Out.Add(C);}}
+ for(const auto& I:GetTodayMajors()){FAlchemyCardDefinition D;if(GetMajorDefinition(I.CardId,D)){FForestBrewChoice C;C.Key=TEXT("major:")+I.InstanceId;C.Name=D.Id.ToString()+TEXT(" · ")+ForestAlchemyGuide::Name(D.Id,D.Name);FForestMajorGuide Guide;C.Description=ForestAlchemyGuide::Major(A,D.Id,Guide)?Guide.HowToUse:D.Description;C.Card=ForestAlchemy::AsSequence(D);Out.Add(C);}}
  for(const auto& D:A->GetCourtCards()){FForestBrewChoice C;C.Key=TEXT("court:")+D.Id.ToString();C.Name=D.Name;C.Description=D.Description;C.Card=ForestAlchemy::AsSequence(D);Out.Add(C);}return Out;
 }
 int32 UForestAlchemy::CommissionForNpc(FName Id) const

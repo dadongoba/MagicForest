@@ -1,0 +1,101 @@
+{
+  "native": {
+    "passed": true,
+    "checks": [
+      {
+        "check": "missing preference defaults to Chinese",
+        "passed": true
+      },
+      {
+        "check": "selecting English does not persist",
+        "passed": true
+      },
+      {
+        "check": "cancel clears pending only",
+        "passed": true
+      },
+      {
+        "check": "confirm English persists and survives reread",
+        "passed": true
+      },
+      {
+        "check": "selecting Chinese does not replace English",
+        "passed": true
+      },
+      {
+        "check": "confirm restores Chinese",
+        "passed": true
+      },
+      {
+        "check": "unknown locale cannot overwrite preference",
+        "passed": true
+      },
+      {
+        "check": "write failure reports failure",
+        "passed": true
+      },
+      {
+        "check": "invalid saved locale falls back to Chinese",
+        "passed": true
+      },
+      {
+        "check": "English item passes validation",
+        "passed": true
+      },
+      {
+        "check": "English item rejects numerical promises",
+        "passed": true
+      },
+      {
+        "check": "English item rejects Chinese leakage",
+        "passed": true
+      },
+      {
+        "check": "English display preserves identity and values",
+        "passed": true
+      },
+      {
+        "check": "Chinese source survives language switch",
+        "passed": true
+      },
+      {
+        "check": "legacy item text is not erased",
+        "passed": true
+      },
+      {
+        "check": "late completion does not recreate consumed item metadata",
+        "passed": true
+      },
+      {
+        "check": "save failure restores canonical metadata",
+        "passed": true
+      },
+      {
+        "check": "all 22 English fortune guides load and compute examples",
+        "passed": true
+      },
+      {
+        "check": "English vector labels",
+        "passed": true
+      },
+      {
+        "check": "Chinese fortune name remains unchanged",
+        "passed": true
+      },
+      {
+        "check": "player preference untouched by verification",
+        "passed": true
+      },
+      {
+        "check": "temporary check file removed",
+        "passed": true
+      }
+    ]
+  },
+  "guideExamples": "22 identical input sequences, 44 production arithmetic regressions passed",
+  "build": "UE5.8 Mac Development succeeded",
+  "limits": [
+    "No live draw clicks or packaged runtime test",
+    "No AI generation test in this batch"
+  ]
+}

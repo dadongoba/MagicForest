@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "introduction": "This book records all 22 Daily Fortune cards. Darkened cards have not yet been encountered. Draw a card from a potion bottle once to record its image and use here. Your inventory holds only cards still usable today.",
+  "notes": "Draw at most 3 Daily Fortunes each day. Listen to commissions and gather elements first. At night, place elemental items on the workbench before deciding whether to add cards. Order matters: some cards affect only elements added before them. Each card is used once, and is consumed only when sealing is confirmed. Unused cards also expire at the end of the day. Every card occupies one slot and costs points; each recipe has a budget of 5 points. The examples teach card use without revealing commission answers.",
+  "entries": [
+    {
+      "id": "0",
+      "howToUse": "Repeat the most recent effective transformation that can be copied. Place a transformation before the Fool to give it something to imitate.",
+      "reverse": "After the Devil, perform the copied transformation in reverse.",
+      "caution": "With no eligible earlier transformation, nothing changes, but the card still uses a slot and costs points. The Hierophant’s lock and the Sun’s wax seal cannot be copied.",
+      "example": [
+        "fire:3",
+        "IV",
+        "0"
+      ],
+      "name": "The Fool"
+    },
+    {
+      "id": "I",
+      "howToUse": "Open an empty side cauldron after this card. Later ingredients and transformations are processed there first. After two elemental ingredients enter it, merge its result into the main cauldron.",
+      "reverse": "After the Devil, reverse every sign in the side-cauldron result before merging.",
+      "caution": "Count elemental ingredients, not Major Arcana. An unfinished side cauldron also merges at the end of the sequence. Nested side cauldrons are not supported.",
+      "example": [
+        "fire:1",
+        "I",
+        "fire:3",
+        "IV",
+        "water:2"
+      ],
+      "name": "The Magus"
+    },
+    {
+      "id": "II",
+      "howToUse": "Exchange Wind and Water currently in the cauldron, carrying their values with them. Fire stays unchanged. Use this when the element you have is not the one you need.",
+      "reverse": "After the Devil, Wind and Water still exchange. Exchanging twice restores the original state.",
+      "caution": "Only properties already in the cauldron are exchanged. Ingredients added later are not changed in advance.",
+      "example": [
+        "wind:3",
+        "water:1",
+        "II"
+      ],
+      "name": "The Priestess"
+    },
+    {
+      "id": "III",
+      "howToUse": "Increase every existing nonzero elemental value by one step away from zero: add 1 to positive values and subtract 1 from negative values. Missing elements remain at zero.",
+      "reverse": "After the Devil, move each nonzero value one step toward zero.",
+      "caution": "It cannot create a missing element. Nothing changes in an empty cauldron.",
+      "example": [
+        "fire:3",
+        "wind:2",
+        "III"
+      ],
+      "name": "The Empress"
+    },
+    {
+      "id": "IV",
+      "howToUse": "Double the Fire currently in the cauldron. Wind and Water stay unchanged. Add Fire first, then place the Emperor.",
+      "reverse": "After the Devil, halve Fire, discarding the fractional part toward zero.",
+      "caution": "Zero Fire stays zero. Fire added after the Emperor is not affected by this doubling.",
+      "example": [
+        "fire:3",
+        "IV",
+        "fire:1"
+      ],
+      "name": "The Emperor"
+    },
+    {
+      "id": "V",
+      "howToUse": "Lock the element with the greatest absolute value at its current value. As brewing continues, that element is restored to its locked value.",
+      "reverse": "The Devil does not remove the lock; the greatest element is still locked under the current rules.",
+      "caution": "Break ties in Fire, Wind, Water order. The lock affects later main-cauldron calculations; a side cauldron cannot release it. In an empty cauldron, it may lock Fire at zero.",
+      "example": [
+        "fire:3",
+        "V",
+        "fire:2",
+        "wind:1"
+      ],
+      "name": "The Hierophant"
+    },
+    {
+      "id": "VI",
+      "howToUse": "Exchange Fire and Wind currently in the cauldron. Water stays unchanged. Their values travel with the elements.",
+      "reverse": "After the Devil, Fire and Wind still exchange.",
+      "caution": "Zero values also move. If only Fire is present, it becomes Wind and leaves zero Fire behind.",
+      "example": [
+        "fire:3",
+        "wind:1",
+        "VI"
+      ],
+      "name": "The Lovers"
+    },
+    {
+      "id": "VII",
+      "howToUse": "Open an empty side cauldron after this card. Process later ingredients there, then merge its result into the main cauldron after three elemental ingredients.",
+      "reverse": "After the Devil, reverse every sign in the side-cauldron result before merging.",
+      "caution": "Major Arcana do not count toward the three ingredients. An unfinished side cauldron merges at sequence end; the Sun merges it early. Nested side cauldrons are not supported.",
+      "example": [
+        "fire:1",
+        "VII",
+        "fire:2",
+        "wind:1",
+        "water:1",
+        "IV"
+      ],
+      "name": "The Chariot"
+    },
+    {
+      "id": "VIII",
+      "howToUse": "Find the element with the greatest absolute value and the smallest nonzero element. Subtract the smaller element’s magnitude from the greatest element’s value. Leave the other elements unchanged.",
+      "reverse": "After the Devil, add the smaller magnitude to the greatest element instead.",
+      "caution": "With only one nonzero element, it is both greatest and smallest: a positive value becomes zero. If the greatest element is negative, subtraction makes it more negative; this is not always a weakening toward zero. Break ties in Fire, Wind, Water order.",
+      "example": [
+        "fire:5",
+        "wind:2",
+        "VIII"
+      ],
+      "name": "Adjustment"
+    },
+    {
+      "id": "IX",
+      "howToUse": "Keep only the element with the greatest absolute value and set the other two to zero. Use it to remove secondary properties from an established main element.",
+      "reverse": "After the Devil, remove the greatest element and keep the other two.",
+      "caution": "Removed points are not transferred to the remaining element. Break ties in Fire, Wind, Water order; only one element is kept.",
+      "example": [
+        "fire:5",
+        "wind:2",
+        "water:1",
+        "IX"
+      ],
+      "name": "The Hermit"
+    },
+    {
+      "id": "X",
+      "howToUse": "Rotate all current properties once: Fire becomes Wind, Wind becomes Water, and Water becomes Fire. Each value travels with its element.",
+      "reverse": "After the Devil, rotate the other way: Fire becomes Water, Water becomes Wind, and Wind becomes Fire.",
+      "caution": "All three elements move together. This does not convert only one chosen element.",
+      "example": [
+        "fire:3",
+        "wind:2",
+        "X"
+      ],
+      "name": "Fortune"
+    },
+    {
+      "id": "XI",
+      "howToUse": "Triple the element with the greatest absolute value. Leave the others unchanged. An existing negative value becomes three times as negative.",
+      "reverse": "After the Devil, divide the greatest element by 3, rounding toward zero.",
+      "caution": "Break ties in Fire, Wind, Water order. The increase is rapid: the sum of all three absolute values must not exceed 24. This card costs 2 points.",
+      "example": [
+        "fire:3",
+        "wind:1",
+        "XI"
+      ],
+      "name": "Lust"
+    },
+    {
+      "id": "XII",
+      "howToUse": "Reverse the signs of Fire, Wind and Water currently in the cauldron. Giving heat can become taking heat away; adding moisture can become removing it. Zero stays zero.",
+      "reverse": "After the Devil, all signs are still reversed. Reversing them again restores the original state.",
+      "caution": "All three elements change together; you cannot reverse only one. Later ingredients are still added at their original values.",
+      "example": [
+        "fire:3",
+        "wind:1",
+        "XII"
+      ],
+      "name": "The Hanged Man"
+    },
+    {
+      "id": "XIII",
+      "howToUse": "Remove the smallest nonzero element by absolute value. Keep the other properties. Use it to remove a small unwanted element.",
+      "reverse": "After the Devil, double the smallest nonzero element instead.",
+      "caution": "With only one nonzero element, that element is removed too. Break ties in Fire, Wind, Water order.",
+      "example": [
+        "fire:5",
+        "wind:3",
+        "water:1",
+        "XIII"
+      ],
+      "name": "Death"
+    },
+    {
+      "id": "XIV",
+      "howToUse": "Turn every current negative value into an equally large positive value. Positive values and zero stay unchanged. This changes removal into addition without increasing the original magnitude.",
+      "reverse": "After the Devil, negative values still become positive. Positive values cannot be made negative this way.",
+      "caution": "If every value is already positive, the brew stays unchanged, but the card still costs points and uses a slot.",
+      "example": [
+        "fire:3",
+        "XII",
+        "XIV"
+      ],
+      "name": "Art"
+    },
+    {
+      "id": "XV",
+      "howToUse": "Place it before the ingredient or Major Arcana you want to reverse. An ingredient is subtracted instead of added; a Major Arcana uses its reversed rule; a side cauldron has its entire result sign-reversed.",
+      "reverse": "Two consecutive Devils do not cancel each other. They still leave only one reversal marker.",
+      "caution": "The Devil itself does not change the cauldron’s values. Do not leave it alone at the end. Read each card’s reversed rule: reversal does not always undo its original effect.",
+      "example": [
+        "fire:5",
+        "XV",
+        "fire:2"
+      ],
+      "name": "The Devil"
+    },
+    {
+      "id": "XVI",
+      "howToUse": "Halve the element with the greatest absolute value. Leave the other two unchanged. Discard the fractional part toward zero.",
+      "reverse": "After the Devil, double the greatest element.",
+      "caution": "For example, Fire 5 becomes Fire 2, and Fire −5 becomes Fire −2. Break ties in Fire, Wind, Water order. It does not halve all elements at once.",
+      "example": [
+        "fire:5",
+        "wind:2",
+        "XVI"
+      ],
+      "name": "The Tower"
+    },
+    {
+      "id": "XVII",
+      "howToUse": "Double the Wind currently in the cauldron. Fire and Water stay unchanged. Place it after the Wind ingredients already added.",
+      "reverse": "After the Devil, halve Wind, rounding toward zero.",
+      "caution": "Without Wind there is nothing to amplify. Negative Wind is doubled as a negative value too.",
+      "example": [
+        "wind:3",
+        "XVII"
+      ],
+      "name": "The Star"
+    },
+    {
+      "id": "XVIII",
+      "howToUse": "Double the Water currently in the cauldron. Fire and Wind stay unchanged. Place it after the Water ingredients already added.",
+      "reverse": "After the Devil, halve Water, rounding toward zero.",
+      "caution": "Only Water present when this card takes effect is changed. Later ingredients are not amplified in advance.",
+      "example": [
+        "water:3",
+        "XVIII",
+        "water:1"
+      ],
+      "name": "The Moon"
+    },
+    {
+      "id": "XIX",
+      "howToUse": "Double all three current elements and seal the cauldron with wax. In the main cauldron, every ingredient and Major Arcana placed after it becomes ineffective.",
+      "reverse": "After the Devil, halve all three elements toward zero instead; the wax seal still applies.",
+      "caution": "In a side cauldron, the Sun immediately merges its result into the main cauldron, which can still accept later ingredients. Existing locks remain. After the main cauldron is sealed, items in ineffective later slots are still consumed on confirmed delivery: remove unnecessary ingredients.",
+      "example": [
+        "fire:3",
+        "wind:1",
+        "XIX",
+        "water:2"
+      ],
+      "name": "The Sun"
+    },
+    {
+      "id": "XX",
+      "howToUse": "Exchange Fire and Water currently in the cauldron. Wind stays unchanged. Water takes Fire’s former value, and Fire takes Water’s.",
+      "reverse": "After the Devil, Fire and Water still exchange.",
+      "caution": "Zero participates in the exchange. Negative values do not automatically become positive.",
+      "example": [
+        "fire:3",
+        "water:1",
+        "XX"
+      ],
+      "name": "The Aeon"
+    },
+    {
+      "id": "XXI",
+      "howToUse": "Open an empty side cauldron after this card and brew all later ingredients there. At sequence end, merge its result into the original main cauldron.",
+      "reverse": "After the Devil, reverse every sign in the side-cauldron result before merging.",
+      "caution": "The Sun can merge the side cauldron early. Do not open another side cauldron inside it; nesting is not supported.",
+      "example": [
+        "fire:1",
+        "XXI",
+        "fire:2",
+        "wind:1",
+        "XIX",
+        "fire:1"
+      ],
+      "name": "The Universe"
+    }
+  ]
+}
