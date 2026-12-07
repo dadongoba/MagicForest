@@ -107,7 +107,7 @@ void UForestBrewWidget::BuildWorkbench()
  Language->AddSlot()[SNew(SBox).IsEnabled(!PendingLanguage.Pending.IsEmpty())[Button(TEXT("确认切换 / Apply"),FOnClicked::CreateLambda([this](){if(ForestLanguage::Confirm(PendingLanguage.Pending)){PendingLanguage.Cancel();LanguageError.Reset();}else LanguageError=TEXT("语言设置保存失败，原语言不变。 / Could not save the language setting; the current language is unchanged.");Refresh();return FReply::Handled();}))]];
  Language->AddSlot()[Button(TEXT("取消 / Cancel"),FOnClicked::CreateLambda([this](){PendingLanguage.Cancel();LanguageError.Reset();Refresh();return FReply::Handled();}))];
  Body->AddSlot().AutoHeight().Padding(0,0,0,8)[Language];
- Body->AddSlot().AutoHeight().Padding(0,0,0,8)[Text(L(TEXT("当前：中文。英文仅已覆盖合成台基础界面；物品、剧情与AI仍在逐步接入。"),TEXT("Current: English UI preview. This batch covers workbench controls; items, story text and AI are still being localized.")),12,Muted)];
+ Body->AddSlot().AutoHeight().Padding(0,0,0,8)[Text(L(TEXT("当前：中文。英文已接入合成台、物品与图鉴；其余剧情、提示与AI对话仍在接入。"),TEXT("Current: English. Workbench controls, items and handbook guides are available. Other story text, prompts and AI dialogue are still being localized.")),12,Muted)];
  if(!LanguageError.IsEmpty())Body->AddSlot().AutoHeight()[Text(LanguageError,13)];
  }
  auto Bag=SNew(SVerticalBox);Bag->AddSlot().AutoHeight()[Text(L(TEXT("背包"),TEXT("Inventory")),22)];

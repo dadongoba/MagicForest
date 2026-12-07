@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "introduction": "These pages describe the strength of a finished brew. The points on ingredients measure what you put in; the levels in this book explain the properties and effects that remain. Individual items, their names and their origins belong in your inventory, not in this catalogue.",
+  "notes": "Two items containing 3 Fire points each can produce Fire 6 when no other transformation intervenes. Different ingredients can reach the same result: the final elements and values determine the effect. Levels 1–10 are reference points, not a limit on brewing. Zero neither adds nor removes that element; a negative value actively removes it.",
+  "entries": [
+    {
+      "element": "fire",
+      "strength": 1,
+      "title": "Gentle Warmth",
+      "description": "Brings only a little warmth, comfortable to touch. It takes the chill from skin, fabric and small objects. There is not enough heat to dry noticeably damp materials or change their shape.",
+      "reference": "Common uses\n\n• Warm hands — Take the chill from fingers, making writing, threading a needle and sorting tiny parts more comfortable.\n\n• Warm bedding — Chase away the cold of a freshly turned bed and leave a comfortable place to rest.\n\n• Warm cups — Warm the cup first, so hot tea need not spend its first moments warming the pottery.\n\n• Warm jewellery — Keep cold rings, earrings and metal clasps from startling the skin they touch."
+    },
+    {
+      "element": "fire",
+      "strength": 2,
+      "title": "Sustained Warmth",
+      "description": "Keeps a small space comfortably warm for things that need warmth without scorching. It can support rising dough, young seedlings and gently warmed care oils, but cannot cook or work materials at high heat.",
+      "reference": "Common uses\n\n• Raise dough — Keep dough comfortably warm while it slowly swells in readiness for the next meal.\n\n• Tend seedlings — Warm the soil around tender roots so new shoots need not endure a cold night unaided.\n\n• Warm oils — Bring a care oil to a comfortable warmth without holding it over a flame.\n\n• Warm a nest — Leave a cosy corner for small creatures that feel the cold. A comfortable tenant may still refuse to get up on time."
+    },
+    {
+      "element": "fire",
+      "strength": 3,
+      "title": "Drying Heat",
+      "description": "A gentle small fire gradually dries thin paper, fine thread and leaves. Its heat suits light materials that cannot bear fierce heat. In thick timber or masonry it often warms only the outside, leaving the core cold and damp.",
+      "reference": "Common uses\n\n• Dry old paper — Ease damp out of letters and book pages while keeping their corners whole enough to turn.\n\n• Set ink — Dry fresh writing before closing the book, so the words stay on their own page.\n\n• Dry herbs — Take moisture from leaves while preserving a shape and scent suited to storage.\n\n• Dry thread — Dry newly dyed thread so its colour stays on the fibres instead of travelling all over your fingers."
+    },
+    {
+      "element": "fire",
+      "strength": 4,
+      "title": "Softening Heat",
+      "description": "Softens beeswax, resin and set glue until they can be spread, bent or used to bind things again. Thin paper curls under direct heat; thick masonry is still difficult to heat all the way through.",
+      "reference": "Common uses\n\n• Soften wax — Make beeswax pliable enough to knead together, spread or use to fill a missing edge.\n\n• Soften resin — Warm hard resin until it can mend a small broken object.\n\n• Revive glue — Make set glue workable again. Old things can still be repaired before anyone rushes to throw them away.\n\n• Adjust wax moulds — Soften the part of a wax mould that needs changing, mend its details and take a new impression."
+    },
+    {
+      "element": "fire",
+      "strength": 5,
+      "title": "Cooking Heat",
+      "description": "Keeps a pot boiling and heats food and moist plant material through until it cooks or softens. It suits soft materials that need thorough heating; heavy masonry tends to use up the heat near its surface.",
+      "reference": "Common uses\n\n• Simmer food — Keep a pot gently boiling until its contents cook through. Whether supper is on time is now the cook’s responsibility.\n\n• Brew herbs — Heat herbs thoroughly in a pot, slowly drawing their flavour into the liquid.\n\n• Steam fibres — Use damp heat to soften plant fibres for bending, winding and weaving.\n\n• Prepare weaving strips — Heat previously soaked weaving material through until it bends in the intended direction."
+    },
+    {
+      "element": "fire",
+      "strength": 6,
+      "title": "Deep Heat",
+      "description": "Provides enough heat to warm thick, porous material throughout and drive moisture from deep inside. It suits new furnace walls, damp masonry and thick timber. Thin paper and tender leaves can turn brittle or scorch.",
+      "reference": "Common uses\n\n• Dry a new furnace — Drive moisture out of the depth of new furnace walls before the furnace goes into service.\n\n• Dry masonry — Expel moisture from within damp bricks and stone, rather than leaving water hidden behind a dry surface.\n\n• Season timber — Slowly dry thick wood throughout before it is worked or stored.\n\n• Dry a wall repair — Heat a patched wall deeply enough to dry the newly filled area. Draughts cannot always be blamed on the weather."
+    },
+    {
+      "element": "fire",
+      "strength": 7,
+      "title": "Charring Heat",
+      "description": "A strong fire visibly changes the surfaces of wood, seeds and sugars, producing roasted aromas, browned layers or charcoal. It suits roasting, branding and controlled charring; thin material quickly burns under direct exposure.",
+      "reference": "Common uses\n\n• Roast seeds — Draw a rich toasted fragrance from seeds for tea-time food and seasoning.\n\n• Brown sugar — Deepen sugar into caramel with a roasted scent. However good it smells, someone must still watch the pot.\n\n• Make drawing charcoal — Char wood into sticks that leave dark lines for sketches, outlines and marks.\n\n• Brand wood — Leave a clear dark pattern on wooden objects, making the design part of the wood itself."
+    },
+    {
+      "element": "fire",
+      "strength": 8,
+      "title": "Forging Heat",
+      "description": "Heats working iron red until it can be hammered, bent and shaped. It needs a hearth and tools that withstand high heat; wood, cloth and paper cannot bear this fire directly.",
+      "reference": "Common uses\n\n• Forge tools — Heat iron until the smith can hammer it into the shape a tool needs.\n\n• Straighten ironwork — Soften bent iron for correction, freeing jammed doors and restoring crooked brackets.\n\n• Work metal ornaments — Bring metal to a heat suited to bending and hammering into rings, pendants and small decorative fittings.\n\n• Forge joins — Heat meeting surfaces until separate pieces can be joined into one sound whole."
+    },
+    {
+      "element": "fire",
+      "strength": 9,
+      "title": "Melting Heat",
+      "description": "Melts suitable metals and glass ingredients fully, taking away their fixed shape to make a liquid that can be poured or fused. It suits recasting and recycling and requires a heat-resistant vessel to contain the melt.",
+      "reference": "Common uses\n\n• Melt metal — Fully melt suitable metal so impurities can be separated and the material reused.\n\n• Cast shapes — Pour molten metal into moulds to form details that are difficult to hammer into shape.\n\n• Fuse glass — Fuse glass ingredients thoroughly to make or repair glasswork that needs reshaping.\n\n• Recycle old tools — Melt utensils beyond repair. The utensil may have retired; its metal can still work."
+    },
+    {
+      "element": "fire",
+      "strength": 10,
+      "title": "Intense Heat",
+      "description": "Supplies extreme heat to large pieces and whole batches of residue for heavy melting, deep deposit removal and concentrated clearing. Combustible material in its reach suffers severe damage. A dedicated place for high-heat work is necessary.",
+      "reference": "Common uses\n\n• Melt heavy stock — Supply enough heat for the inside of a thick, heavy piece to reach melting conditions.\n\n• Burn off deposits — Remove deeply attached, stubborn deposits to expose the part that needs reworking.\n\n• Process residue — Treat heavy, caked batches of residue together before separation and recovery.\n\n• Clear impurities — Apply ample heat to batches of difficult impurities, giving the next stage of work a clean beginning."
+    },
+    {
+      "element": "wind",
+      "strength": 1,
+      "title": "Faint Breeze",
+      "description": "Air moves so softly that its coolness is felt only close to the skin. Fine down trembles and a hanging thread occasionally sways, while open pages remain on the table. It clears a little stuffiness nearby and lets a faint scent slowly spread.",
+      "reference": "Common uses\n\n• Air fresh ink — Let newly written pages breathe without scattering unbound sheets.\n\n• Cool tea — Brush the rim of a cup to ease away steam. The conversation can continue without anyone constantly blowing on their tea.\n\n• Carry flowers’ scent — Bring a little fragrance from flowers by a window into the room without filling every corner.\n\n• Lift loose fluff — Clear floating fibres from a pen nib or tiny parts to reveal what needs a closer look."
+    },
+    {
+      "element": "wind",
+      "strength": 2,
+      "title": "Light Breeze",
+      "description": "Wind is clearly felt on the face; hair tips and fine grass sway slowly. A feather moves across a smooth tabletop and paper corners lift without the whole sheet being swept away. It airs a small area and removes light surface matter.",
+      "reference": "Common uses\n\n• Air a mailbag — Hold an empty mailbag open to release trapped air, so new letters do not inherit the damp smell of the road.\n\n• Cool pastries — Carry surface heat off fresh pastries while leaving the crumbs of their crust in place.\n\n• Clear loose dust — Blow a thin film of dust from book and tool shelves, so it does not settle back after wiping.\n\n• Air herbs — Vent drying herbs and carry their scent nearby. A nose can help find the right herb too."
+    },
+    {
+      "element": "wind",
+      "strength": 3,
+      "title": "Steady Breeze",
+      "description": "Hair and hems sway continuously and grass leans gently in one direction. Loose paper turns easily, and fluff can travel a short distance off the ground. Wind passes through open foliage and spread fabric, carrying away trapped damp air.",
+      "reference": "Common uses\n\n• Air writing paper — Air dyed, drained paper alongside gentle heat. Weight the corners, or the letter may leave before it has been written.\n\n• Vent herb racks — Move air between loosely arranged herbs so layers of leaves do not remain damp together.\n\n• Scatter downy seeds — Carry tufted seeds away from their parent plant to nearby open ground.\n\n• Air a cloak — Spread a travelling cloak to release heat and damp from its folds before the next journey."
+    },
+    {
+      "element": "wind",
+      "strength": 4,
+      "title": "Brisk Breeze",
+      "description": "Broad leaves turn, loose hair blows sideways, and hanging clothes lift and settle. Dry leaves slide and spin on the ground; unweighted paper is easily carried away. This wind sweeps a work area and pushes light objects in one direction.",
+      "reference": "Common uses\n\n• Winnow husks — Blow dry husks and fragments away from heavier seeds before bagging them.\n\n• Clear a stone path — Move dry leaves off a narrow paved path to uncover its surface and steps.\n\n• Air heavy clothes — Spread hanging garments enough for wind to reach their folds, rather than drying only the outside.\n\n• Feed a small stove — Supply an already lit stove with enough air to burn freely while a hot meal is prepared."
+    },
+    {
+      "element": "wind",
+      "strength": 5,
+      "title": "Forceful Wind",
+      "description": "Wind presses noticeably against the body and fills loose sleeves and skirts. Outer twigs on bushes sway, dry leaves lift off the ground and thin cloth bellies out. Light things with a broad face can use this force to move.",
+      "reference": "Common uses\n\n• Lift a kite — Raise a kite and hold it open against its string. A fine tail is welcome; a secure knot is still essential.\n\n• Fill a small sail — Move a light boat, its passenger and their belongings gently across a narrow stretch of water.\n\n• Turn a wind wheel — Drive a small wheel beside a house to help a lightweight mechanism turn repeatedly.\n\n• Clear cut grass — Blow dried grass clippings towards the edge of a field to uncover usable working space."
+    },
+    {
+      "element": "wind",
+      "strength": 6,
+      "title": "Strong Wind",
+      "description": "Walking into the wind presses clothes against the body; a large piece of cloth pulls hard at the hands. Whole bushes shake and leaves and small twigs move together. Sails fill and wheels turn steadily, supplying sustained force to well-mounted equipment.",
+      "reference": "Common uses\n\n• Move a ferry — Push a ferry carrying letters and luggage along calm water, sparing the messenger some rowing.\n\n• Blow a forge — Feed a forge continuously, working with sufficient fire to bring iron to a workable heat.\n\n• Drive a small mill — Grind dried grain and fodder in a small windmill. Arms can rest while the stone keeps working.\n\n• Raise a tarpaulin — Lift a heavy sheet, shaking rainwater from its hollows until it can shelter against rain again."
+    },
+    {
+      "element": "wind",
+      "strength": 7,
+      "title": "Fast Wind",
+      "description": "Wind tugs a cloak hard enough to make a firm stance necessary. Small branches bend continuously and light deadwood rolls over the ground. Broad sails and awnings pull taut, straining their ropes. The wind can drive heavier loads if the equipment is properly secured.",
+      "reference": "Common uses\n\n• Drive a cargo boat — Fill a cargo sail to move bundles of timber or boxes of supplies along open waterways.\n\n• Turn a large mill — Push a heavier millstone to grind whole batches of material.\n\n• Clear a long flue — Move lingering smoke through an unobstructed long flue before a furnace is relit.\n\n• Gather deadwood — Move small scattered branches to the edge of a clearing for bundling, carrying and firewood."
+    },
+    {
+      "element": "wind",
+      "strength": 8,
+      "title": "Gale",
+      "description": "Walking into this wind is difficult. Thicker branches bend and loose barrels or baskets may topple and roll. Waves rise in succession across water; the pull on a broad sail can drag a heavy attached load. Open space, strong ropes and secure supports are needed.",
+      "reference": "Common uses\n\n• Haul timber — Use a firmly rigged sail to pull timber on runners across level open ground.\n\n• Clear deep leaves — Open a forest track buried in thick dry leaves and dead twigs.\n\n• Drive a heavy wheel — Power a wind wheel doing sustained heavy work such as lifting water or crushing material.\n\n• Disperse heavy smoke — Quickly carry accumulated smoke off an open working area so the ground can be seen again."
+    },
+    {
+      "element": "wind",
+      "strength": 9,
+      "title": "Fierce Gale",
+      "description": "Wind presses so hard that standing is difficult. Treetops shake violently, rotten branches may snap and unsecured boards or tiles lift away. Debris, leaves and dust move in broad swathes. It can change the appearance of a whole work area and shift loose material in batches.",
+      "reference": "Common uses\n\n• Clear a fall of branches — Move tangled dry grass and broken branches towards a prepared collection place for later removal.\n\n• Shift loose sand — Push dry surface sand off buried stone, drain openings and old waymarkers.\n\n• Drive a heavy sail — Power a specially reinforced sail that moves a heavy carrier across broad open ground.\n\n• Strip an old awning — Lift loose coverings and broken matting off an abandoned frame. Empty it first; nobody should still be living inside."
+    },
+    {
+      "element": "wind",
+      "strength": 10,
+      "title": "Storm Wind",
+      "description": "Violent wind can break thick branches, overturn unsecured shelters and fell shallow-rooted or rotten trees. Broad loads of debris are lifted and pushed away, and wide surfaces take an immense force. It clears extensive obstacles or powers equipment built for such wind, with ample space around its reach.",
+      "reference": "Common uses\n\n• Open an overgrown route — Clear tangled dead branches, remnants of fallen trees and rough grass from a marked, unoccupied area before road repairs.\n\n• Clear an old shelter — Dismantle an emptied light shelter marked for removal and move away its broken coverings and matting.\n\n• Move deep sand — Push broad deposits of loose dry sand to reveal long-buried passages and stone steps.\n\n• Drive a great wheel — Power a reinforced wheel serving an entire water-lifting or transport installation. At last, such a large job need not rely on people pulling."
+    },
+    {
+      "element": "water",
+      "strength": 1,
+      "title": "A Trace of Damp",
+      "description": "Leaves a hint of damp on whatever it touches, without forming a bead. A dry pen nib writes again and a curled tender leaf relaxes a little. Moisture remains outside: the core of thick paper, tough leather and dry earth stays unchanged.",
+      "reference": "Common uses\n\n• Moisten a nib — Let the novelist resume writing with a dry nib without grinding a fresh dish of ink.\n\n• Lift a label — Moisten the dried edge of an old label so it can be peeled away slowly with its lettering intact.\n\n• Soothe dry lips — Ease the messenger’s dry lips after a journey. She usually still has plenty to say.\n\n• Tend tender leaves — Keep newly gathered leaves slightly moist so their curled edges relax."
+    },
+    {
+      "element": "water",
+      "strength": 2,
+      "title": "A Thin Film",
+      "description": "Water clings as a thin connected film, without dripping when lifted. It retains a little moisture, keeping glue from skinning over and clay from cracking too quickly. The inside need not become soaked; it suits things that need gentle care without immersion.",
+      "reference": "Common uses\n\n• Seal medicinal powder — Combine with Wind to form a thin water seal around powder: water outside, powder within, ready for travel.\n\n• Protect furnace clay — Cover a fresh clay repair so its surface does not dry too fast and open new hairline cracks.\n\n• Keep glue workable — Leave bookbinding glue slightly moist while the novelist positions a patch of paper.\n\n• Protect new shoots — Keep a thin film on tender leaves to help newly transplanted shoots through dry wind."
+    },
+    {
+      "element": "water",
+      "strength": 3,
+      "title": "Gentle Soaking",
+      "description": "Dilutes thick ink, draws colour and scent from flowers and lets thin paper and thread absorb water. Dried clumps loosen gradually without small objects being washed away. Tough leather and hard earth often remain dry inside.",
+      "reference": "Common uses\n\n• Thin ink — Bring over-thick ink to a consistency that keeps tiny strokes distinct.\n\n• Steep flowers — Draw dried flowers’ scent into water for dyeing paper, so a letter brings a fragrance before it is unfolded.\n\n• Dye fine thread — Carry colour evenly into thread used to mend a mailbag, adding fresh colour to an old bag.\n\n• Wash a brush — Soften old ink within the bristles until they separate properly instead of splitting every written stroke."
+    },
+    {
+      "element": "water",
+      "strength": 4,
+      "title": "Ample Soaking",
+      "description": "Dry leather cord bends again and curled bark slowly opens. Water reaches within to loosen stiff places while the object retains its shape. Thin paper left soaking becomes limp and no longer lifts out flat.",
+      "reference": "Common uses\n\n• Soften leather cord — Soak cord for a mailbag repair until it passes through holes and knots without cracking at the bend.\n\n• Uncurl bark — Flatten curled bark slowly so it can wrap a tool handle comfortably.\n\n• Untangle fine roots — Loosen dry, tangled plant roots before separating them for planting, without pulling them apart by force.\n\n• Undo an old knot — Loosen a hardened knot and pick it apart a little at a time. The rope still has a use; the scissors can wait."
+    },
+    {
+      "element": "water",
+      "strength": 5,
+      "title": "Full Soaking",
+      "description": "Dried fruit swells, herbs unfold and dried mushrooms open their caps again. Water reaches inside shrunken, stiff material to restore fullness. It stays whole when lifted and releases water slowly when squeezed; dense material may retain a dry core.",
+      "reference": "Common uses\n\n• Soak herbs — Unfold dried leaves and let them drink before simmering, rather than leaving them tightly shrivelled.\n\n• Soak seeds — Supply seeds with water before germination. Water arrives first; a shoot can wake in its own time.\n\n• Rehydrate mushrooms — Plump dried mushrooms and reopen their caps into a shape ready for cooking.\n\n• Soak dried fruit — Soften fruit brought back by the messenger for tea-time, sparing everyone’s teeth a little work."
+    },
+    {
+      "element": "water",
+      "strength": 6,
+      "title": "Deep Soaking",
+      "description": "Wets thick paper, bark and compact earth from outside to centre, leaving no dry core when opened. Hard areas loosen and pulp or clay can be worked evenly. Thin paper easily absorbs too much and tears when lifted; this is more than a light sprinkling.",
+      "reference": "Common uses\n\n• Mend a book — Soften thick paper so a patch lies against an old page instead of lifting stiffly whenever it turns.\n\n• Set ink into paper — Work with Fire and Wind to let ink enter the paper. The paper may age, but its words must remain legible.\n\n• Repair a furnace — Mix dry furnace clay evenly to fill gaps between bricks. Draughts cannot always be blamed on the weather.\n\n• Transplant a sapling — Water the centre of a tightly packed root ball too. A tree has changed homes; it need not also go thirsty."
+    },
+    {
+      "element": "water",
+      "strength": 7,
+      "title": "Saturation",
+      "description": "Moss releases water at a light squeeze and thick cloth feels heavy in the hand. Water surrounds a small object fully, reaching both its inward and outward surfaces. Dried clumps release and dirt washes from folds, with enough water left to continue soaking.",
+      "reference": "Common uses\n\n• Quench iron — Prepare enough water for the smith to immerse hot iron fully where needed, rather than wetting just one face.\n\n• Soak papermaking bark — Thoroughly soak bark until its tight fibres loosen for pounding into pulp.\n\n• Prepare wet moss — Let moss wrapping young trees store enough water for a journey without fresh watering.\n\n• Wash a mailbag — Immerse a thick mailbag and wash dust from its folds. Not everything carried home from the road needs to be dirt."
+    },
+    {
+      "element": "water",
+      "strength": 8,
+      "title": "Powerful Flow",
+      "description": "Water comes with enough force to loosen compacted old clay and separate stiff fibres. Accumulated water supports light objects and carries them slowly, taking leaf fragments and dirt with it. Thin paper that must stay intact readily breaks into pieces.",
+      "reference": "Common uses\n\n• Rinse paper fibres — Wash a large mass of papermaking fibres, carrying away bits of leaf and dirt to leave clean pulp.\n\n• Fill a shallow pool — Add shallow water to a low spot by the bank so stranded shellfish are submerged again.\n\n• Float a parcel — Support a securely wrapped light parcel and send it along a gentle stretch of otherwise inaccessible water.\n\n• Open a clay seal — Soak and remove a tightly dried clay seal from stoneware to expose what it enclosed."
+    },
+    {
+      "element": "water",
+      "strength": 9,
+      "title": "Surging Flow",
+      "description": "Moving water carries sand, leaves and loose mud away. Dried matter softens and its loosened parts wash apart; a small wooden raft moves with the current. Delicate objects placed directly into it are unlikely to emerge unchanged.",
+      "reference": "Common uses\n\n• Move a raft — Push the messenger’s small raft along the water with its letters and luggage.\n\n• Turn a waterwheel — Give a small woodland wheel enough push to share the work of repeated turning.\n\n• Reveal carvings — Wash concealing mud from a rune stone until its original grooves are visible again.\n\n• Wash ore — Carry fine sand and loose mud from stones and ore so useful material can be picked out."
+    },
+    {
+      "element": "water",
+      "strength": 10,
+      "title": "Abundant Surge",
+      "description": "Water keeps coming, shifting clumps of dead branches and lifting thick silt. Low ground fills quickly and water spreads with the terrain, wetting a small dry area or restoring a blocked channel. Keeping it confined to a tiny spot close at hand is difficult.",
+      "reference": "Common uses\n\n• Reopen a side channel — Push branches and silt out of a blocked woodland channel, letting it flow and roadside standing water drain away.\n\n• Fill a reservoir — Refill a dry reservoir in one concentrated effort, leaving a reserve for rainless days.\n\n• Uncover an old passage — Wash heavy mud from a short passage by the water until an old route emerges again.\n\n• Drench scorched ground — Soak a local patch of forest left hot and dry by fire, reaching the dry earth below instead of merely wetting its surface."
+    }
+  ]
+}

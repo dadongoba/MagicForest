@@ -63,6 +63,7 @@ public:
  TArray<FAlchemyCardDefinition> DailyCards() const;
  int32 DailyCount(FName Id) const;
  void Select(int32 Element,int32 Strength);
+ void EnsureLanguage();
  void TurnPage(int32 Direction);
  const FForestCodexEntry* CurrentEntry() const;
  FString ReferenceFor(int32 Element,int32 Strength) const;
@@ -80,6 +81,7 @@ private:
  UPROPERTY() TObjectPtr<UAnimSequence> FoldAnimation;
  TWeakObjectPtr<APlayerController> Player;
  TWeakObjectPtr<AActor> BookVisual;
+ FString LoadedLocale;
  bool bReady=false,bOldCursor=false;
  bool bReturnToWorkbench=false;
  bool bJournalOldCursor=false;

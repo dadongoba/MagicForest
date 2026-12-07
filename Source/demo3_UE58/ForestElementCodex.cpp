@@ -37,6 +37,8 @@ namespace ElementBook
 {
  const TCHAR* Keys[]={TEXT("fire"),TEXT("wind"),TEXT("water")};
  const TCHAR* Names[]={TEXT("火"),TEXT("风"),TEXT("水")};
+ const TCHAR* EnglishNames[]={TEXT("Fire"),TEXT("Wind"),TEXT("Water")};
+ FString Name(int32 Index){return ForestLanguage::Pick(Names[Index],EnglishNames[Index]);}
  const FLinearColor Cover(.16f,.105f,.065f),Spine(.095f,.055f,.025f);
  const FSlateBrush* PagePaper()
  {
@@ -55,14 +57,16 @@ UForestElementCodex::UForestElementCodex()
  static ConstructorHelpers::FObjectFinder<UAnimSequence> Open(TEXT("/Game/MimicBookCharacter/Animations/Mimic-book_Open_Anim.Mimic-book_Open_Anim"));OpenAnimation=Open.Object;
  static ConstructorHelpers::FObjectFinder<UAnimSequence> Fold(TEXT("/Game/MimicBookCharacter/Animations/Mimic-book_Fold_Anim.Mimic-book_Fold_Anim"));FoldAnimation=Fold.Object;
 }
+void UForestElementCodex::EnsureLanguage()
+{if(LoadedLocale!=ForestLanguage::Current())LoadEntries();}
 void UForestElementCodex::LoadEntries()
 {
- Entries.Reset();LoadError.Reset();FString Data;TSharedPtr<FJsonObject> Root;
- if(!FFileHelper::LoadFileToString(Data,*(FPaths::ProjectConfigDir()/TEXT("ForestElementCodex.json"))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Data),Root) || !Root.IsValid())
- {LoadError=TEXT("书页暂时无法读取。");return;}
+ LoadedLocale=ForestLanguage::Current();Entries.Reset();LoadError.Reset();FString Data;TSharedPtr<FJsonObject> Root;
+ if(!FFileHelper::LoadFileToString(Data,*(FPaths::ProjectConfigDir()/(ForestLanguage::IsEnglish()?TEXT("ForestElementCodex.en.json"):TEXT("ForestElementCodex.json")))) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Data),Root) || !Root.IsValid())
+ {LoadError=ForestLanguage::Pick(TEXT("书页暂时无法读取。"),TEXT("These pages could not be loaded."));return;}
  const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;
  if(!Root->TryGetStringField(TEXT("introduction"),Introduction) || !Root->TryGetStringField(TEXT("notes"),Notes) || !Root->TryGetArrayField(TEXT("entries"),Rows))
- {LoadError=TEXT("书页内容不完整。");return;}
+ {LoadError=ForestLanguage::Pick(TEXT("书页内容不完整。"),TEXT("These pages are incomplete."));return;}
  TSet<FString> Seen;
  for(const auto& Value:*Rows)
  {
@@ -72,13 +76,13 @@ void UForestElementCodex::LoadEntries()
    !(*Row)->TryGetStringField(TEXT("title"),E.Title) || E.Title.TrimStartAndEnd().IsEmpty() ||
    !(*Row)->TryGetStringField(TEXT("description"),E.Description) || E.Description.TrimStartAndEnd().IsEmpty() ||
    !(*Row)->TryGetStringField(TEXT("reference"),E.Reference) || E.Reference.TrimStartAndEnd().IsEmpty())
-  {LoadError=TEXT("书页中有无法辨认的条目。");break;}
+  {LoadError=ForestLanguage::Pick(TEXT("书页中有无法辨认的条目。"),TEXT("A handbook entry is unreadable."));break;}
   E.Strength=static_cast<int32>(Strength);
-  if(E.Element!=TEXT("fire") && E.Element!=TEXT("wind") && E.Element!=TEXT("water")){LoadError=TEXT("书页元素分类有误。");break;}
-  const FString Key=E.Element+FString::FromInt(E.Strength);if(Seen.Contains(Key)){LoadError=TEXT("书页条目重复。");break;}
+  if(E.Element!=TEXT("fire") && E.Element!=TEXT("wind") && E.Element!=TEXT("water")){LoadError=ForestLanguage::Pick(TEXT("书页元素分类有误。"),TEXT("A handbook element category is invalid."));break;}
+  const FString Key=E.Element+FString::FromInt(E.Strength);if(Seen.Contains(Key)){LoadError=ForestLanguage::Pick(TEXT("书页条目重复。"),TEXT("A handbook entry is duplicated."));break;}
   Seen.Add(Key);Entries.Add(E);
  }
- if(Entries.Num()!=30 || !LoadError.IsEmpty()){Entries.Reset();if(LoadError.IsEmpty())LoadError=TEXT("部分书页遗失，暂时无法查阅。");}
+ if(Entries.Num()!=30 || !LoadError.IsEmpty()){Entries.Reset();if(LoadError.IsEmpty())LoadError=ForestLanguage::Pick(TEXT("部分书页遗失，暂时无法查阅。"),TEXT("Some pages are missing; the handbook is unavailable."));}
 }
 void UForestElementCodex::Setup()
 {
@@ -216,7 +220,7 @@ void UForestElementCodexWidget::NativeTick(const FGeometry& G,float DT)
 }
 void UForestElementCodexWidget::Refresh()
 {
- if(!Body || !Owner.IsValid())return;Body->ClearChildren();auto* A=Owner.Get();
+ if(!Body || !Owner.IsValid())return;Body->ClearChildren();auto* A=Owner.Get();A->EnsureLanguage();
  const auto Cards=A->DailyCards();
  if(A->bDailyMajors && !Cards.ContainsByPredicate([A](const auto& C){return C.Id==A->SelectedMajor;}))A->SelectedMajor=Cards.IsEmpty()?NAME_None:Cards[0].Id;
  const FString Intro=A->bDailyMajors?ForestAlchemyGuide::Introduction():A->Introduction;
@@ -289,18 +293,18 @@ void UForestElementCodexWidget::Refresh()
  else
  {
   auto Tabs=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,4));
-  for(int32 E=0;E<3;++E)Tabs->AddSlot()[ElementBook::Button(FString(ElementBook::Names[E])+TEXT("之卷"),FOnClicked::CreateLambda([this,E](){if(Owner.IsValid())Owner->Select(E,1);return FReply::Handled();}),A->SelectedElement==E)];
-  Detail->AddSlot().AutoHeight().Padding(0,12)[ElementBook::Text(TEXT("元素手札"),24,true)];
+  for(int32 E=0;E<3;++E)Tabs->AddSlot()[ElementBook::Button(ForestLanguage::IsEnglish()?ElementBook::Name(E)+TEXT(" volume"):ElementBook::Name(E)+TEXT("之卷"),FOnClicked::CreateLambda([this,E](){if(Owner.IsValid())Owner->Select(E,1);return FReply::Handled();}),A->SelectedElement==E)];
+  Detail->AddSlot().AutoHeight().Padding(0,12)[ElementBook::Text(ForestLanguage::Pick(TEXT("元素手札"),TEXT("Element handbook")),24,true)];
   Detail->AddSlot().AutoHeight().Padding(0,10,0,12)[Tabs];
   if(const auto* E=A->CurrentEntry())
   {
    Detail->AddSlot().AutoHeight().Padding(0,8)[SNew(SBox).WidthOverride(66).HeightOverride(66).HAlign(HAlign_Left)[SNew(SImage).Image(ForestTheme::ElementIcon(A->SelectedElement))]];
    Detail->AddSlot().AutoHeight().Padding(0,12)[ElementBook::Text(E->Title,25,true)];
-   Detail->AddSlot().AutoHeight().Padding(0,0,0,22)[ElementBook::Text(FString::Printf(TEXT("%s · 效果档位 %d"),ElementBook::Names[A->SelectedElement],E->Strength),16)];
+   Detail->AddSlot().AutoHeight().Padding(0,0,0,22)[ElementBook::Text(FString::Format(*ForestLanguage::Pick(TEXT("{0} · 效果档位 {1}"),TEXT("{0} · Effect level {1}")),{ElementBook::Name(A->SelectedElement),E->Strength}),16)];
    Detail->AddSlot().AutoHeight().Padding(0,0,0,20)[ElementBook::Text(E->Description,20)];
    Detail->AddSlot().AutoHeight().Padding(0,0,0,26)[ElementBook::Text(E->Reference,18)];
   }
-  else Detail->AddSlot().AutoHeight().Padding(0,18)[ElementBook::Text(A->LoadError.IsEmpty()?TEXT("这一页尚未记下内容。"):A->LoadError,20)];
+  else Detail->AddSlot().AutoHeight().Padding(0,18)[ElementBook::Text(A->LoadError.IsEmpty()?ForestLanguage::Pick(TEXT("这一页尚未记下内容。"),TEXT("This page has no entry yet.")):A->LoadError,20)];
  }
  if(bSinglePage)
  {

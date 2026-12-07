@@ -1,5 +1,7 @@
 #include "ForestLanguage.h"
 #include "ForestAlchemyGuide.h"
+#include "ForestElementCodex.h"
+#include "Engine/World.h"
 #include "AlchemyGameplaySubsystem.h"
 #include "Engine/GameInstance.h"
 #include "ForestItemNarrativePolicy.h"
@@ -88,6 +90,13 @@ FString UForestLanguageChecks::RunChecks()
  Check(TEXT("English vector labels"),ForestAlchemyGuide::VectorText(6,0,0)==TEXT("Fire 6 · Wind 0 · Water 0"));
  });
  ForestLanguage::WithPreviewLanguage(TEXT("zh-Hans"),[&](){Check(TEXT("Chinese fortune name remains unchanged"),ForestAlchemyGuide::Name(TEXT("I"),TEXT("魔术师"))==TEXT("魔术师"));});
+
+ {
+ UWorld* TestWorld=UWorld::CreateWorld(EWorldType::None,false);auto* Codex=NewObject<UForestElementCodex>(TestWorld);
+ ForestLanguage::WithPreviewLanguage(TEXT("en"),[&](){Codex->EnsureLanguage();bool All=Codex->Entries.Num()==30;for(const auto& E:Codex->Entries)All &= E.Reference.Contains(TEXT("Common uses")) && !E.Description.IsEmpty();Check(TEXT("all 30 English effect pages load"),All);Check(TEXT("English fire 6 matches deep heat"),Codex->ReferenceFor(0,6).Contains(TEXT("new furnace walls")));});
+ ForestLanguage::WithPreviewLanguage(TEXT("zh-Hans"),[&](){Codex->EnsureLanguage();Check(TEXT("same codex reloads Chinese after language switch"),Codex->Entries.Num()==30 && Codex->CurrentEntry() && Codex->CurrentEntry()->Title==TEXT("微温") && Codex->ReferenceFor(0,6).Contains(TEXT("新炉壁")));});
+ TestWorld->DestroyWorld(false);
+ }
  Check(TEXT("player preference untouched by verification"),ForestLanguage::Current()==PlayerBefore);
  Check(TEXT("temporary check file removed"),IFileManager::Get().Delete(*Path));
  auto R=MakeShared<FJsonObject>();R->SetBoolField(TEXT("passed"),Passed);R->SetArrayField(TEXT("checks"),Rows);FString Out;auto Writer=TJsonWriterFactory<>::Create(&Out);FJsonSerializer::Serialize(R,Writer);return Out;
