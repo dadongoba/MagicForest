@@ -137,7 +137,7 @@ void UForestBrewWidget::BuildWorkbench()
  auto Slots=SNew(SHorizontalBox);
  for(int32 I=0;I<SlotCount;++I){const bool Occupied=A->Sequence.IsValidIndex(I);auto Tile=SNew(SVerticalBox);
   Tile->AddSlot().AutoHeight()[Text(FString::FromInt(I+1),11,Muted)];
-  if(Occupied){const auto C=A->Sequence[I];Tile->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,4)[SNew(SBox).HeightOverride(190).VAlign(VAlign_Center)[Picture(C,190,82)]];Tile->AddSlot().FillHeight(1).Padding(0,4)[SNew(SScrollBox).Style(&ScrollStyle())+SScrollBox::Slot()[Text(C.Name,14,Light,100.f)]];
+  if(Occupied){auto C=A->Sequence[I];if(const auto* Display=All.FindByPredicate([&](const auto& V){return V.Key==C.Key;})){C.Name=Display->Name;C.Description=Display->Description;}Tile->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,4)[SNew(SBox).HeightOverride(190).VAlign(VAlign_Center)[Picture(C,190,82)]];Tile->AddSlot().FillHeight(1).Padding(0,4)[SNew(SScrollBox).Style(&ScrollStyle())+SScrollBox::Slot()[Text(C.Name,14,Light,100.f)]];
    Tile->AddSlot().AutoHeight().HAlign(HAlign_Center)[Text(C.Card.Type==EAlchemyCardType::Pip?FString::Format(TEXT("{0}{1}"),{Element(C)==0?L(TEXT("火"),TEXT("Fire ")):Element(C)==1?L(TEXT("风"),TEXT("Wind ")):L(TEXT("水"),TEXT("Water ")),C.Card.PipValue}):L(TEXT("日运"),TEXT("Fortune")),13)];
    auto Tools=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(3,4));Tools->AddSlot()[Button(L(TEXT("取回"),TEXT("Return")),FOnClicked::CreateLambda([this,I](){if(Owner.IsValid()){Owner->SelectedSlot=I;Owner->RemoveSlot();}return FReply::Handled();}),true)];
    if(I>0)Tools->AddSlot()[Button(TEXT("←"),FOnClicked::CreateLambda([this,I](){if(Owner.IsValid()){Owner->SelectedSlot=I;Owner->MoveSlot(-1);}return FReply::Handled();}),true)];
@@ -151,8 +151,8 @@ void UForestBrewWidget::BuildWorkbench()
  Desk->AddSlot().AutoHeight()[SNew(SBorder).BorderImage(Art(TEXT("IngredientTray.png"),true)).Padding(16)[SNew(SBox).MinDesiredHeight(300).MaxDesiredHeight(480)[SNew(SScrollBox).Style(&ScrollStyle()).Orientation(Orient_Vertical)+SScrollBox::Slot()[SNew(SScrollBox).Style(&ScrollStyle()).Orientation(Orient_Horizontal)+SScrollBox::Slot()[Slots]]]]];
  auto Copy=SNew(SVerticalBox);
  Copy->AddSlot().AutoHeight().HAlign(HAlign_Right)[SNew(SBox).WidthOverride(70).HeightOverride(48)[SNew(SImage).Image(Art(TEXT("Cauldron.png")))]];
- if(A->Sequence.IsValidIndex(A->SelectedSlot) && Trace.IsValidIndex(A->SelectedSlot)){const auto& S=Trace[A->SelectedSlot];Copy->AddSlot().AutoHeight()[Text(A->Sequence[A->SelectedSlot].Name,16)];
- Copy->AddSlot().AutoHeight().Padding(0,8)[Text(Reaction(A->Sequence[A->SelectedSlot],S),14)];
+ if(A->Sequence.IsValidIndex(A->SelectedSlot) && Trace.IsValidIndex(A->SelectedSlot)){const auto& S=Trace[A->SelectedSlot];auto DisplayChoice=A->Sequence[A->SelectedSlot];if(const auto* Display=All.FindByPredicate([&](const auto& V){return V.Key==DisplayChoice.Key;})){DisplayChoice.Name=Display->Name;DisplayChoice.Description=Display->Description;}Copy->AddSlot().AutoHeight()[Text(DisplayChoice.Name,16)];
+ Copy->AddSlot().AutoHeight().Padding(0,8)[Text(Reaction(DisplayChoice,S),14)];
  Copy->AddSlot().AutoHeight()[Text(L(TEXT("主锅操作前："),TEXT("Main cauldron before: "))+Vector(S.MainBefore)+L(TEXT("\n主锅操作后："),TEXT("\nMain cauldron after: "))+Vector(S.MainAfter),13)];
  }else Copy->AddSlot().AutoHeight()[Text(L(TEXT("点击工作台上的任一项，查看它如何改变药性。"),TEXT("Select a workbench item to see how it changes the brew.")),15)];
  Copy->AddSlot().AutoHeight().Padding(0,18,0,8)[Text(L(TEXT("整锅当前药性"),TEXT("Current Brew Properties")),16)];Copy->AddSlot().AutoHeight()[Text(Vector(Final),20)];

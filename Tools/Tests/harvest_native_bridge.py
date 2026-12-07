@@ -20,6 +20,7 @@ SHIM=r'''
 #include <cassert>
 #include <cmath>
 #include <codecvt>
+#include <cwctype>
 #include <cstdint>
 #include <iostream>
 #include <locale>
@@ -33,10 +34,11 @@ SHIM=r'''
 #define MAX_int32 2147483647
 #define MoveTemp(x) std::move(x)
 using int32=int;using TCHAR=wchar_t;
+enum class ESearchCase{IgnoreCase,CaseSensitive};
 struct FString:std::wstring {
  using std::wstring::wstring;FString()=default;FString(const std::wstring& s):std::wstring(s){}
  bool IsEmpty()const{return empty();}int32 Len()const{return size();}const TCHAR* operator*()const{return c_str();}
- bool Contains(const TCHAR* s)const{return find(s)!=npos;}
+ bool Contains(const TCHAR* s,ESearchCase Mode=ESearchCase::CaseSensitive)const{std::wstring A=*this,B=s;if(Mode==ESearchCase::IgnoreCase){std::transform(A.begin(),A.end(),A.begin(),::towlower);std::transform(B.begin(),B.end(),B.begin(),::towlower);}return A.find(B)!=npos;}
  template<class A>static std::wstring Arg(A a){std::wostringstream o;o<<a;return o.str();}
  template<class... A>static FString Printf(const TCHAR* fmt,A... a){std::vector<std::wstring> args={Arg(a)...};FString out;size_t n=0;for(size_t i=0;fmt[i];++i){if(fmt[i]=='%'&&(fmt[i+1]=='s'||fmt[i+1]=='d')){assert(n<args.size());out+=args[n++];++i;}else out+=fmt[i];}assert(n==args.size());return out;}
 };
@@ -126,7 +128,7 @@ void ApplyTests(){
  }
  std::cout<<"{\"passed\":true,\"metadata_save_cases\":8,\"immutable_attributes\":true}";
 }
-int main(int argc,char** argv){std::string Mode=argc>1?argv[1]:"daily";if(Mode=="daily")DailyTests();else if(Mode=="apply")ApplyTests();else if(Mode=="valid")std::cout<<(ForestItemNarrativePolicy::Valid(CV.from_bytes(argv[2]),CV.from_bytes(argv[3]))?"true":"false");else if(Mode=="prompt"){FForestMagicItem I;I.Element=static_cast<EAlchemyElement>(std::stoi(argv[2]));I.PipValue=std::stoi(argv[3]);I.SourceMushroom=I.Element==EAlchemyElement::Water?TEXT("Region_Water_Shell"):TEXT("Region_Fire_Mushroom");std::cout<<q(UForestHarvestMagic::Prompt(I));}}
+int main(int argc,char** argv){std::string Mode=argc>1?argv[1]:"daily";if(Mode=="daily")DailyTests();else if(Mode=="apply")ApplyTests();else if(Mode=="valid")std::cout<<(ForestItemNarrativePolicy::Valid(CV.from_bytes(argv[2]),CV.from_bytes(argv[3]))?"true":"false");else if(Mode=="valid_en")std::cout<<(ForestItemNarrativePolicy::ValidEnglish(CV.from_bytes(argv[2]),CV.from_bytes(argv[3]))?"true":"false");else if(Mode=="prompt"){FForestMagicItem I;I.Element=static_cast<EAlchemyElement>(std::stoi(argv[2]));I.PipValue=std::stoi(argv[3]);I.SourceMushroom=I.Element==EAlchemyElement::Water?TEXT("Region_Water_Shell"):TEXT("Region_Fire_Mushroom");std::cout<<q(UForestHarvestMagic::Prompt(I));}}
 '''
   (p/'bridge.cpp').write_text(source)
   subprocess.run(['c++','-std=c++17','-Wno-deprecated-declarations','-I',str(p),str(p/'bridge.cpp'),'-o',str(self.exe)],check=True)

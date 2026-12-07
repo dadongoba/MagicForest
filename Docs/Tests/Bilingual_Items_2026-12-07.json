@@ -1,0 +1,134 @@
+{
+  "build_succeeded": true,
+  "build_seconds": 14.68,
+  "native_engine_checks": {
+    "passed": true,
+    "checks": [
+      {
+        "check": "missing preference defaults to Chinese",
+        "passed": true
+      },
+      {
+        "check": "selecting English does not persist",
+        "passed": true
+      },
+      {
+        "check": "cancel clears pending only",
+        "passed": true
+      },
+      {
+        "check": "confirm English persists and survives reread",
+        "passed": true
+      },
+      {
+        "check": "selecting Chinese does not replace English",
+        "passed": true
+      },
+      {
+        "check": "confirm restores Chinese",
+        "passed": true
+      },
+      {
+        "check": "unknown locale cannot overwrite preference",
+        "passed": true
+      },
+      {
+        "check": "write failure reports failure",
+        "passed": true
+      },
+      {
+        "check": "invalid saved locale falls back to Chinese",
+        "passed": true
+      },
+      {
+        "check": "English item passes validation",
+        "passed": true
+      },
+      {
+        "check": "English item rejects numerical promises",
+        "passed": true
+      },
+      {
+        "check": "English item rejects Chinese leakage",
+        "passed": true
+      },
+      {
+        "check": "English display preserves identity and values",
+        "passed": true
+      },
+      {
+        "check": "Chinese source survives language switch",
+        "passed": true
+      },
+      {
+        "check": "legacy item text is not erased",
+        "passed": true
+      },
+      {
+        "check": "late completion does not recreate consumed item metadata",
+        "passed": true
+      },
+      {
+        "check": "save failure restores canonical metadata",
+        "passed": true
+      },
+      {
+        "check": "player preference untouched by verification",
+        "passed": true
+      },
+      {
+        "check": "temporary check file removed",
+        "passed": true
+      }
+    ]
+  },
+  "portable_offline_checks": {
+    "mode": "offline",
+    "daily_policy": {
+      "passed": true,
+      "daily_identity_samples": 288,
+      "invalid_configs": 15,
+      "all_pip_values_seen": 9
+    },
+    "metadata_policy": {
+      "passed": true,
+      "metadata_save_cases": 8,
+      "immutable_attributes": true
+    },
+    "integration_guards": true,
+    "source_hashes": {
+      "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/DailyMushroomSubsystem.cpp": "21ac46fee864924b295703b0185144e101314d9e20c4aabf2eacce0c6ee950de",
+      "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Public/DailyMushroomSubsystem.h": "6efb35c9261fe22c79521247d13046f894cefc020b0ba58e55a24d45ea03a29f",
+      "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Public/DailyResourceValuePolicy.h": "290aaeedb9b4d5b5f8f020acedb9a056a35dcddba2a81a384b4309b23798ca4c",
+      "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/DialogueMemoryTable.Build.cs": "b0e7f4b2d0373394e9a58f18ad237db203f2e6c0a674633e92744ca76aafebc4",
+      "Config/ForestDailyResourceValues.json": "14402556b08df819dd58638f668d134338c9fcedcfb8e7525c2553198f8a0b36",
+      "Source/demo3_UE58/ForestElementRegions.cpp": "13e088ad8cd7a53e8e8410a5b14c2a248eb39addc9890f719d54a8d4d84070e0",
+      "Source/demo3_UE58/ForestElementRegions.h": "3212750609fa7d1ae0038507b14f82d2768f4cb8064919796104f5d4b2dd0afd",
+      "Source/demo3_UE58/ForestHarvestMagic.cpp": "793b3dca046155a57fdf62406eac596a0e18891ed0ca53c6a8be6290b8d94cd0",
+      "Source/demo3_UE58/ForestItemNarrativePolicy.h": "eb8c02ca7cd03a7a6706de29ea16eb7f215c78bf9c9ca37e31573ad78c88e853",
+      "Tools/Tests/harvest_native_bridge.py": "efc199dd5c73647d8e6f71502dc8be245b245918cb4ac5efeb7dd81f8d4befb8",
+      "Tools/Tests/run_harvest_emergence_checks.py": "08674df0e936a11de803924a9afc5df3644e220819caae80417b23ea279b2c6d"
+    },
+    "cases": [],
+    "limitations": [
+      "No UE/PIE, real SaveGame, renderer, input or UI interaction.",
+      "Production daily loader/getter, value policy, naming prompt and metadata application are compiled; JSON/file IO, CRC/RNG and UE types are portable adapters.",
+      "Live cases check actual structured output and production text validation; semantic quality requires reading the captured text."
+    ],
+    "source_unchanged": true,
+    "passed": true,
+    "total": 0,
+    "passed_count": 0
+  },
+  "online_generation_verified": false,
+  "legacy_translation_completed": false,
+  "source_sha256": {
+    "Source/demo3_UE58/ForestHarvestMagic.h": "7da8fcf1a35a38004a10120635f8369f54c1c56bf074445e2bd9231739d62cac",
+    "Source/demo3_UE58/ForestHarvestMagic.cpp": "793b3dca046155a57fdf62406eac596a0e18891ed0ca53c6a8be6290b8d94cd0",
+    "Source/demo3_UE58/ForestItemNarrativePolicy.h": "eb8c02ca7cd03a7a6706de29ea16eb7f215c78bf9c9ca37e31573ad78c88e853",
+    "Source/demo3_UE58/ForestLanguage.cpp": "927bdd721627618636db1705f52b2f994fc3de7f76741b865552cb0da88f3c6d",
+    "Source/demo3_UE58/ForestWorkbenchUI.cpp": "b936246c7c7b70f01fcadcde59fea4ac2ebcbd4a35cd0d69b2a189a7d04f3d8f",
+    "Tools/Tests/harvest_native_bridge.py": "efc199dd5c73647d8e6f71502dc8be245b245918cb4ac5efeb7dd81f8d4befb8",
+    "Tools/Tests/run_harvest_emergence_checks.py": "08674df0e936a11de803924a9afc5df3644e220819caae80417b23ea279b2c6d"
+  }
+}

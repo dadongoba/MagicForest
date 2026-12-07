@@ -17,8 +17,8 @@ def main():
  assert 'MaterialPipValue' not in regions
  assert 'Resource->PipValue=DailyRow.PipValue' in regions and 'GrantRegionalMaterial(DailyRow.Element,DailyRow.PipValue' in regions
  assert 'Resource->PipValue' in regions[regions.index('FString UForestElementRegions::GetHarvestHint'):]
- assert 'ForestItemNarrativePolicy::Apply' in source and 'JSON->Values.Num()==2' in source
- assert 'RequestScopedCompletion({System,User},.95f,400,Completion,true,Request->Scope)' in source
+ assert 'ForestItemNarrativePolicy::Apply' in source and 'JSON->Values.Num()==4' in source
+ assert 'RequestScopedCompletion({System,User},.95f,700,Completion,true,Request->Scope)' in source
  assert 'Request->Scope->MaxCalls=2' in source and 'Request->Scope->Deadline=FPlatformTime::Seconds()+45.' in source
  handler=source[source.index('void UForestHarvestMagic::HandleResponse'):source.index('void UForestHarvestMagic::ShowResult')]
  active=handler[handler.index(' FString Clean=Text;'):handler.index(' Requests.Remove(Request);Request->Owner.Reset();',handler.index(' FString Clean=Text;'))]
@@ -35,14 +35,14 @@ def main():
   base=os.getenv('FOREST_DIALOGUE_BASE_URL','https://api.deepseek.com/v1').rstrip('/');assert base.startswith('https://')
   model=os.getenv('FOREST_DIALOGUE_MODEL','deepseek-chat');report.update(requested_model=model,base_url=base)
   def check(pair):
-   e,pip=pair;started=time.monotonic();prompt=n.call('prompt',e,pip)
+   e,pip=pair;started=time.monotonic();prompt=n.call('prompt',e,pip)+'\nReturn four strings: name and description in Chinese following the original rules, name_en (3-80 characters) and description_en (35-420 characters) as faithful English translations of the SAME object, material and magical detail. No numbers, Chinese characters or gameplay promises in English. No extra fields.'
    result=dict(element=['fire','wind','water'][e],pip=pip,source='shell' if e==2 else 'mushroom',attempts=[])
    try:
     repair='';valid=False
     for attempt in range(2):
      left=45-(time.monotonic()-started)
      if left<=0:break
-     payload=dict(model=model,messages=[dict(role='system',content=system),dict(role='user',content=prompt+repair)],temperature=.95,max_tokens=400,response_format={'type':'json_object'})
+     payload=dict(model=model,messages=[dict(role='system',content=system),dict(role='user',content=prompt+repair)],temperature=.95,max_tokens=700,response_format={'type':'json_object'})
      req=urllib.request.Request(base+'/chat/completions',data=json.dumps(payload,ensure_ascii=False).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+key})
      with urllib.request.urlopen(req,timeout=min(35,left),context=ssl.create_default_context()) as response:body=json.load(response)
      choice=body['choices'][0];raw=choice['message']['content'].strip();text=raw;name=desc=''
@@ -50,9 +50,9 @@ def main():
      if text.startswith('```'):text=text[text.index('\n')+1:].removesuffix('```').strip()
      try:parsed=json.loads(text)
      except ValueError:parsed=None
-     valid=isinstance(parsed,dict) and set(parsed)=={'name','description'} and all(isinstance(v,str) for v in parsed.values())
+     valid=isinstance(parsed,dict) and set(parsed)=={'name','description','name_en','description_en'} and all(isinstance(v,str) for v in parsed.values())
      if valid:
-      name=parsed['name'].strip();desc=parsed['description'].strip();valid=n.call('valid',name,desc)
+      name=parsed['name'].strip();desc=parsed['description'].strip();valid=n.call('valid',name,desc) and n.call('valid_en',parsed['name_en'],parsed['description_en'])
      result['attempts'].append(dict(valid=bool(valid),name=name,description=desc,raw_content=raw,returned_model=body.get('model')))
      result.update(name=name,description=desc,returned_model=body.get('model'),finish_reason=choice.get('finish_reason'))
      if valid:break

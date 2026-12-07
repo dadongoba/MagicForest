@@ -26,6 +26,8 @@ struct DEMO3_UE58_API FForestMagicItem
  UPROPERTY(BlueprintReadOnly) FString InventoryKey;
  UPROPERTY(BlueprintReadOnly) FString Name;
  UPROPERTY(BlueprintReadOnly) FString Description;
+ UPROPERTY(BlueprintReadOnly) FString EnglishName;
+ UPROPERTY(BlueprintReadOnly) FString EnglishDescription;
  UPROPERTY(BlueprintReadOnly) FString SourceMushroom;
  UPROPERTY(BlueprintReadOnly) EAlchemyElement Element=EAlchemyElement::Fire;
  UPROPERTY(BlueprintReadOnly) int32 PipValue=1;

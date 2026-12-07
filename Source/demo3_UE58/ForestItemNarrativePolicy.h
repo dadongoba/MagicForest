@@ -19,6 +19,19 @@ namespace ForestItemNarrativePolicy
   return true;
  }
 
+ inline bool ValidEnglish(const FString& Name,const FString& Description)
+ {
+  if(Name.Len()<3 || Name.Len()>80 || Description.Len()<35 || Description.Len()>420)return false;
+  int32 NameLetters=0,DescriptionLetters=0;for(TCHAR C:Name)if((C>=TEXT('A')&&C<=TEXT('Z'))||(C>=TEXT('a')&&C<=TEXT('z')))++NameLetters;for(TCHAR C:Description)if((C>=TEXT('A')&&C<=TEXT('Z'))||(C>=TEXT('a')&&C<=TEXT('z')))++DescriptionLetters;
+  if(NameLetters<2 || DescriptionLetters<15)return false;
+  const FString Text=Name+TEXT(" ")+Description;
+  for(TCHAR C:Text)if((C>=0x3400&&C<=0x9fff)||(C>=TEXT('0')&&C<=TEXT('9'))||(C>=0xff10&&C<=0xff19))return false;
+  for(const TCHAR* Marker:{TEXT("\n"),TEXT("\r"),TEXT("\t"),TEXT("```"),TEXT("{"),TEXT("}"),TEXT("<"),TEXT(">"),TEXT("hit points"),TEXT("cooldown"),TEXT("quest reward"),TEXT("damage bonus")})if(Text.Contains(Marker,ESearchCase::IgnoreCase))return false;
+  return true;
+ }
+ template<class Item> void LocalizeDisplay(Item& Row,bool English)
+ {if(English && !Row.EnglishName.IsEmpty() && !Row.EnglishDescription.IsEmpty()){Row.Name=Row.EnglishName;Row.Description=Row.EnglishDescription;}}
+
  // Metadata only. Inventory identity, quantity and authoritative attributes are
  // never rewritten by model output, including late or failed-save completions.
  template<class Item,class Save>

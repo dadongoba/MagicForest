@@ -1,4 +1,6 @@
 #include "ForestLanguage.h"
+#include "ForestItemNarrativePolicy.h"
+#include "ForestHarvestMagic.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Paths.h"
 #include "HAL/FileManager.h"
@@ -65,6 +67,16 @@ FString UForestLanguageChecks::RunChecks()
  Check(TEXT("write failure reports failure"),!Write(TEXT(""),TEXT("en")));
  Check(TEXT("invalid saved locale falls back to Chinese"),[&](){FConfigFile C;C.SetString(Section,TEXT("Locale"),TEXT("xx"));return C.Write(Path)&&Read(Path)==TEXT("zh-Hans");}());
  }
+ FForestMagicItem Item;Item.Id=TEXT("stable-id");Item.InventoryKey=TEXT("stable-key");Item.Name=TEXT("炉火纽扣");Item.Description=TEXT("中文原文保留");Item.EnglishName=TEXT("Hearthfire Button");Item.EnglishDescription=TEXT("A brass button shelters a tiny flame that leans out through its worn rim.");Item.PipValue=5;
+ Check(TEXT("English item passes validation"),ForestItemNarrativePolicy::ValidEnglish(Item.EnglishName,Item.EnglishDescription));
+ Check(TEXT("English item rejects numerical promises"),!ForestItemNarrativePolicy::ValidEnglish(Item.EnglishName,TEXT("This button grants a damage bonus and restores hit points.")));
+ Check(TEXT("English item rejects Chinese leakage"),!ForestItemNarrativePolicy::ValidEnglish(TEXT("炉火 Button"),Item.EnglishDescription));
+ auto Display=Item;ForestItemNarrativePolicy::LocalizeDisplay(Display,true);
+ Check(TEXT("English display preserves identity and values"),Display.Name==Item.EnglishName && Display.InventoryKey==Item.InventoryKey && Display.Id==Item.Id && Display.PipValue==5 && Item.Name==TEXT("炉火纽扣"));
+ auto Chinese=Item;ForestItemNarrativePolicy::LocalizeDisplay(Chinese,false);Check(TEXT("Chinese source survives language switch"),Chinese.Name==TEXT("炉火纽扣"));
+ auto Legacy=Item;Legacy.EnglishName.Reset();Legacy.EnglishDescription.Reset();ForestItemNarrativePolicy::LocalizeDisplay(Legacy,true);Check(TEXT("legacy item text is not erased"),Legacy.Name==Item.Name && Legacy.Description==Item.Description);
+ auto Consumed=Item;ForestItemNarrativePolicy::Apply(Consumed,TEXT("新名字"),TEXT("新描述"),true,false,[](){return true;});Check(TEXT("late completion does not recreate consumed item metadata"),Consumed.Name==Item.Name && Consumed.InventoryKey==Item.InventoryKey && Consumed.PipValue==5);
+ auto FailedSave=Item;ForestItemNarrativePolicy::Apply(FailedSave,TEXT("新名字"),TEXT("新描述"),true,true,[](){return false;});Check(TEXT("save failure restores canonical metadata"),FailedSave.Name==Item.Name && FailedSave.Description==Item.Description && FailedSave.Id==Item.Id);
  Check(TEXT("player preference untouched by verification"),ForestLanguage::Current()==PlayerBefore);
  Check(TEXT("temporary check file removed"),IFileManager::Get().Delete(*Path));
  auto R=MakeShared<FJsonObject>();R->SetBoolField(TEXT("passed"),Passed);R->SetArrayField(TEXT("checks"),Rows);FString Out;auto Writer=TJsonWriterFactory<>::Create(&Out);FJsonSerializer::Serialize(R,Writer);return Out;
