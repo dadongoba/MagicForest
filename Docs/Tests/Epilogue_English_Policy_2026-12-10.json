@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "native_counter_cases": 6,
+  "character_word_range": [
+    440,
+    480
+  ],
+  "maximum_length_ratio": 1.0909090909090908,
+  "Chinese_Han_range": [
+    600,
+    800
+  ],
+  "live_AI_tested": false
+}

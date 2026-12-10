@@ -61,6 +61,8 @@ public:
  UPROPERTY() TArray<FName> DiscoveredMajorIds;
  UPROPERTY() TArray<FForestBrewRecord> Brews;
  UPROPERTY() TArray<FString> Epilogues;
+ UPROPERTY() TArray<FString> EnglishEpilogues;
+ TArray<FString>& EpiloguesFor(bool English){return English?EnglishEpilogues:Epilogues;}
  UPROPERTY() TArray<FString> EpilogueSources;
  UPROPERTY() TMap<int32,FString> EpiloguePlans;
  UPROPERTY() TArray<int32> AcceptedCommissions;
@@ -134,6 +136,7 @@ public:
  FString ReceiptId;
  bool bEpilogue=false,bEpilogueReview=false,bEpiloguePlanning=false,bEpiloguePlanReview=false;
  int32 EpilogueIndex=0,EpilogueRepairs=0,EpiloguePlanRepairs=0;
+ bool bEnglishEpilogue=false;
  FString EpilogueCandidate,EpiloguePlan;
  bool bNoticePending=false,bNoticeReview=false;
  FString CandidateNotice;
