@@ -136,7 +136,7 @@ TSharedRef<SWidget> UForestFieldHUDWidget::RebuildWidget()
  [SAssignNew(TaskFrame,SBox).WidthOverride(400)
   [SNew(SForestPaperBorder).BorderImage(HarvestMagic::Fill()).BorderBackgroundColor(HarvestMagic::Paper).Padding(FMargin(16,10))
    [SNew(SVerticalBox)
-    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("森林手札 · 采集记录"))).Font(HarvestMagic::Font(10,true)).ColorAndOpacity(HarvestMagic::Moss)]
+    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("森林手札 · 采集记录"),TEXT("Forest journal · Gathering")))).Font(HarvestMagic::Font(10,true)).ColorAndOpacity(HarvestMagic::Moss)]
     +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,0)[SAssignNew(Counts,STextBlock).Font(HarvestMagic::Font(15,true)).ColorAndOpacity(HarvestMagic::Ink).AutoWrapText(true)]
     +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,0)
      [SAssignNew(Task,STextBlock).Font(HarvestMagic::Font(14)).ColorAndOpacity(HarvestMagic::Ink).AutoWrapText(true)
@@ -164,7 +164,7 @@ void UForestHarvestMagic::RefreshFieldUI()
 {
  if(!FieldHUD || !FieldHUD->Counts.IsValid() || !FieldHUD->Task.IsValid() || !FieldHUD->Context.IsValid() || !FieldHUD->Action.IsValid())return;
  int32 Total=0,Kinds=0;for(const auto& Pair:ReadBag())if(Pair.Value>0){Total+=Pair.Value;++Kinds;}
- FieldHUD->Counts->SetText(FText::FromString(FString::Printf(TEXT("背包  %d 件  ·  %d 种"),Total,Kinds)));
+ FieldHUD->Counts->SetText(FText::FromString(FString::Format(*ForestLanguage::Pick(TEXT("背包  {0} 件  ·  {1} 种"),TEXT("Inventory  {0} items · {1} kinds")),{Total,Kinds})));
  FString Action,Task,Context;
  TArray<UUserWidget*> Widgets;UWidgetBlueprintLibrary::GetAllWidgetsOfClass(GetWorld(),Widgets,UUserWidget::StaticClass(),false);
  for(auto* Widget:Widgets)
@@ -189,15 +189,15 @@ void UForestHarvestMagic::RefreshFieldUI()
  if(auto* Pawn=BagOwner.Get();Pawn && Pawn->FindComponentByClass<UForestIsometricPlayer>())
  {
   Context.Reset();
-  Action=TEXT("WASD 移动\n左键 选中采集 · E 交互/采集\nF 攀爬/松手\nB 背包 · J 魔法书 · K 委托手札\nC 找人 · V 视角 · M 地图");
+  Action=ForestLanguage::Pick(TEXT("WASD 移动\n左键 选中采集 · E 交互/采集\nF 攀爬/松手\nB 背包 · J 魔法书 · K 委托手札\nC 找人 · V 视角 · M 地图"),TEXT("WASD Move\nLeft click Select · E Interact / Gather\nF Climb / Let go\nB Inventory · J Spellbook · K Commissions\nC Find someone · V Camera · M Map"));
   if(auto* Regions=GetWorld()->GetSubsystem<UForestElementRegions>();Regions && Regions->IsRegionalWorld())
   {
    const auto* View=Pawn->FindComponentByClass<UForestIsometricPlayer>();
    const FString Hint=Regions->GetHarvestHint(Cast<ACharacter>(Pawn),View && View->bSwimming);
    if(Hint.StartsWith(TEXT("E ")) || Hint.Contains(TEXT("按 E")))Context=Hint;else Task=Hint;
-   if(View->bCanClimb)Context=TEXT("靠近可攀爬面 · 按 F 抓附（可提前按）\n")+Context;
-   if(View->bClimbing){Context=TEXT("攀爬中 · W 上爬 / S 下爬 / A D 横移 · F 松手 · 到达边缘自动登顶");Action.Reset();}
-   if(View->bGathering){Context=TEXT("正在采集…");Action.Reset();}
+   if(View->bCanClimb)Context=ForestLanguage::Pick(TEXT("靠近可攀爬面 · 按 F 抓附（可提前按）\n"),TEXT("Near a climbable surface · F to grab (can be pressed early)\n"))+Context;
+   if(View->bClimbing){Context=ForestLanguage::Pick(TEXT("攀爬中 · W 上爬 / S 下爬 / A D 横移 · F 松手 · 到达边缘自动登顶"),TEXT("Climbing · W Up / S Down / A D Sideways · F Let go · Climb over edges automatically"));Action.Reset();}
+   if(View->bGathering){Context=ForestLanguage::Pick(TEXT("正在采集…"),TEXT("Gathering…"));Action.Reset();}
   }
  }
  FieldHUD->Task->SetText(FText::FromString(Task));
@@ -211,7 +211,7 @@ TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
  [SAssignNew(Frame,SBox).WidthOverride(960)
   [SNew(SForestPaperBorder).Padding(FMargin(32,28,32,36))
    [SNew(SScrollBox)+SScrollBox::Slot()[SNew(SVerticalBox)
-    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("魔法书的收获"))).Font(HarvestMagic::Font(16,true)).ColorAndOpacity(HarvestMagic::Moss)]
+    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("魔法书的收获"),TEXT("The spellbook’s harvest")))).Font(HarvestMagic::Font(16,true)).ColorAndOpacity(HarvestMagic::Moss)]
     +SVerticalBox::Slot().AutoHeight().Padding(0,14)
     [SNew(SHorizontalBox)
      +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,18,0)
