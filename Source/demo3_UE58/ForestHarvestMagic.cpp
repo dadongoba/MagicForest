@@ -136,7 +136,7 @@ TSharedRef<SWidget> UForestFieldHUDWidget::RebuildWidget()
  [SAssignNew(TaskFrame,SBox).WidthOverride(400)
   [SNew(SForestPaperBorder).BorderImage(HarvestMagic::Fill()).BorderBackgroundColor(HarvestMagic::Paper).Padding(FMargin(16,10))
    [SNew(SVerticalBox)
-    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("森林手札 · 采集记录"),TEXT("Forest journal · Gathering")))).Font(HarvestMagic::Font(10,true)).ColorAndOpacity(HarvestMagic::Moss)]
+    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("森林手札 · 采集记录"),TEXT("Forest journal · Gathering"))))).Font(HarvestMagic::Font(10,true)).ColorAndOpacity(HarvestMagic::Moss)]
     +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,0)[SAssignNew(Counts,STextBlock).Font(HarvestMagic::Font(15,true)).ColorAndOpacity(HarvestMagic::Ink).AutoWrapText(true)]
     +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,0)
      [SAssignNew(Task,STextBlock).Font(HarvestMagic::Font(14)).ColorAndOpacity(HarvestMagic::Ink).AutoWrapText(true)
@@ -164,7 +164,7 @@ void UForestHarvestMagic::RefreshFieldUI()
 {
  if(!FieldHUD || !FieldHUD->Counts.IsValid() || !FieldHUD->Task.IsValid() || !FieldHUD->Context.IsValid() || !FieldHUD->Action.IsValid())return;
  int32 Total=0,Kinds=0;for(const auto& Pair:ReadBag())if(Pair.Value>0){Total+=Pair.Value;++Kinds;}
- FieldHUD->Counts->SetText(FText::FromString(FString::Format(*ForestLanguage::Pick(TEXT("背包  {0} 件  ·  {1} 种"),TEXT("Inventory  {0} items · {1} kinds")),{Total,Kinds})));
+ FieldHUD->Counts->SetText(FText::FromString(ForestLanguage::Display(FString::Format(*ForestLanguage::Pick(TEXT("背包  {0} 件  ·  {1} 种"),TEXT("Inventory  {0} items · {1} kinds")),{Total,Kinds}))));
  FString Action,Task,Context;
  TArray<UUserWidget*> Widgets;UWidgetBlueprintLibrary::GetAllWidgetsOfClass(GetWorld(),Widgets,UUserWidget::StaticClass(),false);
  for(auto* Widget:Widgets)
@@ -177,6 +177,10 @@ void UForestHarvestMagic::RefreshFieldUI()
     const FString Value=Text->GetText().ToString();
     if(Value.Contains(TEXT("已采蘑菇"))){Text->SetVisibility(ESlateVisibility::Collapsed);return;}
     if(Value.Contains(TEXT("对准蘑菇"))){if(Text->GetVisibility()!=ESlateVisibility::Hidden)Context=Value.Replace(TEXT("\\n"),TEXT(" · "));Text->SetRenderOpacity(0.f);return;}
+    auto& SavedText=LegacyTextSources.FindOrAdd(Text);
+    if(SavedText.Value!=Value)SavedText.Key=Value;
+    SavedText.Value=ForestLanguage::Display(SavedText.Key);
+    if(SavedText.Value!=Value)Text->SetText(FText::FromString(SavedText.Value));
     if(Widget->GetClass()->GetName().Contains(TEXT("Cauldron"))){Text->SetColorAndOpacity(HarvestMagic::Ink);auto Font=Text->GetFont();Font.Size=16;Text->SetFont(Font);}
    }
    if(Widget->GetClass()->GetName().Contains(TEXT("Cauldron")))
@@ -189,7 +193,7 @@ void UForestHarvestMagic::RefreshFieldUI()
  if(auto* Pawn=BagOwner.Get();Pawn && Pawn->FindComponentByClass<UForestIsometricPlayer>())
  {
   Context.Reset();
-  Action=ForestLanguage::Pick(TEXT("WASD 移动\n左键 选中采集 · E 交互/采集\nF 攀爬/松手\nB 背包 · J 魔法书 · K 委托手札\nC 找人 · V 视角 · M 地图"),TEXT("WASD Move\nLeft click Select · E Interact / Gather\nF Climb / Let go\nB Inventory · J Spellbook · K Commissions\nC Find someone · V Camera · M Map"));
+  Action=ForestLanguage::Pick(TEXT("WASD 移动\n左键 选中采集 · E 交互/采集\nF 攀爬/松手\nB 背包 · J 魔法书 · K 委托手札\nC 找人 · V 视角 · M 地图\nF10 语言"),TEXT("WASD Move\nLeft click Select · E Interact / Gather\nF Climb / Let go\nB Inventory · J Spellbook · K Commissions\nC Find someone · V Camera · M Map\nF10 Language"));
   if(auto* Regions=GetWorld()->GetSubsystem<UForestElementRegions>();Regions && Regions->IsRegionalWorld())
   {
    const auto* View=Pawn->FindComponentByClass<UForestIsometricPlayer>();
@@ -200,9 +204,9 @@ void UForestHarvestMagic::RefreshFieldUI()
    if(View->bGathering){Context=ForestLanguage::Pick(TEXT("正在采集…"),TEXT("Gathering…"));Action.Reset();}
   }
  }
- FieldHUD->Task->SetText(FText::FromString(Task));
- FieldHUD->Context->SetText(FText::FromString(Context));
- FieldHUD->Action->SetText(FText::FromString(Action));
+ FieldHUD->Task->SetText(FText::FromString(ForestLanguage::Display(Task)));
+ FieldHUD->Context->SetText(FText::FromString(ForestLanguage::Display(Context)));
+ FieldHUD->Action->SetText(FText::FromString(ForestLanguage::Display(Action)));
 }
 TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
 {
@@ -211,7 +215,7 @@ TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
  [SAssignNew(Frame,SBox).WidthOverride(960)
   [SNew(SForestPaperBorder).Padding(FMargin(32,28,32,36))
    [SNew(SScrollBox)+SScrollBox::Slot()[SNew(SVerticalBox)
-    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("魔法书的收获"),TEXT("The spellbook’s harvest")))).Font(HarvestMagic::Font(16,true)).ColorAndOpacity(HarvestMagic::Moss)]
+    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("魔法书的收获"),TEXT("The spellbook’s harvest"))))).Font(HarvestMagic::Font(16,true)).ColorAndOpacity(HarvestMagic::Moss)]
     +SVerticalBox::Slot().AutoHeight().Padding(0,14)
     [SNew(SHorizontalBox)
      +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,18,0)
@@ -222,7 +226,7 @@ TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
        +SVerticalBox::Slot().AutoHeight().Padding(0,6)[SAssignNew(Attribute,STextBlock).Font(HarvestMagic::Font(20,true)).ColorAndOpacity(HarvestMagic::Moss)]]]
     +SVerticalBox::Slot().AutoHeight().Padding(0,8)[SAssignNew(Text,STextBlock).Font(HarvestMagic::Font(26)).ColorAndOpacity(HarvestMagic::Ink).AutoWrapText(true)]
     +SVerticalBox::Slot().AutoHeight().Padding(0,10)[SAssignNew(GenerationStatus,STextBlock).Font(HarvestMagic::Font(13)).ColorAndOpacity(HarvestMagic::Muted).AutoWrapText(true)]
-    +SVerticalBox::Slot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(TEXT("已收入背包 · 按 B 查看 · 按 ESC 关闭"))).Font(HarvestMagic::Font(13)).ColorAndOpacity(HarvestMagic::Muted)]]]]];
+    +SVerticalBox::Slot().AutoHeight().Padding(0,8)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(TEXT("已收入背包 · 按 B 查看 · 按 ESC 关闭")))).Font(HarvestMagic::Font(13)).ColorAndOpacity(HarvestMagic::Muted)]]]]];
 }
 void UForestHarvestNoticeWidget::ShowItem(const FForestMagicItem& RawItem)
 {
@@ -230,13 +234,13 @@ void UForestHarvestNoticeWidget::ShowItem(const FForestMagicItem& RawItem)
  if(!Text.IsValid())return;
  const int32 Icon=Item.Element==EAlchemyElement::Fire?0:Item.Element==EAlchemyElement::Water?2:1;
  ElementImage->SetImage(ForestTheme::ElementIcon(Icon));
- ItemName->SetText(FText::FromString(Item.Name));
+ ItemName->SetText(FText::FromString(ForestLanguage::Display(Item.Name)));
  const FString Element=ForestLanguage::IsEnglish()?(Item.Element==EAlchemyElement::Fire?TEXT("Fire"):Item.Element==EAlchemyElement::Wind?TEXT("Wind"):TEXT("Water")):UForestHarvestMagic::ElementText(Item.Element);
- Attribute->SetText(FText::FromString(FString::Printf(TEXT("%s × %d"),*Element,Item.PipValue)));
+ Attribute->SetText(FText::FromString(ForestLanguage::Display(FString::Printf(TEXT("%s × %d"),*Element,Item.PipValue))));
  const FString Source=Item.SourceMushroom==TEXT("Region_Water_Shell")?TEXT("贝壳"):TEXT("蘑菇");
- Text->SetText(FText::FromString(ForestLanguage::IsEnglish()?FString::Format(TEXT("The {0} dissolves into stardust. The spellbook gathers its {1} into a small object.\n\n{2}"),{Item.SourceMushroom==TEXT("Region_Water_Shell")?FString(TEXT("shell")):FString(TEXT("mushroom")),Element,Item.Description}):FString::Printf(TEXT("%s散作星尘，魔法书将其中的%s凝成了一件小物。\n\n%s"),*Source,*UForestHarvestMagic::ElementText(Item.Element),*Item.Description)));
- GenerationStatus->SetText(FText::FromString(Item.bNamingPending?ForestLanguage::Pick(TEXT("魔法书正在为它写下名字…… 暂显示本地记述。"),TEXT("The spellbook is naming this object. Showing a local account for now.")):
-  Item.bGeneratedByAI?ForestLanguage::Pick(TEXT("魔法书已写下这件小物的名字与来历。 "),TEXT("The spellbook has recorded this object.")):ForestLanguage::Pick(TEXT("暂以本地记述收存，元素与数值已确定。"),TEXT("A local account is kept for now; its element and value are fixed."))));
+ Text->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::IsEnglish()?FString::Format(TEXT("The {0} dissolves into stardust. The spellbook gathers its {1} into a small object.\n\n{2}"),{Item.SourceMushroom==TEXT("Region_Water_Shell")?FString(TEXT("shell")):FString(TEXT("mushroom")),Element,Item.Description}):FString::Printf(TEXT("%s散作星尘，魔法书将其中的%s凝成了一件小物。\n\n%s"),*Source,*UForestHarvestMagic::ElementText(Item.Element),*Item.Description))));
+ GenerationStatus->SetText(FText::FromString(ForestLanguage::Display(Item.bNamingPending?ForestLanguage::Pick(TEXT("魔法书正在为它写下名字…… 暂显示本地记述。"),TEXT("The spellbook is naming this object. Showing a local account for now.")):
+  Item.bGeneratedByAI?ForestLanguage::Pick(TEXT("魔法书已写下这件小物的名字与来历。 "),TEXT("The spellbook has recorded this object.")):ForestLanguage::Pick(TEXT("暂以本地记述收存，元素与数值已确定。"),TEXT("A local account is kept for now; its element and value are fixed.")))));
 }
 void UForestHarvestNoticeWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
 {
@@ -257,15 +261,15 @@ TSharedRef<SWidget> UForestMagicInventoryWidget::RebuildWidget()
      +SVerticalBox::Slot().AutoHeight()
      [SNew(SBorder).BorderImage(HarvestMagic::Fill()).BorderBackgroundColor(FLinearColor::Transparent).Padding(FMargin(16,4,16,6))
       [SNew(SHorizontalBox)
-       +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,12,0)[SNew(STextBlock).Text(FText::FromString(TEXT(""))).Font(HarvestMagic::Font(19)).ColorAndOpacity(HarvestMagic::Moss)]
+       +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,12,0)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(TEXT("")))).Font(HarvestMagic::Font(19)).ColorAndOpacity(HarvestMagic::Moss)]
        +SHorizontalBox::Slot().FillWidth(1.f)[SNew(SVerticalBox)
-        +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("随身物品"),TEXT("Belongings")))).Font(HarvestMagic::Font(9,true)).ColorAndOpacity(HarvestMagic::Muted)]
-        +SVerticalBox::Slot().AutoHeight().Padding(0,2,0,0)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("背包"),TEXT("Inventory")))).Font(HarvestMagic::Font(19)).ColorAndOpacity(HarvestMagic::Ink)]]
-       +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("B / ESC 关闭"),TEXT("B / ESC to close")))).Font(HarvestMagic::Font(10,true)).ColorAndOpacity(HarvestMagic::Muted)]]]
+        +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("随身物品"),TEXT("Belongings"))))).Font(HarvestMagic::Font(9,true)).ColorAndOpacity(HarvestMagic::Muted)]
+        +SVerticalBox::Slot().AutoHeight().Padding(0,2,0,0)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("背包"),TEXT("Inventory"))))).Font(HarvestMagic::Font(19)).ColorAndOpacity(HarvestMagic::Ink)]]
+       +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("B / ESC 关闭"),TEXT("B / ESC to close"))))).Font(HarvestMagic::Font(10,true)).ColorAndOpacity(HarvestMagic::Muted)]]]
      +SVerticalBox::Slot().AutoHeight().Padding(FMargin(16,4,16,0))
       [SNew(SHorizontalBox)
-       +SHorizontalBox::Slot().AutoWidth().Padding(0,0,10,0)[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).OnClicked_Lambda([this](){bMajorsTab=false;bMajorArtExpanded=false;Refresh();return FReply::Handled();})[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("元素小物"),TEXT("Elemental Items")))).Font(HarvestMagic::Font(12)).ColorAndOpacity(HarvestMagic::Ink)]]
-       +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).OnClicked_Lambda([this](){bMajorsTab=true;Refresh();return FReply::Handled();})[SNew(STextBlock).Text_Lambda([this](){auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();return FText::FromString(FString::Format(*ForestLanguage::Pick(TEXT("今日日运 · 可用{0}张 · 已抽{1}/{2}"),TEXT("Daily Fortunes · {0} available · {1}/{2} drawn")),{A?A->GetTodayMajors().Num():0,A?A->GetTodayDrawCount():0,A?A->GetMaxDailyDraws():3}));}).Font(HarvestMagic::Font(12)).ColorAndOpacity(HarvestMagic::Ink)]]]
+       +SHorizontalBox::Slot().AutoWidth().Padding(0,0,10,0)[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).OnClicked_Lambda([this](){bMajorsTab=false;bMajorArtExpanded=false;Refresh();return FReply::Handled();})[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("元素小物"),TEXT("Elemental Items"))))).Font(HarvestMagic::Font(12)).ColorAndOpacity(HarvestMagic::Ink)]]
+       +SHorizontalBox::Slot().AutoWidth()[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).OnClicked_Lambda([this](){bMajorsTab=true;Refresh();return FReply::Handled();})[SNew(STextBlock).Text_Lambda([this](){auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();return FText::FromString(ForestLanguage::Display(FString::Format(*ForestLanguage::Pick(TEXT("今日日运 · 可用{0}张 · 已抽{1}/{2}"),TEXT("Daily Fortunes · {0} available · {1}/{2} drawn")),{A?A->GetTodayMajors().Num():0,A?A->GetTodayDrawCount():0,A?A->GetMaxDailyDraws():3})));}).Font(HarvestMagic::Font(12)).ColorAndOpacity(HarvestMagic::Ink)]]]
      +SVerticalBox::Slot().FillHeight(1.f).Padding(FMargin(16,12,16,4))
      [SNew(SHorizontalBox)
       +SHorizontalBox::Slot().FillWidth(.52f).Padding(0,0,12,0)
@@ -276,7 +280,7 @@ TSharedRef<SWidget> UForestMagicInventoryWidget::RebuildWidget()
         +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,0)
          [SNew(SBorder).BorderImage(HarvestMagic::Fill()).BorderBackgroundColor(HarvestMagic::InsetPaper).Padding(FMargin(16,12))
           .Visibility_Lambda([this](){return bMajorsTab?EVisibility::Visible:EVisibility::Collapsed;})
-          [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("今晚回小屋合成时，从今日日运中选一张，放进一份委托的配方。每张牌只能使用一次；未使用的牌到明天也会消失。"),TEXT("When you brew at your cottage tonight, choose a Daily Fortune and add it to a commission recipe. Each card can be used once. Unused cards expire when the day ends."))))
+          [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("今晚回小屋合成时，从今日日运中选一张，放进一份委托的配方。每张牌只能使用一次；未使用的牌到明天也会消失。"),TEXT("When you brew at your cottage tonight, choose a Daily Fortune and add it to a commission recipe. Each card can be used once. Unused cards expire when the day ends.")))))
            .Font(HarvestMagic::Font(14)).ColorAndOpacity(HarvestMagic::Ink).AutoWrapText(true)]]]]
       +SHorizontalBox::Slot().FillWidth(.48f).Padding(12,0,0,0)
       [SNew(SBorder).BorderImage(HarvestMagic::Fill()).BorderBackgroundColor(FLinearColor::Transparent).Padding(FMargin(12,12))
@@ -288,18 +292,18 @@ TSharedRef<SWidget> UForestMagicInventoryWidget::RebuildWidget()
          [SNew(SHorizontalBox).Visibility_Lambda([this](){return bMajorsTab && !SelectedMajor.IsEmpty()?EVisibility::Visible:EVisibility::Collapsed;})
           +SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(0,0,6,0)
            [SNew(SBox).MaxDesiredHeight(460)[SNew(SScrollBox)+SScrollBox::Slot()[SNew(SVerticalBox)
-            +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("牌的功效"))).Font(HarvestMagic::Font(10,true)).ColorAndOpacity(HarvestMagic::Moss).Justification(ETextJustify::Center)]
+            +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(TEXT("牌的功效")))).Font(HarvestMagic::Font(10,true)).ColorAndOpacity(HarvestMagic::Moss).Justification(ETextJustify::Center)]
             +SVerticalBox::Slot().AutoHeight().Padding(0,14,0,0)[SAssignNew(MajorEffect,STextBlock).Font(HarvestMagic::Font(15)).ColorAndOpacity(HarvestMagic::Ink).Justification(ETextJustify::Center).AutoWrapText(true)]]]]
           +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
            [SNew(SBorder).BorderImage(HarvestMagic::Fill()).BorderBackgroundColor(HarvestMagic::Edge.CopyWithNewOpacity(.32f)).Padding(5.f)
             [SNew(SBox).WidthOverride(136).HeightOverride(490)
              [SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(0)
-              .ToolTipText(FText::FromString(TEXT("点按查看完整牌面")))
+              .ToolTipText(FText::FromString(ForestLanguage::Display(TEXT("点按查看完整牌面"))))
               .OnClicked_Lambda([this](){bMajorArtExpanded=true;return FReply::Handled();})
               [SNew(SOverlay)
                +SOverlay::Slot()[SNew(SImage).Image_Lambda([this](){return HarvestMagic::DailyArt(GetWorld(),SelectedMajor);})]
                +SOverlay::Slot().VAlign(VAlign_Center)
-                [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("牌图暂不可用"),TEXT("Card image unavailable")))).Font(HarvestMagic::Font(12)).AutoWrapText(true)
+                [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("牌图暂不可用"),TEXT("Card image unavailable"))))).Font(HarvestMagic::Font(12)).AutoWrapText(true)
                  .Visibility_Lambda([this](){return HarvestMagic::DailyArt(GetWorld(),SelectedMajor)?EVisibility::Collapsed:EVisibility::HitTestInvisible;})]]]]]
           +SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(6,0,0,0)
            [SNew(SVerticalBox)
@@ -308,9 +312,9 @@ TSharedRef<SWidget> UForestMagicInventoryWidget::RebuildWidget()
      +SVerticalBox::Slot().AutoHeight().Padding(FMargin(16,0,16,4))
      [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(12,8))
       +SWrapBox::Slot()[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(16,10)).OnClicked_Lambda([this](){Close();return FReply::Handled();})
-       [SNew(STextBlock).Text(FText::FromString(TEXT("合上背包"))).Font(HarvestMagic::Font(14,true)).ColorAndOpacity(HarvestMagic::Ink)]]
+       [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(TEXT("合上背包")))).Font(HarvestMagic::Font(14,true)).ColorAndOpacity(HarvestMagic::Ink)]]
       +SWrapBox::Slot()[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(16,10)).OnClicked_Lambda([this](){const bool Daily=bMajorsTab;Close();if(auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>()){if(Daily)Book->OpenTodayMajors();else {Book->ShowDailyMajors(false);Book->Open();}}return FReply::Handled();})
-       [SNew(STextBlock).Text_Lambda([this](){return FText::FromString(bMajorsTab?TEXT("翻开魔法书 · 今日日运"):TEXT("翻开魔法书 · 元素图鉴"));}).Font(HarvestMagic::Font(14,true)).ColorAndOpacity(HarvestMagic::Ink)]]]
+       [SNew(STextBlock).Text_Lambda([this](){return FText::FromString(ForestLanguage::Display(bMajorsTab?TEXT("翻开魔法书 · 今日日运"):TEXT("翻开魔法书 · 元素图鉴")));}).Font(HarvestMagic::Font(14,true)).ColorAndOpacity(HarvestMagic::Ink)]]]
     ]]]]]
  +SOverlay::Slot()
  [SNew(SBorder).BorderImage(HarvestMagic::Fill()).BorderBackgroundColor(FLinearColor(.07f,.09f,.07f,.94f)).Padding(18.f)
@@ -319,7 +323,7 @@ TSharedRef<SWidget> UForestMagicInventoryWidget::RebuildWidget()
    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
     [SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(18,9))
      .OnClicked_Lambda([this](){bMajorArtExpanded=false;return FReply::Handled();})
-     [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("返回背包"),TEXT("Back to inventory")))).Font(HarvestMagic::Font(15)).ColorAndOpacity(HarvestMagic::Ink)]]
+     [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("返回背包"),TEXT("Back to inventory"))))).Font(HarvestMagic::Font(15)).ColorAndOpacity(HarvestMagic::Ink)]]
    +SVerticalBox::Slot().FillHeight(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center)
     [SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
      [SNew(SBox).WidthOverride(190.f).HeightOverride(685.f)
@@ -336,24 +340,24 @@ void UForestMagicInventoryWidget::Refresh()
    if(const FSlateBrush* Art=ForestMajorArt::BrushFor(D.Id))
     ArtView->AddSlot()[SNew(SBox).WidthOverride(100).HeightOverride(360)[SNew(SImage).Image(Art)]];
    else ArtView->AddSlot()[SNew(SBox).WidthOverride(100).HeightOverride(360)
-    [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("牌图暂不可用"),TEXT("Card image unavailable")))).Font(HarvestMagic::Font(10)).ColorAndOpacity(HarvestMagic::Muted).AutoWrapText(true)]];
+    [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("牌图暂不可用"),TEXT("Card image unavailable"))))).Font(HarvestMagic::Font(10)).ColorAndOpacity(HarvestMagic::Muted).AutoWrapText(true)]];
    List->AddSlot()[SNew(SBox).WidthOverride(155).HeightOverride(418)
     [SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ButtonColorAndOpacity_Lambda([this,C](){return SelectedMajor==C.InstanceId?ForestTheme::SelectedPaper:FLinearColor::White;})
      .OnClicked_Lambda([this,C](){SelectMajor(C.InstanceId);return FReply::Handled();})
      [SNew(SVerticalBox)
       +SVerticalBox::Slot().FillHeight(1.f).HAlign(HAlign_Center).VAlign(VAlign_Center)[ArtView]
       +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,7,0,0)
-       [SNew(STextBlock).Text(FText::FromString(ForestAlchemyGuide::Name(D.Id,D.Name))).Font(HarvestMagic::Font(13)).ColorAndOpacity(HarvestMagic::Ink)]
+       [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestAlchemyGuide::Name(D.Id,D.Name)))).Font(HarvestMagic::Font(13)).ColorAndOpacity(HarvestMagic::Ink)]
       +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-       [SNew(STextBlock).Text(FText::FromString(FString::Format(*ForestLanguage::Pick(TEXT("{0} · 额度 {1}"),TEXT("{0} · Cost {1}")),{D.Id.ToString(),D.Cost}))).Font(HarvestMagic::Font(10)).ColorAndOpacity(HarvestMagic::Muted)]]]];
+       [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(FString::Format(*ForestLanguage::Pick(TEXT("{0} · 额度 {1}"),TEXT("{0} · Cost {1}")),{D.Id.ToString(),D.Cost})))).Font(HarvestMagic::Font(10)).ColorAndOpacity(HarvestMagic::Muted)]]]];
   }
   if(Cards.IsEmpty())
   {
    SelectedMajor.Reset();
    const int32 Drawn=A?A->GetTodayDrawCount():0,Limit=A?A->GetMaxDailyDraws():3;
-   Detail->SetText(FText::FromString(A && A->IsCampaignCompleted()?ForestLanguage::Pick(TEXT("三日旅程已经结束，日运牌随结局退去。"),TEXT("The three-day journey is over. Your daily fortunes have faded.")):
+   Detail->SetText(FText::FromString(ForestLanguage::Display(A && A->IsCampaignCompleted()?ForestLanguage::Pick(TEXT("三日旅程已经结束，日运牌随结局退去。"),TEXT("The three-day journey is over. Your daily fortunes have faded.")):
     Limit>0 && Drawn>=Limit?ForestLanguage::Pick(TEXT("今日日运\n\n今天的日运牌已经用在药里，抽取次数不会补回。"),TEXT("Daily Fortunes\n\nToday’s cards have been used in your brews. Using a card does not restore a draw.")):
-    FString::Printf(TEXT("今日日运\n\n工作台药瓶能抽出今天的日运牌。晚上合成时，它可以改变火、风、水的效果。靠近药瓶按 E 抽取。今天已抽 %d/%d 张。"),Drawn,Limit)));
+    FString::Printf(TEXT("今日日运\n\n工作台药瓶能抽出今天的日运牌。晚上合成时，它可以改变火、风、水的效果。靠近药瓶按 E 抽取。今天已抽 %d/%d 张。"),Drawn,Limit))));
   }
   else if(!Cards.ContainsByPredicate([this](const auto& C){return C.InstanceId==SelectedMajor;}))SelectMajor(Cards[0].InstanceId);else SelectMajor(SelectedMajor);
   return;
@@ -361,28 +365,29 @@ void UForestMagicInventoryWidget::Refresh()
  auto Bag=Owner->ReadBag();TArray<FString> AllKeys;Bag.GetKeys(AllKeys);AllKeys.Sort();TArray<FString> Keys;
  for(const auto& Key:AllKeys)if(Bag[Key]>0)
  {
+  if(ForestLanguage::IsEnglish())Owner->EnsureEnglishItem(Key);
   Keys.Add(Key);FForestMagicItem Item;const bool Known=Owner->FindItem(Key,Item);
   const FString Name=Known?Item.Name:Key;
-  const FString Element=Known?UForestHarvestMagic::ElementText(Item.Element):TEXT("物");
+  const FString Element=Known?FString(ForestLanguage::Translate(*UForestHarvestMagic::ElementText(Item.Element))):ForestLanguage::Pick(TEXT("物"),TEXT("Item"));
   const FLinearColor Accent=Known?(Item.Element==EAlchemyElement::Fire?HarvestMagic::Fire:Item.Element==EAlchemyElement::Water?HarvestMagic::Water:HarvestMagic::Wind):HarvestMagic::Muted;
   const FString Attribute=Known?FString::Printf(TEXT("%s%d"),*Element,Item.PipValue):ForestLanguage::Pick(TEXT("随身物品"),TEXT("Belongings"));
   List->AddSlot()[SNew(SBox).WidthOverride(110.f).HeightOverride(120.f)
    [SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(10,9))
     .ButtonColorAndOpacity_Lambda([this,Key](){return FSlateColor(Selected==Key?ForestTheme::SelectedPaper:FLinearColor::White);})
-    .ToolTipText(FText::FromString(Name+TEXT(" · ")+Attribute)).OnClicked_Lambda([this,Key](){Select(Key);return FReply::Handled();})
+    .ToolTipText(FText::FromString(ForestLanguage::Display(Name+TEXT(" · ")+Attribute))).OnClicked_Lambda([this,Key](){Select(Key);return FReply::Handled();})
     [SNew(SVerticalBox)
      +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
       [SNew(SBox).WidthOverride(48).HeightOverride(48)[SNew(SImage).Image(ForestTheme::ElementIcon(Known?(Item.Element==EAlchemyElement::Fire?0:Item.Element==EAlchemyElement::Water?2:1):-1))]]
      +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
       [SNew(SBorder).BorderImage(HarvestMagic::Fill()).BorderBackgroundColor(Accent.CopyWithNewOpacity(.12f)).Padding(FMargin(8,1))
-       [SNew(STextBlock).Text(FText::FromString(Attribute)).Font(HarvestMagic::Font(12,true)).ColorAndOpacity(HarvestMagic::Ink)]]
+       [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Attribute))).Font(HarvestMagic::Font(12,true)).ColorAndOpacity(HarvestMagic::Ink)]]
      +SVerticalBox::Slot().FillHeight(1.f).VAlign(VAlign_Center).Padding(0,5)
-      [SNew(STextBlock).Text(FText::FromString(Name)).Font(HarvestMagic::Font(10)).ColorAndOpacity(HarvestMagic::Ink).WrapTextAt(92).Justification(ETextJustify::Center)]
+      [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Name))).Font(HarvestMagic::Font(10)).ColorAndOpacity(HarvestMagic::Ink).WrapTextAt(92).Justification(ETextJustify::Center)]
      +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
-      [SNew(STextBlock).Text(FText::FromString(FString::Printf(TEXT("×%d"),Bag[Key]))).Font(HarvestMagic::Font(10)).ColorAndOpacity(HarvestMagic::Muted)]]]];
+      [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(FString::Printf(TEXT("×%d"),Bag[Key])))).Font(HarvestMagic::Font(10)).ColorAndOpacity(HarvestMagic::Muted)]]]];
  }
  for(int32 I=Keys.Num();I<12;++I)List->AddSlot()[SNew(SBox).WidthOverride(110.f).HeightOverride(120.f)[SNew(SBorder).BorderImage(HarvestMagic::Fill()).BorderBackgroundColor(HarvestMagic::Edge.CopyWithNewOpacity(.10f))]];
- if(Keys.IsEmpty()){Detail->SetText(FText::FromString(ForestLanguage::Pick(TEXT("背包里还没有物品。\n\n采摘蘑菇后，魔法书会把其中的火、风或水凝成一件可以交付、查看和记住的小物。"),TEXT("Your inventory is empty.\n\nGather mushrooms and let the spellbook refine their Fire, Wind or Water into magical items you can inspect and use."))));Selected.Reset();}
+ if(Keys.IsEmpty()){Detail->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("背包里还没有物品。\n\n采摘蘑菇后，魔法书会把其中的火、风或水凝成一件可以交付、查看和记住的小物。"),TEXT("Your inventory is empty.\n\nGather mushrooms and let the spellbook refine their Fire, Wind or Water into magical items you can inspect and use.")))));Selected.Reset();}
  else if(Selected.IsEmpty() || Bag.FindRef(Selected)<=0)Select(Keys[0]);else Select(Selected);
 }
 void UForestMagicInventoryWidget::SelectMajor(const FString& Id)
@@ -391,17 +396,17 @@ void UForestMagicInventoryWidget::SelectMajor(const FString& Id)
  for(const auto& C:A->GetTodayMajors())if(C.InstanceId==Id){FAlchemyCardDefinition D;if(A->GetMajorDefinition(C.CardId,D)){
   FForestMajorGuide Guide;auto* GI=GetWorld()->GetGameInstance();auto* G=GI?GI->GetSubsystem<UAlchemyGameplaySubsystem>():nullptr;
   const FString Full=ForestAlchemyGuide::Major(G,D.Id,Guide)?FString::Format(*ForestLanguage::Pick(TEXT("怎么使用\n{0}\n\n试一次就明白\n{1}\n\n前面接「恶魔」时\n{2}\n\n放置提醒\n{3}"),TEXT("How to Use\n{0}\n\nWorked Example\n{1}\n\nAfter the Devil\n{2}\n\nPlacement Notes\n{3}")),{Guide.HowToUse,Guide.Example,Guide.Reverse,Guide.Caution}):D.Description;
-  MajorEffect->SetText(FText::FromString(Full+FString::Format(*ForestLanguage::Pick(TEXT("\n\n花 {0} 点额度 · 占 1 个槽位"),TEXT("\n\nCosts {0} points · occupies 1 slot")),{D.Cost})));
-  MajorTitle->SetText(FText::FromString(D.Id.ToString()+TEXT(" · ")+ForestAlchemyGuide::Name(D.Id,D.Name)));
-  MajorFlavor->SetText(FText::FromString(HarvestMagic::MajorFlavor(D.Id)));
+  MajorEffect->SetText(FText::FromString(ForestLanguage::Display(Full+FString::Format(*ForestLanguage::Pick(TEXT("\n\n花 {0} 点额度 · 占 1 个槽位"),TEXT("\n\nCosts {0} points · occupies 1 slot")),{D.Cost}))));
+  MajorTitle->SetText(FText::FromString(ForestLanguage::Display(D.Id.ToString()+TEXT(" · ")+ForestAlchemyGuide::Name(D.Id,D.Name))));
+  MajorFlavor->SetText(FText::FromString(ForestLanguage::Display(HarvestMagic::MajorFlavor(D.Id))));
  }return;}
 }
 void UForestMagicInventoryWidget::Select(const FString& Key)
 {
  Selected=Key;if(Owner.IsValid() && ForestLanguage::IsEnglish())Owner->EnsureEnglishItem(Key);FForestMagicItem Item;
  if(!Owner.IsValid() || !Owner->FindItem(Key,Item))
- {Detail->SetText(FText::FromString(Key+ForestLanguage::Pick(TEXT("\n\n这件物品尚未留下魔法书的详细记录。"),TEXT("\n\nThe spellbook has not recorded the details of this item."))));return;}
- Detail->SetText(FText::FromString(FString::Format(*ForestLanguage::Pick(TEXT("{0}\n\n{1}元素 · {2} 点\n采集于第 {3} 天\n\n{4}"),TEXT("{0}\n\n{1} · {2} points\nGathered on day {3}\n\n{4}")),{Item.Name,ForestLanguage::IsEnglish()?(Item.Element==EAlchemyElement::Fire?FString(TEXT("Fire")):Item.Element==EAlchemyElement::Wind?FString(TEXT("Wind")):FString(TEXT("Water"))):UForestHarvestMagic::ElementText(Item.Element),Item.PipValue,Item.HarvestDay,Item.Description})));
+ {Detail->SetText(FText::FromString(ForestLanguage::Display(Key+ForestLanguage::Pick(TEXT("\n\n这件物品尚未留下魔法书的详细记录。"),TEXT("\n\nThe spellbook has not recorded the details of this item.")))));return;}
+ Detail->SetText(FText::FromString(ForestLanguage::Display(FString::Format(*ForestLanguage::Pick(TEXT("{0}\n\n{1}元素 · {2} 点\n采集于第 {3} 天\n\n{4}"),TEXT("{0}\n\n{1} · {2} points\nGathered on day {3}\n\n{4}")),{Item.Name,ForestLanguage::IsEnglish()?(Item.Element==EAlchemyElement::Fire?FString(TEXT("Fire")):Item.Element==EAlchemyElement::Wind?FString(TEXT("Wind")):FString(TEXT("Water"))):UForestHarvestMagic::ElementText(Item.Element),Item.PipValue,Item.HarvestDay,Item.Description}))));
 }
 void UForestMagicInventoryWidget::Close(){if(Owner.IsValid())Owner->ToggleInventory();}
 FReply UForestMagicInventoryWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(E.GetKey()==EKeys::Escape || E.GetKey()==EKeys::B){if(bMajorArtExpanded)bMajorArtExpanded=false;else Close();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}
@@ -511,7 +516,7 @@ void UForestHarvestMagic::PrepareItem(FForestMagicItem& I)
 }
 void UForestHarvestMagic::EnsureEnglishItem(const FString& Key)
 {
- if(!Ledger || !ForestLanguage::IsEnglish())return;
+ if(!Ledger || !ForestLanguage::IsEnglish() || Requests.Num()>=2)return;
  auto* Item=Ledger->Items.FindByPredicate([&](const auto& I){return I.InventoryKey==Key;});
  if(!Item || Item->bNamingPending || (!Item->EnglishName.IsEmpty() && !Item->EnglishDescription.IsEmpty()) || TranslationAttempted.Contains(Item->Id))return;
  TranslationAttempted.Add(Item->Id);RequestItemName(Item->Id,true);
@@ -628,4 +633,4 @@ void UForestHarvestMagic::Tick(float DT)
  const auto Bag=ReadBag();for(const auto& Pair:Bag){if(!Pair.Key.StartsWith(TEXT("SM_Env_Mushroom")))continue;const int Delta=Pair.Value-Previous.FindRef(Pair.Key);if(Delta>0)Harvest(Pair.Key,Delta);}Previous=ReadBag();
 }
 TStatId UForestHarvestMagic::GetStatId() const{RETURN_QUICK_DECLARE_CYCLE_STAT(UForestHarvestMagic,STATGROUP_Tickables);}
-void UForestHarvestMagic::Deinitialize(){if(NoticeInputProcessor && FSlateApplication::IsInitialized())FSlateApplication::Get().UnregisterInputPreProcessor(NoticeInputProcessor);NoticeInputProcessor.Reset();for(auto& R:Requests)if(R){R->Owner.Reset();if(R->Scope)R->Scope->Cancel();}Requests.Reset();for(auto& V:Visuals)if(V.Actor.IsValid())V.Actor->Destroy();Visuals.Reset();if(auto* PC=Player.Get())if(Input)PC->PopInputComponent(Input);if(Inventory)Inventory->RemoveFromParent();if(NoticeWidget)NoticeWidget->RemoveFromParent();if(FieldHUD)FieldHUD->RemoveFromParent();Super::Deinitialize();}
+void UForestHarvestMagic::Deinitialize(){LegacyTextSources.Reset();if(NoticeInputProcessor && FSlateApplication::IsInitialized())FSlateApplication::Get().UnregisterInputPreProcessor(NoticeInputProcessor);NoticeInputProcessor.Reset();for(auto& R:Requests)if(R){R->Owner.Reset();if(R->Scope)R->Scope->Cancel();}Requests.Reset();for(auto& V:Visuals)if(V.Actor.IsValid())V.Actor->Destroy();Visuals.Reset();if(auto* PC=Player.Get())if(Input)PC->PopInputComponent(Input);if(Inventory)Inventory->RemoveFromParent();if(NoticeWidget)NoticeWidget->RemoveFromParent();if(FieldHUD)FieldHUD->RemoveFromParent();Super::Deinitialize();}

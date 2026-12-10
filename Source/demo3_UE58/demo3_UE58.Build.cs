@@ -11,6 +11,7 @@ public class demo3_UE58 : ModuleRules
 		RuntimeDependencies.Add("$(ProjectDir)/Config/ForestWorldRules.json", StagedFileType.NonUFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Config/ForestElementCodex.json", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(ProjectDir)/Config/ForestElementCodex.en.json", StagedFileType.NonUFS);
+        RuntimeDependencies.Add("$(ProjectDir)/Config/ForestUIText.en.json", StagedFileType.NonUFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Config/ForestMajorGuide.json", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(ProjectDir)/Config/ForestMajorGuide.en.json", StagedFileType.NonUFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Fonts/*", StagedFileType.NonUFS);

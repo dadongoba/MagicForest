@@ -1054,8 +1054,8 @@ FString UAlchemyGameplaySubsystem::BuildWorldConsequencePrompt(
     }
     else if (Commission.CharacterId == TEXT("operator"))
     {
-        PresentIdentity = TEXT("他现在是森林里的接线员和跑腿人，传信、记路、运送东西；当前委托才决定他此刻要做什么。");
-        PastIdentity = TEXT("他以前在总局接线、监听并记录人们的谈话；这不是当前委托中正在发生的事。");
+        PresentIdentity = TEXT("她现在是森林里的接线员和跑腿人，传信、记路、运送东西；当前委托才决定她此刻要做什么。");
+        PastIdentity = TEXT("她以前在总局接线、监听并记录人们的谈话；这不是当前委托中正在发生的事。");
     }
     else if (Commission.CharacterId == TEXT("novelist"))
     {
@@ -1066,7 +1066,7 @@ FString UAlchemyGameplaySubsystem::BuildWorldConsequencePrompt(
     FString Prompt = TEXT("你是冷峻奇幻流亡题材的故事叙述者，只推演这一份已完成委托的使用结果。\n");
     Prompt += FString::Printf(TEXT("女巫刚刚向【%s】（%s）交付了调配药剂。\n\n"), *Commission.Customer, *Profile.Name);
     Prompt += FString::Printf(TEXT("【人物身份】\n- 现在：%s\n- 过去：%s\n"), *PresentIdentity, *PastIdentity);
-    Prompt += TEXT("- 现在身份和本单委托是场景的主要约束。过去身份只可通过她或他对眼前工作的短暂停顿、态度或一句含蓄的话留下暗示，也可以完全不出现；不得直接交代往事、写过去的机构或受害者，更不得据此发动追查、监听、禁书等新事件。\n\n");
+    Prompt += TEXT("- 现在身份和本单委托是场景的主要约束。过去身份只可通过她对眼前工作的短暂停顿、态度或一句含蓄的话留下暗示，也可以完全不出现；不得直接交代往事、写过去的机构或受害者，更不得据此发动追查、监听、禁书等新事件。\n\n");
     Prompt += FString::Printf(TEXT("【本单委托】\n- 愿望：%s\n- 工序：%s\n- 已审核的完整任务情境与效果依据：%s\n"), *Commission.Wish, *Commission.SensoryPrompt, *AlchemyDialogueKnowledge::Reveal(Commission));
     Prompt += FString::Printf(TEXT("- 当前进度：第 %d 天，三位同伴各有一份委托；这一段只推演%s的这一份（委托编号 %d）。另外两份的内容、结果和人物状态不得并入。\n"), Commission.CustomerOrderIndex, *Commission.Customer, Commission.OrderIndex);
     Prompt += FString::Printf(TEXT("- 目标向量：[%d, %d, %d]\n"), Commission.Target.Fire, Commission.Target.Wind, Commission.Target.Water);

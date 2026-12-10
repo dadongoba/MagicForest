@@ -9,6 +9,7 @@
 struct FDialogueRequestScope;
 class UForestHarvestMagic;
 class UInputComponent;
+class UTextBlock;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
 class UNiagaraComponent;
@@ -137,6 +138,7 @@ private:
  UPROPERTY() TObjectPtr<UForestMagicItemSave> Ledger;
  UPROPERTY() TArray<TObjectPtr<UForestHarvestRequest>> Requests;
  TSet<FString> TranslationAttempted;
+ TMap<TWeakObjectPtr<UTextBlock>,TPair<FString,FString>> LegacyTextSources;
  UPROPERTY() TObjectPtr<UForestMagicInventoryWidget> Inventory;
  UPROPERTY() TObjectPtr<UUserWidget> NoticeWidget;
  UPROPERTY() TObjectPtr<UForestFieldHUDWidget> FieldHUD;

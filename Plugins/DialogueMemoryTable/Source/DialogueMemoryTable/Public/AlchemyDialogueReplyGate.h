@@ -24,6 +24,7 @@ public:
  TArray<FName> AllowedFacts,ClaimedFacts;
  TSharedPtr<FDialogueRequestScope> Scope;
  FString LastReviewCode,LastReviewReason,LastReviewSpan;
+ bool bEnglish=false;
  bool bFinished=false,bStructured=false;
  bool bReviewing=false;
  int32 Repairs=0;

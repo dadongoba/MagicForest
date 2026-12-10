@@ -1,5 +1,7 @@
 #include "ForestNPCDialogueSubsystem.h"
 #include "ForestAlchemy.h"
+#include "ForestLanguage.h"
+#include "DialogueOutputLanguage.h"
 #include "ForestCommissionAcceptance.h"
 #include "AlchemyPersonaPolicy.h"
 #include "AlchemyDialogueKnowledge.h"
@@ -247,10 +249,12 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
  if(CatalogObject){auto Rows=CatalogObject->GetArrayField(TEXT("facts"));for(const FName Id:Context->OutcomeFactIds){auto F=MakeShared<FJsonObject>();F->SetStringField(TEXT("id"),Id.ToString());F->SetStringField(TEXT("topic"),TEXT("authoritative_outcome"));F->SetStringField(TEXT("text"),Context->OutcomeHistory);Rows.Add(MakeShared<FJsonValueObject>(F));}CatalogObject->SetArrayField(TEXT("facts"),Rows);Catalog=ForestDialogue::Json(CatalogObject.ToSharedRef());}
  if(Context->bLineDisconnected){Fallback=Context->OutcomeFactIds.IsEmpty()?NAME_None:Context->OutcomeFactIds.Last();FallbackText=Context->OutcomeReplyFallback;}
  else if(!Context->OutcomeReplyFallback.IsEmpty() && Context->Intent==TEXT("other")){Fallback=Context->OutcomeFactIds.Last();FallbackText=Context->OutcomeReplyFallback;}
+ if(ForestLanguage::IsEnglish())FallbackText=ForestLanguage::Display(FallbackText);
  AI->RequestNpcTurn(Context->NpcId,Messages,Catalog,Context->AllowedFacts,Fallback,FallbackText,Callback,Context->Scope,Context->MemoryAnalysis);
 }
 FString UForestNPCDialogueSubsystem::OfflineReply(const FString& Text) const
 {
+ if(ForestLanguage::IsEnglish()){if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->IsNpcDisconnected(ActiveNpc))return ForestLanguage::Display(A->OutcomeFallback(ActiveNpc));return DialogueOutputLanguage::Fallback(ActiveNpc);}
  if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->IsNpcDisconnected(ActiveNpc))return A->OutcomeFallback(ActiveNpc);
  const FString Name=ActiveNpc==TEXT("natta")?TEXT("Natta"):ActiveNpc==TEXT("fawnia")?TEXT("Fawnia"):TEXT("Morganna");
  FString Previous;for(const auto& S:GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>()->GetLedgerSnapshot().NpcStates)if(S.NpcId==ActiveNpc)Previous=AlchemyPersonaPolicy::ContextText(ActiveNpc,S.LastExchangeSummary);

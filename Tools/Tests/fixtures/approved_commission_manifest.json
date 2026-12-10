@@ -15,15 +15,15 @@
     },
     {
       "commission_id": 4,
-      "sha256": "cee1877b5f42f56e41ca86417d496f87bb3c710f150d79a0e5ed057f670faeb7"
+      "sha256": "402a070a9cb181b0cc96325462a3f901ed6a946abe6208d8f10a32d19d32a5a1"
     },
     {
       "commission_id": 5,
-      "sha256": "0844e38bc5ca8a2d49686400f08128352478de6c9ac21ce985ad7331fe150faf"
+      "sha256": "32df1afaab4e04c7702e9546e4f5557bbeebf37540f12b293dc1ec739263371d"
     },
     {
       "commission_id": 6,
-      "sha256": "535342db0ac1417ef4bfb097d6a338709e11fce778b813fd9f0ff2a7158431ad"
+      "sha256": "fdac3d2e6e4fe77c2ffc8477fb0ce616a699bb67aa62350c4b9fdd4643a3ef76"
     },
     {
       "commission_id": 7,
@@ -37,5 +37,6 @@
       "commission_id": 9,
       "sha256": "3fcb68a85bde39a7eac8f1fa15e575ce5f1e172c13398ea41a110b68dbec6576"
     }
-  ]
+  ],
+  "revision_2026_12_10": "User reconfirmed all three NPCs are women. Only Fawnia singular pronouns normalized in commissions 4–6; verified other text, IDs, numeric targets and constraints unchanged."
 }

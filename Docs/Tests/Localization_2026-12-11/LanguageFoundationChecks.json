@@ -1,0 +1,173 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "first launch requires language choice before tutorial",
+      "passed": true
+    },
+    {
+      "check": "missing preference defaults to Chinese",
+      "passed": true
+    },
+    {
+      "check": "selecting English does not persist",
+      "passed": true
+    },
+    {
+      "check": "cancel does not silently confirm a first-launch language",
+      "passed": true
+    },
+    {
+      "check": "cancel clears pending only",
+      "passed": true
+    },
+    {
+      "check": "confirm English persists and survives reread",
+      "passed": true
+    },
+    {
+      "check": "confirmed English no longer blocks the first tutorial",
+      "passed": true
+    },
+    {
+      "check": "selecting Chinese does not replace English",
+      "passed": true
+    },
+    {
+      "check": "confirm restores Chinese",
+      "passed": true
+    },
+    {
+      "check": "unknown locale cannot overwrite preference",
+      "passed": true
+    },
+    {
+      "check": "write failure reports failure",
+      "passed": true
+    },
+    {
+      "check": "invalid saved locale falls back to Chinese",
+      "passed": true
+    },
+    {
+      "check": "English item passes validation",
+      "passed": true
+    },
+    {
+      "check": "English item rejects numerical promises",
+      "passed": true
+    },
+    {
+      "check": "English item rejects Chinese leakage",
+      "passed": true
+    },
+    {
+      "check": "English display preserves identity and values",
+      "passed": true
+    },
+    {
+      "check": "Chinese source survives language switch",
+      "passed": true
+    },
+    {
+      "check": "legacy item text is not erased",
+      "passed": true
+    },
+    {
+      "check": "late completion does not recreate consumed item metadata",
+      "passed": true
+    },
+    {
+      "check": "save failure restores canonical metadata",
+      "passed": true
+    },
+    {
+      "check": "all 22 English fortune guides load and compute examples",
+      "passed": true
+    },
+    {
+      "check": "English vector labels",
+      "passed": true
+    },
+    {
+      "check": "Chinese fortune name remains unchanged",
+      "passed": true
+    },
+    {
+      "check": "all 30 English effect pages load",
+      "passed": true
+    },
+    {
+      "check": "English fire 6 matches deep heat",
+      "passed": true
+    },
+    {
+      "check": "same codex reloads Chinese after language switch",
+      "passed": true
+    },
+    {
+      "check": "English dialogue prose excludes Chinese",
+      "passed": true
+    },
+    {
+      "check": "English travel counts contractions and hyphenated words",
+      "passed": true
+    },
+    {
+      "check": "English NPC fallbacks contain no recipe digits",
+      "passed": true
+    },
+    {
+      "check": "settlement stories retain separate Chinese and English copies",
+      "passed": true
+    },
+    {
+      "check": "English story update does not change Chinese or brew values",
+      "passed": true
+    },
+    {
+      "check": "termination notices retain both languages",
+      "passed": true
+    },
+    {
+      "check": "English UI catalog translates exact labels",
+      "passed": true
+    },
+    {
+      "check": "UI template translation preserves NPC identity",
+      "passed": true
+    },
+    {
+      "check": "numeric result template preserves required actual and difference",
+      "passed": true
+    },
+    {
+      "check": "all public elemental item labels are English",
+      "passed": true
+    },
+    {
+      "check": "English player text survives display",
+      "passed": true
+    },
+    {
+      "check": "Chinese display survives English cache",
+      "passed": true
+    },
+    {
+      "check": "all three live persona profiles explicitly identify women",
+      "passed": true
+    },
+    {
+      "check": "Fawnia world consequence uses female present and past identity",
+      "passed": true
+    },
+    {
+      "check": "player preference untouched by verification",
+      "passed": true
+    },
+    {
+      "check": "temporary check file removed",
+      "passed": true
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 #include "ForestNPCInteraction.h"
+#include "ForestLanguage.h"
 #include "ForestNPCPortraits.h"
 #include "ForestAlchemy.h"
 #include "ForestElementCodex.h"
@@ -48,7 +49,7 @@ namespace ForestUI
  };
  FItemView ReadItem(UWorld* World,const FString& Key)
  {
-  FItemView View;View.Name=Key;View.Description=TEXT("这件物品还没有留下详细记录，也可以交给引路的魔法。");
+  FItemView View;View.Name=Key;View.Description=ForestLanguage::Translate(TEXT("这件物品还没有留下详细记录，也可以交给引路的魔法。"));
   if(auto* Harvest=World?World->GetSubsystem<UForestHarvestMagic>():nullptr)
   {
    View.Count=Harvest->ReadBag().FindRef(Key);
@@ -56,7 +57,7 @@ namespace ForestUI
    if(Harvest->FindItem(Key,Item))
    {
     View.Name=Item.Name;View.Description=Item.Description;
-    View.Attribute=FString::Printf(TEXT("%s%d"),*UForestHarvestMagic::ElementText(Item.Element),Item.PipValue);
+    View.Attribute=FString::Printf(TEXT("%s%d"),ForestLanguage::Translate(*UForestHarvestMagic::ElementText(Item.Element)),Item.PipValue);
     View.Icon=Item.Element==EAlchemyElement::Fire?0:Item.Element==EAlchemyElement::Water?2:1;
    }
   }
@@ -86,7 +87,7 @@ void UForestNPCInteractionWidget::SetPanel(EPanel Mode)
 TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
 {
  SetIsFocusable(true);
- auto Text=[this](const FString& Value,int32 Size){return SNew(STextBlock).Text(FText::FromString(Value))
+ auto Text=[this](const FString& Value,int32 Size){return SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Value)))
   .Font_Lambda([this,Size](){return Panel==EPanel::Selecting || Panel==EPanel::Confirming || Panel==EPanel::Travelling?ForestUI::FinderFont(Size):ForestUI::Font(Size);})
   .ColorAndOpacity(ForestUI::Ink).AutoWrapText(true);};
  auto Secondary=[&Text](const TCHAR* Label,FOnClicked Action)->TSharedRef<SWidget>{return SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(16,10)).OnClicked(Action)[Text(Label,12)];};
@@ -97,26 +98,26 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
   return SNew(SBox).WidthOverride_Lambda([this](){return FMath::Max(1.f,FMath::Min(260.f,LayoutWidth-64.f));})
   [SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(16))
    .ButtonColorAndOpacity_Lambda([this,Persona](){return SelectedFinderPersona==Persona?ForestTheme::SelectedPaper:FLinearColor::White;})
-   .OnClicked_Lambda([this,Persona,SafeName](){SelectedFinderPersona=Persona;Prompt->SetText(FText::FromString(FString::Printf(TEXT("想去见 %s · 还未消耗物品"),*SafeName)));return FReply::Handled();})
+   .OnClicked_Lambda([this,Persona,SafeName](){SelectedFinderPersona=Persona;Prompt->SetText(FText::FromString(ForestLanguage::Display(FString::Format(ForestLanguage::Translate(TEXT("想去见 {0} · 还未消耗物品")),{*SafeName}))));return FReply::Handled();})
    [SNew(SVerticalBox)
     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,0,0,12)[ForestUI::Portrait(Persona,100,112)]
-    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Role)).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted).Justification(ETextJustify::Center).AutoWrapText(true)]
-    +SVerticalBox::Slot().AutoHeight().Padding(0,6)[SNew(STextBlock).Text(FText::FromString(Name)).Font(ForestUI::FinderFont(18)).ColorAndOpacity(ForestUI::Ink).Justification(ETextJustify::Center).AutoWrapText(true)]
-    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(Detail)).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted).Justification(ETextJustify::Center).AutoWrapText(true)]]];
+    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Role))).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted).Justification(ETextJustify::Center).AutoWrapText(true)]
+    +SVerticalBox::Slot().AutoHeight().Padding(0,6)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Name))).Font(ForestUI::FinderFont(18)).ColorAndOpacity(ForestUI::Ink).Justification(ETextJustify::Center).AutoWrapText(true)]
+    +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Detail))).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted).Justification(ETextJustify::Center).AutoWrapText(true)]]];
  };
  TSharedRef<SWidget> Selection=SNew(SVerticalBox)
   +SVerticalBox::Slot().FillHeight(1).Padding(0,16)
    [SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()
     [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(16,16))
-     +SWrapBox::Slot()[NpcCard(TEXT("小说家"),TEXT("Morganna"),TEXT("在故事与魔法之间等候"),TEXT("forest_witch"))]
-     +SWrapBox::Slot()[NpcCard(TEXT("铁匠"),TEXT("Natta"),TEXT("有话直说，也愿意帮你想办法"),TEXT("natta"))]
-     +SWrapBox::Slot()[NpcCard(TEXT("传信人"),TEXT("Fawnia"),TEXT("穿行森林的传信人"),TEXT("fawnia"))]]]
+     +SWrapBox::Slot()[NpcCard(ForestLanguage::Translate(TEXT("小说家")),TEXT("Morganna"),ForestLanguage::Translate(TEXT("在故事与魔法之间等候")),TEXT("forest_witch"))]
+     +SWrapBox::Slot()[NpcCard(ForestLanguage::Translate(TEXT("铁匠")),TEXT("Natta"),ForestLanguage::Translate(TEXT("有话直说，也愿意帮你想办法")),TEXT("natta"))]
+     +SWrapBox::Slot()[NpcCard(ForestLanguage::Translate(TEXT("传信人")),TEXT("Fawnia"),ForestLanguage::Translate(TEXT("穿行森林的传信人")),TEXT("fawnia"))]]]
   +SVerticalBox::Slot().AutoHeight()
    [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(10,8))
-    +SWrapBox::Slot()[Secondary(TEXT("收起"),Cancel)]
+    +SWrapBox::Slot()[Secondary(ForestLanguage::Translate(TEXT("收起")),Cancel)]
     +SWrapBox::Slot()[SNew(SButton).ButtonStyle(&ForestTheme::PrimaryButton()).ContentPadding(FMargin(16,10)).IsEnabled_Lambda([this](){return !SelectedFinderPersona.IsNone();})
      .OnClicked_Lambda([this](){if(Manager.IsValid() && !SelectedFinderPersona.IsNone())Manager->SelectNpcForFinding(SelectedFinderPersona);return FReply::Handled();})
-     [SNew(STextBlock).Text(FText::FromString(TEXT("选择带路的小物 →"))).Font(ForestUI::FinderFont(12)).ColorAndOpacity(ForestTheme::OnMoss).AutoWrapText(true)]]];
+     [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("选择带路的小物 →"))))).Font(ForestUI::FinderFont(12)).ColorAndOpacity(ForestTheme::OnMoss).AutoWrapText(true)]]];
  TSharedRef<SWidget> Confirmation=SNew(SVerticalBox)
   +SVerticalBox::Slot().FillHeight(1).Padding(0,16)
    [SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()
@@ -129,7 +130,7 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
         [SNew(SHorizontalBox)
          +SHorizontalBox::Slot().AutoWidth().Padding(0,0,12,0)[ForestUI::Portrait(TAttribute<FName>::CreateLambda([this](){return DisplayPortraitPersona;}),52,60)]
          +SHorizontalBox::Slot().FillWidth(1)[SNew(SVerticalBox)
-          +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(bPresentingItem?TEXT("展示给面前的同伴"):TEXT("这次要去见"));}).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted)]
+          +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(ForestLanguage::Display(bPresentingItem?ForestLanguage::Translate(TEXT("展示给面前的同伴")):ForestLanguage::Translate(TEXT("这次要去见"))));}).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted)]
           +SVerticalBox::Slot().AutoHeight().Padding(0,4)[SAssignNew(FinderTargetName,STextBlock).Font(ForestUI::FinderFont(16)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]]]
        +SVerticalBox::Slot().AutoHeight()[SAssignNew(FinderItemName,STextBlock).Font(ForestUI::FinderFont(20)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]
        +SVerticalBox::Slot().AutoHeight().Padding(0,6)[SAssignNew(FinderItemAttribute,STextBlock).Font(ForestUI::FinderFont(11)).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true)]
@@ -137,33 +138,33 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
        +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,0)[SAssignNew(FinderFee,STextBlock).Font(ForestUI::FinderFont(12)).ColorAndOpacity(ForestUI::Moss).AutoWrapText(true)]]]]]
   +SVerticalBox::Slot().AutoHeight()
    [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(10,8))
-    +SWrapBox::Slot()[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).OnClicked(Cancel).ContentPadding(FMargin(16,10))[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(bPresentingItem?TEXT("返回交谈"):TEXT("返回选人"));}).Font(ForestUI::FinderFont(12)).ColorAndOpacity(ForestUI::Ink)]]
-    +SWrapBox::Slot()[SAssignNew(FinderConfirm,SButton).ButtonStyle(&ForestTheme::PrimaryButton()).ContentPadding(FMargin(16,10)).OnClicked_Lambda([this](){FinderConfirmClicked();return FReply::Handled();})
-     [SNew(STextBlock).Text_Lambda([this](){return FText::FromString(bPresentingItem?TEXT("展示给对方"):TEXT("交付 1 个并启程"));}).Font(ForestUI::FinderFont(12)).ColorAndOpacity(ForestTheme::OnMoss).AutoWrapText(true)]]];
+    +SWrapBox::Slot()[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).OnClicked(Cancel).ContentPadding(FMargin(16,10))[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(ForestLanguage::Display(bPresentingItem?ForestLanguage::Translate(TEXT("返回交谈")):ForestLanguage::Translate(TEXT("返回选人"))));}).Font(ForestUI::FinderFont(12)).ColorAndOpacity(ForestUI::Ink)]]
+    +SWrapBox::Slot()[SAssignNew(FinderConfirm,SButton).Tag(TEXT("NpcFinderConfirm")).ButtonStyle(&ForestTheme::PrimaryButton()).ContentPadding(FMargin(16,10)).OnClicked_Lambda([this](){FinderConfirmClicked();return FReply::Handled();})
+     [SNew(STextBlock).Text_Lambda([this](){return FText::FromString(ForestLanguage::Display(bPresentingItem?ForestLanguage::Translate(TEXT("展示给对方")):ForestLanguage::Translate(TEXT("交付 1 个并启程"))));}).Font(ForestUI::FinderFont(12)).ColorAndOpacity(ForestTheme::OnMoss).AutoWrapText(true)]]];
  TSharedRef<SWidget> Travel=SNew(SVerticalBox)
   +SVerticalBox::Slot().AutoHeight()
    [SNew(SHorizontalBox)
     +SHorizontalBox::Slot().AutoWidth().Padding(0,0,14,0)[ForestUI::Portrait(TAttribute<FName>::CreateLambda([this](){return DisplayPortraitPersona;}),52,60)]
     +SHorizontalBox::Slot().FillWidth(1)[SNew(SVerticalBox)
-     +SVerticalBox::Slot().AutoHeight()[Text(TEXT("小物正在为你带路"),10)]
+     +SVerticalBox::Slot().AutoHeight()[Text(ForestLanguage::Translate(TEXT("小物正在为你带路")),10)]
      +SVerticalBox::Slot().AutoHeight().Padding(0,5)[SAssignNew(TravelTarget,STextBlock).Font(ForestUI::FinderFont(19)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]]]
   +SVerticalBox::Slot().FillHeight(1).Padding(0,14)
    [SNew(SScrollBox)+SScrollBox::Slot()[SAssignNew(TravelStory,STextBlock).Font(ForestUI::FinderFont(22)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]]
   +SVerticalBox::Slot().AutoHeight()[SAssignNew(TravelFee,STextBlock).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true)]
-  +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[Text(TEXT("WASD / Esc　停止跟随"),10)];
+  +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[Text(ForestLanguage::Translate(TEXT("WASD / Esc　停止跟随")),10)];
  TSharedRef<SWidget> DialoguePanel=SNew(SVerticalBox)
   +SVerticalBox::Slot().FillHeight(1).Padding(0,12,0,10)
    [SAssignNew(Scroll,SScrollBox)+SScrollBox::Slot()[SAssignNew(Message,STextBlock).Font(ForestUI::Font(15)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]]
   +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)
-   [SAssignNew(Input,SEditableTextBox).Style(&ForestTheme::InputStyle()).HintText(FText::FromString(TEXT("写下想说的话……"))).Font(ForestUI::Font(14))
+   [SAssignNew(Input,SEditableTextBox).Style(&ForestTheme::InputStyle()).HintText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("写下想说的话……"))))).Font(ForestUI::Font(14))
     .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type Method){if(Method==ETextCommit::OnEnter)SendClicked();})]
   +SVerticalBox::Slot().AutoHeight()
    [SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,6))
     +SWrapBox::Slot()
-     [SAssignNew(Send,SButton).ButtonStyle(&ForestTheme::PrimaryButton()).ContentPadding(FMargin(20,9)).OnClicked_Lambda([this](){SendClicked();return FReply::Handled();})
-      [SNew(STextBlock).Text(FText::FromString(TEXT("发送　Enter"))).Font(ForestUI::Font(12)).ColorAndOpacity(ForestTheme::OnMoss)]]
-    +SWrapBox::Slot()[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(14,9)).IsEnabled_Lambda([this](){return Send.IsValid() && Send->IsEnabled();}).OnClicked_Lambda([this](){if(Manager.IsValid())Manager->OpenItemPresentation();return FReply::Handled();})[Text(TEXT("展示交流 · 不交付"),12)]]
-    +SWrapBox::Slot()[Secondary(TEXT("结束交谈　Esc"),FOnClicked::CreateLambda([this](){CloseClicked();return FReply::Handled();}))]];
+     [SAssignNew(Send,SButton).Tag(TEXT("NpcDialogueSend")).ButtonStyle(&ForestTheme::PrimaryButton()).ContentPadding(FMargin(20,9)).OnClicked_Lambda([this](){SendClicked();return FReply::Handled();})
+      [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("发送　Enter"))))).Font(ForestUI::Font(12)).ColorAndOpacity(ForestTheme::OnMoss)]]
+    +SWrapBox::Slot()[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(14,9)).IsEnabled_Lambda([this](){return Send.IsValid() && Send->IsEnabled();}).OnClicked_Lambda([this](){if(Manager.IsValid())Manager->OpenItemPresentation();return FReply::Handled();})[Text(ForestLanguage::Translate(TEXT("展示交流 · 不交付")),12)]]
+    +SWrapBox::Slot()[Secondary(ForestLanguage::Translate(TEXT("结束交谈　Esc")),FOnClicked::CreateLambda([this](){CloseClicked();return FReply::Handled();}))]];
  TSharedRef<SOverlay> Built=SNew(SOverlay)
   +SOverlay::Slot().Padding(FMargin(24))
    [SAssignNew(AdaptivePanel,SBox).HAlign(HAlign_Center).VAlign(VAlign_Bottom)
@@ -193,25 +194,25 @@ void UForestNPCInteractionWidget::NativeTick(const FGeometry& Geometry,float Del
 void UForestNPCInteractionWidget::ShowMessage(const FString& Name,const FString&,const FString& Hint)
 {
  if(!Title.IsValid())return;SetPanel(EPanel::Notice);
- Title->SetText(FText::FromString(Name));Title->SetVisibility(Name.IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
- Prompt->SetText(FText::FromString(Hint));Root->SetVisibility(Hint.IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
+ Title->SetText(FText::FromString(ForestLanguage::Display(Name)));Title->SetVisibility(Name.IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
+ Prompt->SetText(FText::FromString(ForestLanguage::Display(Hint)));Root->SetVisibility(Hint.IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
 }
 void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FString& Body,const FString& Status,bool Waiting)
 {
  if(!Title.IsValid())return;bPresentingItem=false;SetPanel(EPanel::Conversation);
- Title->SetText(FText::FromString(Name));Message->SetText(FText::FromString(Body.IsEmpty()?TEXT("你叫住了对方。可以开始交谈。"):Body));FString TaskHint;if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>())if(auto* D=GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>())TaskHint=A->TaskStatusForNpc(D->GetActiveNpcId());Prompt->SetText(FText::FromString(TaskHint+TEXT("\n")+Status));Input->SetEnabled(!Waiting);Send->SetEnabled(!Waiting);Scroll->ScrollToEnd();
+ Title->SetText(FText::FromString(ForestLanguage::Display(Name)));Message->SetText(FText::FromString(ForestLanguage::Display(Body.IsEmpty()?ForestLanguage::Translate(TEXT("你叫住了对方。可以开始交谈。")):Body)));FString TaskHint;if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>())if(auto* D=GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>())TaskHint=A->TaskStatusForNpc(D->GetActiveNpcId());Prompt->SetText(FText::FromString(ForestLanguage::Display(TaskHint+TEXT("\n")+Status)));Input->SetEnabled(!Waiting);Send->SetEnabled(!Waiting);Scroll->ScrollToEnd();
 }
 void UForestNPCInteractionWidget::ShowFinderSelection()
 {
  if(!Title.IsValid())return;SetPanel(EPanel::Selecting);SelectedFinderPersona=NAME_None;SelectedFee.Reset();
- Title->SetText(FText::FromString(TEXT("想去见谁？")));Subtitle->SetText(FText::FromString(TEXT("选一位同伴，再交出一件随身小物，让它为你带路。")));
- Prompt->SetText(FText::FromString(TEXT("请先选择一位同伴。还未消耗物品。")));SetKeyboardFocus();
+ Title->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("想去见谁？")))));Subtitle->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("选一位同伴，再交出一件随身小物，让它为你带路。")))));
+ Prompt->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("请先选择一位同伴。还未消耗物品。")))));SetKeyboardFocus();
 }
 void UForestNPCInteractionWidget::ShowFinderConfirmation(const FString& CharacterName,const TArray<FString>& Items)
 {
  if(!Title.IsValid())return;DisplayPortraitPersona=ForestNPCPortraits::CanonicalId(FName(*CharacterName));bPresentingItem=false;SetPanel(EPanel::Confirming);SelectedFee.Reset();FinderGrid->ClearChildren();
- Title->SetText(FText::FromString(TEXT("让一件小物为你带路")));Subtitle->SetText(FText::FromString(TEXT("从背包中选一件。确认启程后，将消耗其中 1 个。")));
- FinderTargetName->SetText(FText::FromString(CharacterName+(CharacterName==TEXT("Natta")?TEXT(" · 铁匠"):CharacterName==TEXT("Fawnia")?TEXT(" · 传信人"):TEXT(" · 小说家"))));ShowSelectedFee(TEXT(""));
+ Title->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("让一件小物为你带路")))));Subtitle->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("从背包中选一件。确认启程后，将消耗其中 1 个。")))));
+ FinderTargetName->SetText(FText::FromString(ForestLanguage::Display(CharacterName+(CharacterName==TEXT("Natta")?ForestLanguage::Translate(TEXT(" · 铁匠")):CharacterName==TEXT("Fawnia")?ForestLanguage::Translate(TEXT(" · 传信人")):ForestLanguage::Translate(TEXT(" · 小说家"))))));ShowSelectedFee(TEXT(""));
  for(const FString& Key:Items)
  {
   const auto View=ForestUI::ReadItem(GetWorld(),Key);
@@ -221,33 +222,33 @@ void UForestNPCInteractionWidget::ShowFinderConfirmation(const FString& Characte
     .OnClicked_Lambda([this,Key](){if(Manager.IsValid())Manager->SelectFeeItem(Key);return FReply::Handled();})
     [SNew(SVerticalBox)
      +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(54).HeightOverride(54)[SNew(SImage).Image(ForestTheme::ElementIcon(View.Icon))]]
-     +SVerticalBox::Slot().FillHeight(1).VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(View.Name)).Font(ForestUI::FinderFont(12)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true).Justification(ETextJustify::Center)]
-     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Text(FText::FromString(View.Attribute+(View.Count>0?FString::Printf(TEXT(" · 持有%d个"),View.Count):TEXT(" · 可交付1个")))).Font(ForestUI::FinderFont(9)).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true)]]]];
+     +SVerticalBox::Slot().FillHeight(1).VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(View.Name))).Font(ForestUI::FinderFont(12)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true).Justification(ETextJustify::Center)]
+     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(View.Attribute+(View.Count>0?FString::Format(ForestLanguage::Translate(TEXT(" · 持有{0}个")),{View.Count}):ForestLanguage::Translate(TEXT(" · 可交付1个")))))).Font(ForestUI::FinderFont(9)).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true)]]]];
  }
  for(int32 I=Items.Num();I<6;++I)FinderGrid->AddSlot()[SNew(SBox).WidthOverride_Lambda([this](){return FMath::Max(1.f,FMath::Min(190.f,LayoutWidth-84.f));}).HeightOverride(180)[SNew(SBorder).BorderImage(ForestUI::Fill()).BorderBackgroundColor(ForestTheme::Edge.CopyWithNewOpacity(.10f))]];
- if(Items.IsEmpty())FinderItemDescription->SetText(FText::FromString(TEXT("背包里还没有可交付的物品。采集一些小物后，再来寻找同伴吧。")));
- Prompt->SetText(FText::FromString(TEXT("返回不会扣除物品；启程前会检查路线。小物启程后会随着引路的魔法消散。")));SetKeyboardFocus();
+ if(Items.IsEmpty())FinderItemDescription->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("背包里还没有可交付的物品。采集一些小物后，再来寻找同伴吧。")))));
+ Prompt->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("返回不会扣除物品；启程前会检查路线。小物启程后会随着引路的魔法消散。")))));SetKeyboardFocus();
 }
 void UForestNPCInteractionWidget::ShowSelectedFee(const FString& FeeItem)
 {
  if(!FinderFee.IsValid())return;SelectedFee=FeeItem;FinderConfirm->SetEnabled(!FeeItem.IsEmpty());
  if(FeeItem.IsEmpty())
  {
-  FinderItemName->SetText(FText::FromString(TEXT("选择一件小物")));FinderItemAttribute->SetText(FText::GetEmpty());
-  FinderItemDescription->SetText(FText::FromString(bPresentingItem?TEXT("点击物品，查看名称、属性和描述。"):TEXT("点击物品，查看描述与交付数量。")));FinderFee->SetText(FText::FromString(TEXT("尚未选择，不会扣除物品。")));return;
+  FinderItemName->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("选择一件小物")))));FinderItemAttribute->SetText(FText::GetEmpty());
+  FinderItemDescription->SetText(FText::FromString(ForestLanguage::Display(bPresentingItem?ForestLanguage::Translate(TEXT("点击物品，查看名称、属性和描述。")):ForestLanguage::Translate(TEXT("点击物品，查看描述与交付数量。")))));FinderFee->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("尚未选择，不会扣除物品。")))));return;
  }
  const auto View=ForestUI::ReadItem(GetWorld(),FeeItem);
- FinderItemName->SetText(FText::FromString(View.Name));FinderItemAttribute->SetText(FText::FromString(View.Attribute));FinderItemDescription->SetText(FText::FromString(View.Description));
- FinderFee->SetText(FText::FromString(bPresentingItem?TEXT("只是展示，不会消耗或交出物品。"):FString::Printf(TEXT("本次交付：%s ×1"),*View.Name)));
+ FinderItemName->SetText(FText::FromString(ForestLanguage::Display(View.Name)));FinderItemAttribute->SetText(FText::FromString(ForestLanguage::Display(View.Attribute)));FinderItemDescription->SetText(FText::FromString(ForestLanguage::Display(View.Description)));
+ FinderFee->SetText(FText::FromString(ForestLanguage::Display(bPresentingItem?ForestLanguage::Translate(TEXT("只是展示，不会消耗或交出物品。")):FString::Format(ForestLanguage::Translate(TEXT("本次交付：{0} ×1")),{*View.Name}))));
 }
 void UForestNPCInteractionWidget::ShowTravel(const FString& CharacterName,const FString& FeeItem,const FString& Story)
 {
  if(!TravelTarget.IsValid())return;
  if(Panel==EPanel::Travelling && LastTravelTarget==CharacterName && LastTravelFee==FeeItem && LastTravelStory==Story)return;
  LastTravelTarget=CharacterName;LastTravelFee=FeeItem;LastTravelStory=Story;DisplayPortraitPersona=ForestNPCPortraits::CanonicalId(FName(*CharacterName));SetPanel(EPanel::Travelling);
- TravelTarget->SetText(FText::FromString(FString::Printf(TEXT("去见 %s"),*CharacterName)));
- TravelStory->SetText(FText::FromString(Story.IsEmpty()?TEXT("小物轻轻一颤，正在为你辨认林间的方向……"):Story));
- TravelFee->SetText(FText::FromString(FString::Printf(TEXT("已交付　%s ×1"),*ForestUI::ReadItem(GetWorld(),FeeItem).Name)));
+ TravelTarget->SetText(FText::FromString(ForestLanguage::Display(FString::Format(ForestLanguage::Translate(TEXT("去见 {0}")),{*CharacterName}))));
+ TravelStory->SetText(FText::FromString(ForestLanguage::Display(Story.IsEmpty()?ForestLanguage::Translate(TEXT("小物轻轻一颤，正在为你辨认林间的方向……")):Story)));
+ TravelFee->SetText(FText::FromString(ForestLanguage::Display(FString::Format(ForestLanguage::Translate(TEXT("已交付　{0} ×1")),{*ForestUI::ReadItem(GetWorld(),FeeItem).Name}))));
 }
 void UForestNPCInteractionWidget::FocusInput(){if(Input.IsValid() && Input->IsEnabled())FSlateApplication::Get().SetKeyboardFocus(Input,EFocusCause::SetDirectly);}
 void UForestNPCInteractionWidget::SendClicked(){if(Manager.IsValid() && Input && Manager->SubmitDialogueText(Input->GetText().ToString()))Input->SetText(FText::GetEmpty());FocusInput();}
@@ -290,9 +291,9 @@ void AForestNPCInteraction::CloseNpcFinderMenu()
 }
 void AForestNPCInteraction::CancelNpcFinder()
 {
- if(FinderStage==EFinderStage::Travelling){StopNpcFinder(TEXT("已取消寻找；交付的物品不会退回。"),false);return;}
+ if(FinderStage==EFinderStage::Travelling){StopNpcFinder(ForestLanguage::Translate(TEXT("已取消寻找；交付的物品不会退回。")),false);return;}
  if(FinderStage==EFinderStage::Confirming){FinderStage=EFinderStage::Selecting;PendingFinderPersona=NAME_None;PendingFeeItem.Reset();if(Widget)Widget->ShowFinderSelection();return;}
- FinderStage=EFinderStage::Closed;CloseNpcFinderMenu();if(Widget)Widget->ShowMessage(TEXT(""),TEXT(""),TEXT("C：寻找 NPC"));
+ FinderStage=EFinderStage::Closed;CloseNpcFinderMenu();if(Widget)Widget->ShowMessage(TEXT(""),TEXT(""),ForestLanguage::Translate(TEXT("C：寻找 NPC")));
 }
 ACharacter* AForestNPCInteraction::FindCharacterByPersona(const FName Persona) const
 {for(TActorIterator<ACharacter> It(GetWorld());It;++It)if(!Persona.IsNone() && PersonaId(*It)==Persona)return *It;return nullptr;}
@@ -361,8 +362,8 @@ void AForestNPCInteraction::SelectFeeItem(const FString& Item)
 void AForestNPCInteraction::ConfirmNpcFinding()
 {
  if(FinderStage!=EFinderStage::Confirming || PendingFeeItem.IsEmpty())return;auto* Target=FindCharacterByPersona(PendingFinderPersona);
- if(!Target){FinderStage=EFinderStage::Closed;CloseNpcFinderMenu();FinderNotice=TEXT("这位 NPC 当前不在场景中，没有扣除物品。");FinderNoticeUntil=GetWorld()->GetTimeSeconds()+4;if(Widget)Widget->ShowMessage(TEXT("无法寻找"),TEXT(""),FinderNotice);return;}
- if(!CanReach(Target) && !HasCompletePathTo(Target)){FinderStage=EFinderStage::Closed;CloseNpcFinderMenu();FinderNotice=TEXT("目前没有可到达这位 NPC 的完整路线，没有扣除物品。");FinderNoticeUntil=GetWorld()->GetTimeSeconds()+4;if(Widget)Widget->ShowMessage(TEXT("无法寻找"),TEXT(""),FinderNotice);return;}
+ if(!Target){FinderStage=EFinderStage::Closed;CloseNpcFinderMenu();FinderNotice=ForestLanguage::Translate(TEXT("这位 NPC 当前不在场景中，没有扣除物品。"));FinderNoticeUntil=GetWorld()->GetTimeSeconds()+4;if(Widget)Widget->ShowMessage(ForestLanguage::Translate(TEXT("无法寻找")),TEXT(""),FinderNotice);return;}
+ if(!CanReach(Target) && !HasCompletePathTo(Target)){FinderStage=EFinderStage::Closed;CloseNpcFinderMenu();FinderNotice=ForestLanguage::Translate(TEXT("目前没有可到达这位 NPC 的完整路线，没有扣除物品。"));FinderNoticeUntil=GetWorld()->GetTimeSeconds()+4;if(Widget)Widget->ShowMessage(ForestLanguage::Translate(TEXT("无法寻找")),TEXT(""),FinderNotice);return;}
  const FString Fee=PendingFeeItem;if(!GetFeeItems().Contains(Fee) || !ConsumeFeeItem(Fee)){PendingFeeItem.Reset();if(Widget)Widget->ShowFinderConfirmation(CharacterName(Target),GetFeeItems());return;}
  SpentFeeItem=Fee;FinderTarget=Target;FinderStage=EFinderStage::Travelling;FinderNextMove=0;CloseNpcFinderMenu();if(auto* AI=Cast<AForestRoadAIController>(Target->GetController()))AI->CancelPlayerApproach();RequestTravelNarrative(Fee,Target);UpdateNpcFinder();
 }
@@ -385,15 +386,15 @@ void AForestNPCInteraction::UpdateNpcFinderFacing(const float DeltaTime)
 }
 void AForestNPCInteraction::UpdateNpcFinder()
 {
- if(FinderStage!=EFinderStage::Travelling)return;auto* PC=Player.Get();APawn* Pawn=nullptr;if(PC)Pawn=PC->GetPawn();auto* Target=FinderTarget.Get();if(!PC || !Pawn || !Target){StopNpcFinder(TEXT("NPC 已离开，交付的物品已退回。"),true);return;}
- if(PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::A) || PC->WasInputKeyJustPressed(EKeys::S) || PC->WasInputKeyJustPressed(EKeys::D) || PC->WasInputKeyJustPressed(EKeys::Escape)){StopNpcFinder(TEXT("已取消寻找；交付的物品不会退回。"),false);return;}
+ if(FinderStage!=EFinderStage::Travelling)return;auto* PC=Player.Get();APawn* Pawn=nullptr;if(PC)Pawn=PC->GetPawn();auto* Target=FinderTarget.Get();if(!PC || !Pawn || !Target){StopNpcFinder(ForestLanguage::Translate(TEXT("NPC 已离开，交付的物品已退回。")),true);return;}
+ if(PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::A) || PC->WasInputKeyJustPressed(EKeys::S) || PC->WasInputKeyJustPressed(EKeys::D) || PC->WasInputKeyJustPressed(EKeys::Escape)){StopNpcFinder(ForestLanguage::Translate(TEXT("已取消寻找；交付的物品不会退回。")),false);return;}
  if(CanReach(Target))
  {
-  PC->StopMovement();FinderStage=EFinderStage::Closed;FinderTarget.Reset();SpentFeeItem.Reset();ActiveTravelNarrativeRequestId=0;if(TryInteractWith(Target))return;FinderNotice=FString::Printf(TEXT("已经找到 %s。"),*CharacterName(Target));FinderNoticeUntil=GetWorld()->GetTimeSeconds()+4;return;
+  PC->StopMovement();FinderStage=EFinderStage::Closed;FinderTarget.Reset();SpentFeeItem.Reset();ActiveTravelNarrativeRequestId=0;if(TryInteractWith(Target))return;FinderNotice=FString::Format(ForestLanguage::Translate(TEXT("已经找到 {0}。")),{*CharacterName(Target)});FinderNoticeUntil=GetWorld()->GetTimeSeconds()+4;return;
  }
  const double Now=GetWorld()->GetTimeSeconds();if(Now>=FinderNextMove)
  {
-  if(!HasCompletePathTo(Target)){StopNpcFinder(TEXT("路线中断，交付的物品已退回。"),true);return;}
+  if(!HasCompletePathTo(Target)){StopNpcFinder(ForestLanguage::Translate(TEXT("路线中断，交付的物品已退回。")),true);return;}
   UAIBlueprintHelperLibrary::SimpleMoveToActor(PC,Target);FinderNextMove=Now+1;
  }
  if(Widget)Widget->ShowTravel(CharacterName(Target),SpentFeeItem,TravelNarrativeText);
@@ -410,6 +411,7 @@ bool AForestNPCInteraction::OpenInteraction(ACharacter* C,const bool bFirstDayTu
 }
 void AForestNPCInteraction::UpdateFirstDayTutorial()
 {
+ if(ForestLanguage::NeedsInitialChoice() || ForestLanguage::IsChoosing())return;
  auto* PC=Player.Get();if(!PC || !PC->GetPawn() || !Dialogue || Active.IsValid() || !Dialogue->IsFirstDayMessengerTutorialPending())return;
  const double Now=GetWorld()->GetTimeSeconds();if(TutorialSearchAfter<=0)TutorialSearchAfter=Now+1.5;if(Now<TutorialSearchAfter)return;
  if(!TutorialMessenger.IsValid())
@@ -421,20 +423,20 @@ void AForestNPCInteraction::UpdateFirstDayTutorial()
  if(CanReach(Messenger) && OpenInteraction(Messenger,true)){AI->CancelPlayerApproach();TutorialMessenger.Reset();}
 }
 bool AForestNPCInteraction::SubmitDialogueText(const FString& Text){return Active.IsValid() && Dialogue && Dialogue->SendPlayerMessage(Text);}
-FString AForestNPCInteraction::GetDialogueStatus() const{return Dialogue?Dialogue->GetStatus():TEXT("对话系统尚未初始化");}
+FString AForestNPCInteraction::GetDialogueStatus() const{return Dialogue?Dialogue->GetStatus():ForestLanguage::Translate(TEXT("对话系统尚未初始化"));}
 void AForestNPCInteraction::RefreshConversation(){if(Widget && Dialogue && Active.IsValid()){Widget->ShowConversation(CharacterName(Cast<ACharacter>(Active->GetPawn())),Dialogue->GetTranscript(),Dialogue->GetStatus(),Dialogue->IsWaiting());if(Dialogue->IsWaiting())Widget->SetKeyboardFocus();else Widget->FocusInput();}}
 void AForestNPCInteraction::InteractNearby(){if(!bSuppressInteractUntilRelease && Nearby.IsValid() && !Active.IsValid())TryInteractWith(Nearby.Get());}
 void AForestNPCInteraction::FinishInteraction()
 {
  bItemPresentationOpen=false;PendingFeeItem.Reset();if(Dialogue && Active.IsValid())Dialogue->EndConversation();if(auto* AI=Cast<AForestRoadAIController>(Active.Get()))AI->EndInteraction();Active.Reset();bSuppressInteractUntilRelease=true;
  if(bLockedMovement){if(auto* PC=Player.Get()){PC->SetIgnoreMoveInput(false);PC->SetIgnoreLookInput(false);PC->bShowMouseCursor=bPreviousMouse;PC->SetInputMode(FInputModeGameOnly());}bLockedMovement=false;}
- if(Widget)Widget->ShowMessage(TEXT(""),TEXT(""),TEXT("C：寻找 NPC"));
+ if(Widget)Widget->ShowMessage(TEXT(""),TEXT(""),ForestLanguage::Translate(TEXT("C：寻找 NPC")));
 }
 void AForestNPCInteraction::Tick(float DT)
 {
  Super::Tick(DT);auto* PC=Player.Get();if(!PC){PC=UGameplayStatics::GetPlayerController(this,0);Player=PC;}if(!PC || !PC->GetPawn())return;
  if(!Dialogue){Dialogue=GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>();if(Dialogue)Dialogue->OnConversationUpdated.AddDynamic(this,&AForestNPCInteraction::RefreshConversation);}
- if(!Widget){Widget=CreateWidget<UForestNPCInteractionWidget>(PC);if(Widget){Widget->Manager=this;Widget->AddToViewport(20);Widget->ShowMessage(TEXT(""),TEXT(""),TEXT("C：寻找 NPC"));}}if(!Widget)return;
+ if(!Widget){Widget=CreateWidget<UForestNPCInteractionWidget>(PC);if(Widget){Widget->Manager=this;Widget->AddToViewport(20);Widget->ShowMessage(TEXT(""),TEXT(""),ForestLanguage::Translate(TEXT("C：寻找 NPC")));}}if(!Widget)return;
  EnableInput(PC);if(InputComponent && !bInputBound){auto& InteractBinding=InputComponent->BindKey(EKeys::E,IE_Pressed,this,&AForestNPCInteraction::InteractNearby);InteractBinding.bConsumeInput=false;auto& FinderBinding=InputComponent->BindKey(EKeys::C,IE_Pressed,this,&AForestNPCInteraction::ToggleNpcFinder);FinderBinding.bConsumeInput=true;bInputBound=true;}
  if(FinderStage==EFinderStage::Travelling){UpdateNpcFinder();UpdateNpcFinderFacing(DT);return;}
  if(FinderStage==EFinderStage::Selecting || FinderStage==EFinderStage::Confirming)return;
@@ -444,8 +446,8 @@ void AForestNPCInteraction::Tick(float DT)
  if(bLockedMovement)FinishInteraction();if(bSuppressInteractUntilRelease){if(!PC->IsInputKeyDown(EKeys::E))bSuppressInteractUntilRelease=false;else return;}
  ACharacter* Nearest=nullptr;float Distance=InteractionRange;for(TActorIterator<ACharacter> It(GetWorld());It;++It)if(!PersonaId(*It).IsNone() && Cast<AAIController>(It->GetController())){const float D=FVector::Dist(It->GetActorLocation(),PC->GetPawn()->GetActorLocation());if(D<Distance && CanReach(*It)){Distance=D;Nearest=*It;}}
  Nearby=Nearest;
- const double Now=GetWorld()->GetTimeSeconds();if(Now<FinderNoticeUntil){Widget->ShowMessage(TEXT("寻找 NPC"),TEXT(""),FinderNotice);return;}
- Widget->ShowMessage(TEXT(""),TEXT(""),Nearest?FString::Printf(TEXT("E：与 %s 交谈　C：寻找 NPC"),*CharacterName(Nearest)):TEXT("C：寻找 NPC"));
+ const double Now=GetWorld()->GetTimeSeconds();if(Now<FinderNoticeUntil){Widget->ShowMessage(ForestLanguage::Translate(TEXT("寻找 NPC")),TEXT(""),FinderNotice);return;}
+ Widget->ShowMessage(TEXT(""),TEXT(""),Nearest?FString::Format(ForestLanguage::Translate(TEXT("E：与 {0} 交谈　C：寻找 NPC")),{*CharacterName(Nearest)}):ForestLanguage::Translate(TEXT("C：寻找 NPC")));
 }
 void AForestNPCInteraction::EndPlay(const EEndPlayReason::Type Reason)
 {if(auto* Messenger=TutorialMessenger.Get())if(auto* AI=Cast<AForestRoadAIController>(Messenger->GetController()))AI->CancelPlayerApproach();if(FinderStage==EFinderStage::Travelling)StopNpcFinder(TEXT(""),false);else if(FinderStage!=EFinderStage::Closed){FinderStage=EFinderStage::Closed;CloseNpcFinderMenu();}FinishInteraction();if(Dialogue)Dialogue->OnConversationUpdated.RemoveDynamic(this,&AForestNPCInteraction::RefreshConversation);if(Widget)Widget->RemoveFromParent();Super::EndPlay(Reason);}
@@ -496,9 +498,9 @@ void AForestNPCInteraction::RefreshHarvestItemViews()
 void UForestNPCInteractionWidget::ShowItemPresentation(const FString& Name,const TArray<FString>& Items)
 {
  ShowFinderConfirmation(Name,Items);bPresentingItem=true;
- Title->SetText(FText::FromString(TEXT("拿给对方看看")));
- Subtitle->SetText(FText::FromString(TEXT("从背包选择一件物品。只展示，不交付、不消耗。")));
- Prompt->SetText(FText::FromString(Items.IsEmpty()?TEXT("背包暂时没有可展示的物品。"):TEXT("选择一件物品，听听对方怎么说。")));
+ Title->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("拿给对方看看")))));
+ Subtitle->SetText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("从背包选择一件物品。只展示，不交付、不消耗。")))));
+ Prompt->SetText(FText::FromString(ForestLanguage::Display(Items.IsEmpty()?ForestLanguage::Translate(TEXT("背包暂时没有可展示的物品。")):ForestLanguage::Translate(TEXT("选择一件物品，听听对方怎么说。")))));
  ShowSelectedFee(TEXT(""));SetKeyboardFocus();
 }
 void AForestNPCInteraction::OpenItemPresentation()
@@ -517,7 +519,7 @@ void AForestNPCInteraction::ConfirmItemPresentation()
  if(!bItemPresentationOpen || !Active.IsValid() || !Dialogue || Dialogue->IsWaiting() || PendingFeeItem.IsEmpty())return;
  if(!GetFeeItems().Contains(PendingFeeItem)){PendingFeeItem.Reset();Widget->ShowItemPresentation(CharacterName(Cast<ACharacter>(Active->GetPawn())),GetFeeItems());return;}
  const auto View=ForestUI::ReadItem(GetWorld(),PendingFeeItem);
- const FString Text=FString::Printf(TEXT("我把「%s」拿出来给你看。\n这是一件背包物品，名称：%s；属性：%s；物品描述：%s。\n我只是展示给你，并没有交付、赠送或消耗它。请你谈谈看到它的感受。"),*View.Name,*View.Name,*View.Attribute,*View.Description);
+ const FString Text=FString::Format(ForestLanguage::Translate(TEXT("我把「{0}」拿出来给你看。\n这是一件背包物品，名称：{1}；属性：{2}；物品描述：{3}。\n我只是展示给你，并没有交付、赠送或消耗它。请你谈谈看到它的感受。")),{*View.Name,*View.Name,*View.Attribute,*View.Description});
  // Reuse the active NPC's persona, familiarity, history, compact memory and
  // shared gateway. No inventory write, reward, quest or world-state mutation.
  const FString PresentedKey=PendingFeeItem;auto* Npc=Cast<ACharacter>(Active->GetPawn());

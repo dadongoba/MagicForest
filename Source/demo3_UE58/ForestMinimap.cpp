@@ -1,4 +1,5 @@
 #include "ForestMinimap.h"
+#include "ForestLanguage.h"
 #include "ForestUITheme.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/Texture2D.h"
@@ -32,7 +33,7 @@ namespace
    const FVector2D Origin=Panel+FVector2D(12,38);
    const FSlateBrush* White=FCoreStyle::Get().GetBrush("WhiteBrush");
    auto Box=[&](FVector2D P,FVector2D Size,FLinearColor Color,int32 L){FSlateDrawElement::MakeBox(Out,L,G.ToPaintGeometry(Size,FSlateLayoutTransform(P)),White,ESlateDrawEffect::None,Color);};
-   auto Text=[&](const FString& Value,FVector2D P,int32 Size,FLinearColor Color,int32 L){FSlateDrawElement::MakeText(Out,L,G.ToPaintGeometry(FVector2D(1,1),FSlateLayoutTransform(P)),Value,ForestTheme::Font(Size,true),ESlateDrawEffect::None,Color);};
+   auto Text=[&](const FString& Value,FVector2D P,int32 Size,FLinearColor Color,int32 L){FSlateDrawElement::MakeText(Out,L,G.ToPaintGeometry(FVector2D(1,1),FSlateLayoutTransform(P)),ForestLanguage::Display(Value),ForestTheme::Font(Size,true),ESlateDrawEffect::None,Color);};
    auto Line=[&](TArray<FVector2f> Points,FLinearColor Color,float Thickness,int32 L){FSlateDrawElement::MakeLines(Out,L,G.ToPaintGeometry(),Points,ESlateDrawEffect::None,Color,true,Thickness);};
    if(Map->bOverview)Box(FVector2D::ZeroVector,Screen,FLinearColor(.015f,.025f,.025f,.65f),Layer);
    Box(Panel+FVector2D(4,5),PanelSize,FLinearColor(0,0,0,.4f),Layer+1);

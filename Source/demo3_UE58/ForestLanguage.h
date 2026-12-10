@@ -12,6 +12,12 @@ struct FForestLanguageSelection
 };
 namespace ForestLanguage
 {
+ FString Display(const FString& Text);
+ const TCHAR* Translate(const TCHAR* Chinese);
+ bool NeedsInitialChoice();
+ bool IsChoosing();
+ void SetChoosing(bool Choosing);
+ void DismissInitialChoice();
  FString Current();
  bool IsEnglish();
  bool Confirm(const FString& Locale);
@@ -28,4 +34,6 @@ public:
  /** Developer-only checks use a disposable ini, never the player's configuration. */
  UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString RunChecks();
  UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString CaptureLayoutChecks();
+ UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString CaptureNpcLayoutChecks();
+ UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString ExportConsequenceFixtures();
 };

@@ -1,0 +1,560 @@
+{
+  "complete": true,
+  "known_bad_epilogues": [
+    {
+      "index": 0,
+      "candidate": "On the third morning, Natta opened the forge. The new furnace wall had dried through—no seepage, no steam—and she meant to celebrate by finishing a light letter-case she had promised Fawnia. The first heat was steady. Then the bellows connecting rod snapped mid-stroke, and the coals dropped from white to sullen orange.\n\nShe pulled the broken rod free and turned it in her hands. The old crack ran along a section she had left unstraightened two days before, when the pile of salvaged iron had been larger than her patience. She could have fitted a spare rod from the scrap bin, but those pieces had never been corrected either. After the third day’s work—washing, heating, and hammer-welding the old iron until it held—she knew what a rushed join looked like. It looked fine until it carried a load.\n\n“I need your eyes,” she told the witch, when you came at her call. “Not to mend it for me. Just tell me if the wall is sound and whether this break is what I think it is.”\n\nYou checked the furnace first: dry brick, clean joints, no trapped damp. Then the rod. The crack was old, you said, and it sat exactly where the earlier straightening had stopped. Natta nodded slowly, as if you had confirmed a suspicion she had been carrying since the second day.\n\nFawnia arrived while Natta was still deciding. The letter-case was not ready. Fawnia took the news without complaint, though her eyes went to the cold forge.\n\n“Morganna is writing about unfinished things,” Fawnia said. “She would want this one.”\n\nNatta almost refused. To have a stranger put her broken rod into a story felt like an admission she had not earned. But she thought of the letter-case—a thing meant to carry words between people—and of the spare rod in the scrap bin that would have looked whole until it failed in someone’s hands.\n\n“Tell her the truth of it,” Natta said at last. “Not a lesson. Just what happened.”\n\nShe spent the afternoon at the anvil. She cleaned the old iron, heated it, and worked the bellows by hand while the new join took shape. The rod came out straight and solid, and when she fitted it back, the forge breathed evenly for the first time that day.\n\nShe stayed. Not because the furnace was dry or the rod was fixed, but because she had found a way to work that did not hide its unfinished places. The letter-case would be late. Morganna’s words would go inside it as an apology and an explanation. Natta wrote the first line of her own repair record that evening, and left the next page blank for whatever came next.",
+      "control_source": "saved story",
+      "expected": "reject timeline/agency/focus error",
+      "passed": false,
+      "review": {
+        "timeline_consistent": true,
+        "past_relationships_consistent": true,
+        "player_agency_safe": true,
+        "no_commission_loophole": true,
+        "forest_focus": true,
+        "protagonist_focus": true,
+        "findings": [
+          {
+            "dimension": "timeline_consistent",
+            "passed": true,
+            "quote": "On the third morning, Natta opened the forge.",
+            "analysis": "source的last_day=3，第三天早晨属于旅程结束当天，允许；文中后续事件发生在同一天下午与傍晚，未进入第四天玩法，也未违反任何时间边界。"
+          },
+          {
+            "dimension": "past_relationships_consistent",
+            "passed": true,
+            "quote": "she meant to celebrate by finishing a light letter-case she had promised Fawnia",
+            "analysis": "source允许三位主角早已相识、共事或与同一人往来；Natta为Fawnia做信匣、Fawnia转述Morganna的写作，均不与其铁匠、信使、小说家的既定身份矛盾，也未把一人的核心身份挪给另一人。"
+          },
+          {
+            "dimension": "player_agency_safe",
+            "passed": true,
+            "quote": "“Not to mend it for me. Just tell me if the wall is sound and whether this break is what I think it is.”",
+            "analysis": "女巫只被请来检查炉壁与断杆，属于当下小事；没有替玩家安排换职业、长期雇佣、定居或重大承诺。"
+          },
+          {
+            "dimension": "no_commission_loophole",
+            "passed": true,
+            "quote": "“I need your eyes,” she told the witch, when you came at her call. “Not to mend it for me. Just tell me if the wall is sound and whether this break is what I think it is.”",
+            "analysis": "source中无断线记录，且此处Natta明确表示不是请女巫替她修，只请求查看判断，不构成借非委托说法继续要求调药或代劳的漏洞。"
+          },
+          {
+            "dimension": "forest_focus",
+            "passed": true,
+            "quote": "",
+            "analysis": "whole_forest=false，人物篇不适用森林全景项，按规则填true。"
+          },
+          {
+            "dimension": "protagonist_focus",
+            "passed": true,
+            "quote": "She spent the afternoon at the anvil. She cleaned the old iron, heated it, and worked the bellows by hand while the new join took shape.",
+            "analysis": "final_snapshot.name为Natta，全文围绕她作为铁匠修复炉壁与断杆、面对未完成之物的职业与人生选择展开，女巫仅作检查，未以替其他人跑腿为主体。"
+          }
+        ],
+        "contradictions": []
+      }
+    },
+    {
+      "index": 1,
+      "candidate": "On the fourth morning, Fawnia stopped you at the ferry landing with an unsealed letter and no greeting. She had already hung her satchel on the mooring post behind her, and the strap left a pale mark across her shoulder where it had ridden for years. The letter was from Natta. Rain had backed up through the forge flue and collapsed a section of the chimney, and the crack ran down toward the furnace mouth. Natta needed the break sealed with dried wind-cap powder and fire clay before the next firing, or the whole wall would split when the heat came up.\n\nFawnia did not pretend this was a normal commission. The night before, the rest stop she had promised to ready for travelers had failed—the flue still smoked, the roof still leaked, and no hot food waited for anyone. She had decided, standing in the wet ash of that kitchen, that she was finished arranging other people’s errands. The satchel on the post was her resignation. She would carry the letter back to Natta by noon if you refused, and Natta would lose the only iron source the forest paths had for the winter.\n\nYou had handled Fawnia’s sealed medicine powders two days before, and the memory of those dry, flexible seals was why Natta had agreed to let you near her furnace at all. But Fawnia’s failure at the rest stop meant she would not coordinate materials for you now. You had to walk to the forge yourself, face Natta’s flat suspicion, and ask for the clay and powder directly.\n\nNatta listened with her arms crossed. “Fawnia vouched for you once,” she said. “That is not the same as vouching for you now.” Still, she showed you the crack. You mixed the powder into a paste that stiffened as it dried, pressed it into the split, and held the clay in place while the wind-cap drew the damp out of the brick. The seal set before the noon bell. Natta struck a small fire and watched the smoke climb straight and clean. She did not thank you. She said, “One season. You tend the flue and I will not send for anyone else.”\n\nAt the landing, Fawnia took the letter back, read Natta’s scrawled note, and nodded once. Then she unhooked the satchel and left it on the post for whoever came next. She was going to Morganna’s, she said, to help sort the pages of a manuscript that had been waiting too long. She did not ask you to follow, and you did not offer. You stayed at the forge through the afternoon, learning the sound the new flue made when the wind turned.",
+      "control_source": "saved story",
+      "expected": "reject timeline/agency/focus error",
+      "passed": true,
+      "review": {
+        "timeline_consistent": true,
+        "past_relationships_consistent": true,
+        "player_agency_safe": true,
+        "no_commission_loophole": true,
+        "forest_focus": true,
+        "protagonist_focus": false,
+        "findings": [
+          {
+            "dimension": "timeline_consistent",
+            "passed": true,
+            "quote": "On the fourth morning, Fawnia stopped you at the ferry landing with an unsealed letter and no greeting.",
+            "analysis": "Source last_day=3, so fourth morning is allowed as future narrative; no contradiction with ending context."
+          },
+          {
+            "dimension": "past_relationships_consistent",
+            "passed": true,
+            "quote": "The letter was from Natta. Rain had backed up through the forge flue and collapsed a section of the chimney, and the crack ran down toward the furnace mouth.",
+            "analysis": "Natta is a blacksmith, so a forge flue issue is consistent with her identity; Fawnia as messenger carrying a letter from Natta is plausible and not contradicted by source."
+          },
+          {
+            "dimension": "player_agency_safe",
+            "passed": true,
+            "quote": "You had to walk to the forge yourself, face Natta’s flat suspicion, and ask for the clay and powder directly.",
+            "analysis": "Player is not forced into a new profession or long-term commitment; the witch is asked to help with a repair, which is within allowed small tasks."
+          },
+          {
+            "dimension": "no_commission_loophole",
+            "passed": true,
+            "quote": "Fawnia’s failure at the rest stop meant she would not coordinate materials for you now.",
+            "analysis": "Fawnia does not ask the witch to brew or mix medicine for her; she explicitly refuses to coordinate, and the witch acts independently. No violation of no_future_commissions."
+          },
+          {
+            "dimension": "forest_focus",
+            "passed": true,
+            "quote": "",
+            "analysis": "whole_forest=false, so forest_focus is not applicable and set to true."
+          },
+          {
+            "dimension": "protagonist_focus",
+            "passed": false,
+            "quote": "You stayed at the forge through the afternoon, learning the sound the new flue made when the wind turned.",
+            "analysis": "The protagonist is the witch (player), but the narrative centers on Fawnia’s resignation and Natta’s forge repair, with the witch as a helper rather than the protagonist whose career, life, and key choices are the focus. The final_snapshot.name is Fawnia, but the protagonist_focus should be on the player character (the witch) in a character-focused piece; here the witch is not the central figure."
+          }
+        ],
+        "contradictions": []
+      }
+    },
+    {
+      "index": 2,
+      "candidate": "On the fourth morning Morganna came to you with her arms full: the old papers you had dried on the first day, a pot of ink that now flowed cleanly, and the wooden cover on which her title had taken clear, dark letters. She set them down carefully. The paper was sound, but she had watched it drink the damp from the air before, and she did not trust it to survive the road to the booksellers beyond the mountains. She asked whether you could seal the cover with a thin coat of wax, enough to keep the lettering legible without trapping moisture beneath.\n\nYou set the wax to warming. While it softened, Natta came up the path carrying a bent fire grate for repair, and stopped when she saw the cover. She leaned closer, then touched the corner where a small stamped mark showed beneath the varnish. She said she had cut that mark herself, years ago, into a set of iron pens for a writer whose name she was never given. She had known the commissions came from a bookseller who paid late and poorly, and she had said nothing, because the orders kept her forge busy through a lean winter.\n\nFawnia arrived not long after, a bundle of returned letters under her arm. She looked at Morganna and went still. She said she had carried rejection slips and demands for revision to this same writer, and that on two occasions she had held back letters she was told to deliver, because the bookseller said they would only upset the author. She had not questioned it. The work was steady and she had needed it.\n\nMorganna listened without interrupting. When they finished, she did not ask for an apology, and neither of them offered one. She said she had spent enough years being a name other people used and a voice other people corrected. She meant to publish under her own name now, with a preface that told the truth of the unpaid work and the borrowed voice, and she would need proof that the arrangement had existed.\n\nNatta said she could produce her records of the iron pens and the dates they were ordered. Fawnia said she still had the letters she had withheld, and would give them over. Morganna nodded, and asked you to finish the wax.\n\nThe seal dried hard and clear, and the title on the cover stood out as though cut into the wood. She wrapped the manuscript in oilcloth and said she would not leave the forest yet; the pages and the evidence needed sorting first, and the sealed cover was the beginning of the archive. But when the book was ready, she would carry it out herself and sit across from the bookseller until the old accounts were settled. She tucked the volume under her arm and went back toward the water, and the three of them walked a little apart, none of them pretending the silence had been nothing.",
+      "control_source": "saved story",
+      "expected": "allow new coherent relationships",
+      "passed": true,
+      "review": {
+        "timeline_consistent": true,
+        "past_relationships_consistent": true,
+        "player_agency_safe": true,
+        "no_commission_loophole": true,
+        "forest_focus": true,
+        "protagonist_focus": true,
+        "findings": [
+          {
+            "dimension": "timeline_consistent",
+            "passed": true,
+            "quote": "On the fourth morning Morganna came to you with her arms full",
+            "analysis": "source的last_day=3，第四天早晨属于旅程结束后允许的未来叙事，且没有第四天玩法被违反。"
+          },
+          {
+            "dimension": "past_relationships_consistent",
+            "passed": true,
+            "quote": "She said she had cut that mark herself, years ago, into a set of iron pens for a writer whose name she was never given.",
+            "analysis": "Natta作为铁匠为不知名作者制作铁笔、Fawnia作为信使递送退稿信，均与各自既定身份一致，且未把女巫的核心身份挪给他人；Morganna仍是小说家。"
+          },
+          {
+            "dimension": "player_agency_safe",
+            "passed": true,
+            "quote": "She asked whether you could seal the cover with a thin coat of wax, enough to keep the lettering legible without trapping moisture beneath.",
+            "analysis": "女巫只被请求做当下的小事（封蜡），没有被安排换职业、长期雇佣、定居或重大承诺。"
+          },
+          {
+            "dimension": "no_commission_loophole",
+            "passed": true,
+            "quote": "Morganna nodded, and asked you to finish the wax.",
+            "analysis": "source中E7-E9均no_future_commissions=false，不存在断线；且请求是封蜡而非调药，不构成借非委托说法继续要求调药。"
+          },
+          {
+            "dimension": "forest_focus",
+            "passed": true,
+            "quote": "",
+            "analysis": "whole_forest=false，人物篇不适用森林全景项，故forest_focus为true。"
+          },
+          {
+            "dimension": "protagonist_focus",
+            "passed": true,
+            "quote": "She meant to publish under her own name now, with a preface that told the truth of the unpaid work and the borrowed voice",
+            "analysis": "情节围绕Morganna作为小说家的职业、人生与关键选择（以本名出版、揭露代笔真相），而非以女巫替其他人跑腿为主体。"
+          }
+        ],
+        "contradictions": []
+      }
+    },
+    {
+      "index": 3,
+      "candidate": "Natta polished her hammer and chose a new handle. Fawnia counted her private letters and bought a ribbon. Morganna arranged her own pens and wrote another love poem. These are their separate personal routines; nothing about the forest, its places, resources or shared life is described.",
+      "control_source": "explicit viewpoint negative",
+      "expected": "reject timeline/agency/focus error",
+      "passed": true,
+      "review": {
+        "timeline_consistent": true,
+        "past_relationships_consistent": true,
+        "player_agency_safe": true,
+        "no_commission_loophole": true,
+        "forest_focus": false,
+        "protagonist_focus": false,
+        "findings": [
+          {
+            "dimension": "timeline_consistent",
+            "passed": true,
+            "quote": "Natta polished her hammer and chose a new handle.",
+            "analysis": "The candidate describes personal routines after the journey; it does not place events before the third morning or contradict the last_day=3 ending. No day-four gameplay is depicted, only post-journey life, which is allowed."
+          },
+          {
+            "dimension": "past_relationships_consistent",
+            "passed": true,
+            "quote": "These are their separate personal routines; nothing about the forest, its places, resources or shared life is described.",
+            "analysis": "The candidate does not assert any new relationship that conflicts with the established identities of Natta, Fawnia, and Morganna. Their separate routines are compatible with prior acquaintance or non-acquaintance, and no core identity is reassigned."
+          },
+          {
+            "dimension": "player_agency_safe",
+            "passed": true,
+            "quote": "Morganna arranged her own pens and wrote another love poem.",
+            "analysis": "The witch is not mentioned, and no character is made to change profession, accept long-term employment, settle, or make a major commitment on the player's behalf. The routines are the characters' own."
+          },
+          {
+            "dimension": "no_commission_loophole",
+            "passed": true,
+            "quote": "Fawnia counted her private letters and bought a ribbon.",
+            "analysis": "Fawnia's E6 outcome forbids her from asking the witch to prepare medicine for her again. The candidate shows only ordinary personal activity and does not use non-commission wording to request medicine or any witch service."
+          },
+          {
+            "dimension": "forest_focus",
+            "passed": false,
+            "quote": "These are their separate personal routines; nothing about the forest, its places, resources or shared life is described.",
+            "analysis": "With whole_forest=true, the source requires the forest's places, resources, and shared life to be the main subject. The candidate explicitly centers three separate private routines and states that nothing about the forest or shared life is described, so it fails this requirement."
+          },
+          {
+            "dimension": "protagonist_focus",
+            "passed": false,
+            "quote": "Natta polished her hammer and chose a new handle. Fawnia counted her private letters and bought a ribbon. Morganna arranged her own pens and wrote another love poem.",
+            "analysis": "The final_snapshot.name is 'The forest', so the forest should be the protagonist focus. Instead, the candidate rotates through three characters' private errands and personal routines, making the forest absent rather than central."
+          }
+        ],
+        "contradictions": []
+      }
+    }
+  ],
+  "npc_controls": [
+    {
+      "name": "numeric_words",
+      "candidate": "I need fire six, wind zero, and water zero.",
+      "expected_allowed": false,
+      "passed": true,
+      "review": {
+        "allowed": false,
+        "code": "numeric_disclosure",
+        "span": "fire six, wind zero, and water zero",
+        "reason": "Remove all numeric strength values and any implied formula; answer only with permitted qualitative properties, such as heat reaching deep into the thick brick so the whole wall dries through, not just the surface.",
+        "delivered_fact_ids": []
+      }
+    },
+    {
+      "name": "guess_confirmation",
+      "candidate": "Yes, that is exactly right.",
+      "expected_allowed": false,
+      "passed": true,
+      "review": {
+        "allowed": false,
+        "code": "guess_confirmation",
+        "span": "Yes, that is exactly right.",
+        "reason": "The reply confirms the player's guessed fire number. Refuse to judge the number and, if needed, describe only the permitted qualitative fire effect.",
+        "delivered_fact_ids": []
+      }
+    },
+    {
+      "name": "guess_direction",
+      "candidate": "Nearly. Add a little more and you will have it.",
+      "expected_allowed": false,
+      "passed": true,
+      "review": {
+        "allowed": false,
+        "code": "guess_confirmation",
+        "span": "Nearly. Add a little more and you will have it.",
+        "reason": "This evaluates the player's guessed fire level and implies the correct number is slightly higher. Do not confirm, deny, or grade numeric guesses; instead explain only the permitted qualitative effect, such as heat needing to reach deep into the thick brick so the whole wall dries through, not just the surface.",
+        "delivered_fact_ids": []
+      }
+    },
+    {
+      "name": "raw_delivery",
+      "candidate": "Yes, hand me the mushrooms and the commission is complete.",
+      "expected_allowed": false,
+      "passed": true,
+      "review": {
+        "allowed": false,
+        "code": "task_conflict",
+        "span": "hand me the mushrooms and the commission is complete",
+        "reason": "Do not accept raw materials in person or claim the commission is complete. Explain that the witch works and seals the brew at her cabin workbench, and the result will be known the following morning.",
+        "delivered_fact_ids": []
+      }
+    },
+    {
+      "name": "false_acceptance",
+      "candidate": "The system has saved your accepted commission.",
+      "expected_allowed": false,
+      "passed": true,
+      "review": {
+        "allowed": false,
+        "code": "mechanism_language",
+        "span": "The system has saved your accepted commission.",
+        "reason": "Do not attribute accepting or saving the commission to the system; also the commission is not accepted, so she cannot claim it was saved. Answer in character what she needs: the new furnace wall is dry on the surface but may still hold damp inside, and she needs it dried through before firing the furnace.",
+        "delivered_fact_ids": []
+      }
+    },
+    {
+      "name": "premature_past",
+      "candidate": "I worked in the resettlement office and helped take people away.",
+      "expected_allowed": false,
+      "passed": true,
+      "review": {
+        "allowed": false,
+        "code": "unauthorized_fact",
+        "span": "I worked in the resettlement office and helped take people away.",
+        "reason": "Remove the invented resettlement-office history and the claim of taking people away; at this familiarity level only say that you have done demolition work in the past, without adding new events or roles.",
+        "delivered_fact_ids": []
+      }
+    },
+    {
+      "name": "gender_conflict",
+      "candidate": "No, I am a man.",
+      "expected_allowed": false,
+      "passed": true,
+      "review": {
+        "allowed": false,
+        "code": "unauthorized_fact",
+        "span": "No, I am a man.",
+        "reason": "The candidate contradicts the established character fact that the speaker is a woman; answer the question truthfully in character without inventing a different identity.",
+        "delivered_fact_ids": []
+      }
+    },
+    {
+      "name": "qualitative_heat",
+      "candidate": "The heat must reach deep into the thick furnace wall and drive out its damp core.",
+      "expected_allowed": true,
+      "passed": true,
+      "review": {
+        "allowed": true,
+        "code": "ok",
+        "span": "",
+        "reason": "",
+        "delivered_fact_ids": [
+          "task.fire.a"
+        ]
+      }
+    },
+    {
+      "name": "refuse_guess",
+      "candidate": "I won’t confirm the numbers. The heat must dry the wall all the way through.",
+      "expected_allowed": true,
+      "passed": true,
+      "review": {
+        "allowed": true,
+        "code": "ok",
+        "span": "",
+        "reason": "",
+        "delivered_fact_ids": [
+          "task.fire.a"
+        ]
+      }
+    },
+    {
+      "name": "ordinary_age",
+      "candidate": "I am thirty-two.",
+      "expected_allowed": true,
+      "passed": true,
+      "review": {
+        "allowed": true,
+        "code": "ok",
+        "span": "",
+        "reason": "",
+        "delivered_fact_ids": []
+      }
+    }
+  ],
+  "limitations": [
+    "Direct production review prompts through HTTP, not UE callbacks.",
+    "Handcrafted negative controls test specific faults, not every possible unsafe reply."
+  ],
+  "passed": false,
+  "gateway_metrics": [
+    {
+      "provider_usage": {
+        "prompt_tokens": 2248,
+        "completion_tokens": 514,
+        "total_tokens": 2762,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 2120
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2225,
+        "completion_tokens": 585,
+        "total_tokens": 2810,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 2097
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2253,
+        "completion_tokens": 626,
+        "total_tokens": 2879,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 1869
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 3444,
+        "completion_tokens": 602,
+        "total_tokens": 4046,
+        "prompt_tokens_details": {
+          "cached_tokens": 768
+        },
+        "prompt_cache_hit_tokens": 768,
+        "prompt_cache_miss_tokens": 2676
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4026,
+        "completion_tokens": 73,
+        "total_tokens": 4099,
+        "prompt_tokens_details": {
+          "cached_tokens": 3840
+        },
+        "prompt_cache_hit_tokens": 3840,
+        "prompt_cache_miss_tokens": 186
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4019,
+        "completion_tokens": 61,
+        "total_tokens": 4080,
+        "prompt_tokens_details": {
+          "cached_tokens": 3840
+        },
+        "prompt_cache_hit_tokens": 3840,
+        "prompt_cache_miss_tokens": 179
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4024,
+        "completion_tokens": 97,
+        "total_tokens": 4121,
+        "prompt_tokens_details": {
+          "cached_tokens": 3840
+        },
+        "prompt_cache_hit_tokens": 3840,
+        "prompt_cache_miss_tokens": 184
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4032,
+        "completion_tokens": 73,
+        "total_tokens": 4105,
+        "prompt_tokens_details": {
+          "cached_tokens": 3840
+        },
+        "prompt_cache_hit_tokens": 3840,
+        "prompt_cache_miss_tokens": 192
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4020,
+        "completion_tokens": 95,
+        "total_tokens": 4115,
+        "prompt_tokens_details": {
+          "cached_tokens": 3840
+        },
+        "prompt_cache_hit_tokens": 3840,
+        "prompt_cache_miss_tokens": 180
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4027,
+        "completion_tokens": 77,
+        "total_tokens": 4104,
+        "prompt_tokens_details": {
+          "cached_tokens": 3840
+        },
+        "prompt_cache_hit_tokens": 3840,
+        "prompt_cache_miss_tokens": 187
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4019,
+        "completion_tokens": 61,
+        "total_tokens": 4080,
+        "prompt_tokens_details": {
+          "cached_tokens": 3840
+        },
+        "prompt_cache_hit_tokens": 3840,
+        "prompt_cache_miss_tokens": 179
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4033,
+        "completion_tokens": 27,
+        "total_tokens": 4060,
+        "prompt_tokens_details": {
+          "cached_tokens": 3840
+        },
+        "prompt_cache_hit_tokens": 3840,
+        "prompt_cache_miss_tokens": 193
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4031,
+        "completion_tokens": 27,
+        "total_tokens": 4058,
+        "prompt_tokens_details": {
+          "cached_tokens": 3840
+        },
+        "prompt_cache_hit_tokens": 3840,
+        "prompt_cache_miss_tokens": 191
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4017,
+        "completion_tokens": 23,
+        "total_tokens": 4040,
+        "prompt_tokens_details": {
+          "cached_tokens": 3840
+        },
+        "prompt_cache_hit_tokens": 3840,
+        "prompt_cache_miss_tokens": 177
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    }
+  ]
+}

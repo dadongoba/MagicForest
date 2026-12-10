@@ -14,6 +14,7 @@ struct DEMO3_UE58_API FForestTravelNarrativeInput
  GENERATED_BODY()
 
  UPROPERTY(BlueprintReadWrite) int64 RequestId=0;
+ UPROPERTY() bool bEnglish=false;
  UPROPERTY(BlueprintReadWrite) FString ConsumedItemId;
  UPROPERTY(BlueprintReadWrite) FString ConsumedItemName;
  UPROPERTY(BlueprintReadWrite) FString ConsumedItemDescription;

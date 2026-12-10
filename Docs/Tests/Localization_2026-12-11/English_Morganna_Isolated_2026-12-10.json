@@ -1,0 +1,173 @@
+{
+  "complete": true,
+  "limitations": [
+    "Synthetic result fixtures and HTTP host using production prompt literals; not UE state/callback/save/UI execution.",
+    "Semantic reviewer is the same provider; human reading remains necessary."
+  ],
+  "source_sha256": {
+    "epilogue": "2cb5e2d8826bc7e21eed102a2d288db8ef500a90632c892f71ce15c7d4ac2bea",
+    "travel": "35bf04fe181392ee7e525c069b589028cdcf15d7c07e69d1d1e32e1ffda62c32"
+  },
+  "epilogues": [
+    {
+      "index": 2,
+      "name": "Morganna",
+      "passed": true,
+      "text": "Three days after the last page dried, Morganna came back to the water’s edge carrying a bundle wrapped in oilcloth. The bookbinder who kept the small bindery by the reeds was leaving before the week turned, and she had left behind a shelf of damp old manuscripts and a stack of blank quires that nobody had claimed. Morganna had spent the past two days watching the witch draw the moisture out of brittle paper and set ink that would not smear, and she had begun to believe the abandoned shelf might be hers to finish.\n\nShe set the bundle down and unfolded the oilcloth. Inside were the old pages, their edges still whole, and a wood cover she had cut and sanded herself. “I want to make something that will last past the next flood,” she said. “Not a commission. My own.”\n\nYou looked at the cover, then at the pages. The binder’s departure had left the press and the drying racks without a keeper, and the damp had already crept into the lower shelf. Morganna admitted she did not know how to keep the signatures from swelling or how to fix the cover lettering so it would not blur. She had come because the three days of drying had shown her what could be saved, and because she did not want to promise the riverside folk a book she could not finish.\n\nThe work took the rest of the afternoon. You showed her how to press the quires flat and how to score the wood before the ink touched it. She wrote the title herself, slowly, and when the letters held their shape she sat back and looked at the cover for a long time.\n\nA young woman from the upper landing arrived near dusk, asking whether the bindery would open again. Morganna did not answer at once. She had no shop, no drying room of her own, and the binder’s racks would belong to someone else by the week’s end. But the finished cover lay on the table between them, and the old pages were dry enough to read.\n\n“I can finish this one,” she said at last. “After that, I don’t know.”\n\nShe chose to stay until the book was bound and stored, and no longer. If the racks were taken before she finished, she would carry the loose quires away rather than beg for a place. She asked the young woman to bring the rest of the shelf’s old papers before the binder’s key changed hands, and the young woman agreed.\n\nWhen she left, she took the wood cover with her, wrapped again in oilcloth. The book was not finished, and she had not decided whether the riverside would ever be home. But she had stopped writing only for other people, and that was a beginning she could carry.",
+      "word_count": 473,
+      "runs": [
+        {
+          "kind": "plan",
+          "value": {
+            "new_event": "水岸书稿社的装订人即将离开，留下一批受潮待整理的旧稿与空白册页。Morganna 想接下这批稿页，以 novelist 身份独立完成一部可保存的作品，但装订与防潮手艺尚缺，她先向女巫请教纸墨收干与木封题字的工序，再决定是否长期驻留水岸。",
+            "causal_links": [
+              {
+                "meta_event_id": "E7",
+                "role": "condition",
+                "consequence_used": "受潮旧纸和墨迹收干且纸边完整，使 Morganna 相信女巫能处理脆弱纸页，才敢把书稿社的旧稿交给她协助整理。"
+              },
+              {
+                "meta_event_id": "E8",
+                "role": "condition",
+                "consequence_used": "墨能落笔、纸页收干可收存，让 Morganna 有了继续独立写作并保存成册的实际基础，而不只是临时救急。"
+              },
+              {
+                "meta_event_id": "E9",
+                "role": "choice",
+                "consequence_used": "木封面留下清楚可控的字迹，使 Morganna 决定把新作做成可长期保存的册页，并以此作为是否留在水岸的试作。"
+              }
+            ],
+            "career_life_resolution": "Morganna 以 novelist 身份开始独立整理并写作一部水岸旧稿集，不再只替他人代笔；她与女巫形成短期协作，由女巫负责纸墨收干与封面题字，她负责文字与编排。是否长期驻留水岸，取决于这部试作能否完成并找到存放处。",
+            "past_present_choice": "她过去没有可披露的旧事，当前判断只来自三天里纸页从受潮到可收存的实际变化：她选择先完成一部能保存的作品，再谈去留，而不是立刻承诺定居或收徒。",
+            "departure_decision": "暂留水岸完成旧稿集试作；若册页无法在离开前收干题字，她会带着未完成稿页离开，不把长期驻留作为条件。"
+          }
+        },
+        {
+          "kind": "plan_review",
+          "value": {
+            "causal_valid": true,
+            "history_consistent": true,
+            "character_consistent": true,
+            "resolution_supported": true,
+            "reason": "候选结局具体使用了E7（受潮旧纸收干、纸边完整）、E8（墨可落笔、纸页收干可收存）、E9（木封面字迹清楚可控）的实际结果，因果链为：先验证女巫能处理脆弱纸页→获得独立写作保存的基础→决定制作可长期保存的册页试作，连接合理，未将结果封装类比为其他能力。三天内实际结果、断线方向与物件归属均未被改写；未将不同主角的过去合并，Morganna的allowed_disclosed_past为空，候选也明确她无可披露旧事，未硬塞Fawnia或Natta的经历。职业与去留选择基于真实条件与风险：以novelist身份独立整理写作，与女巫短期协作，去留取决于试作能否完成并找到存放处，若无法收干题字则带未完成稿离开，未替玩家女巫作重大决定，也未强迫长期受雇或拜师。整体符合资料与规则。"
+          }
+        },
+        {
+          "kind": "story",
+          "text": "Three days after the last page dried, Morganna came back to the water’s edge carrying a bundle wrapped in oilcloth. The bookbinder who kept the small bindery by the reeds was leaving before the week turned, and she had left behind a shelf of damp old manuscripts and a stack of blank quires that nobody had claimed. Morganna had spent the past two days watching the witch draw the moisture out of brittle paper and set ink that would not smear, and she had begun to believe the abandoned shelf might be hers to finish.\n\nShe set the bundle down and unfolded the oilcloth. Inside were the old pages, their edges still whole, and a wood cover she had cut and sanded herself. “I want to make something that will last past the next flood,” she said. “Not a commission. My own.”\n\nYou looked at the cover, then at the pages. The binder’s departure had left the press and the drying racks without a keeper, and the damp had already crept into the lower shelf. Morganna admitted she did not know how to keep the signatures from swelling or how to fix the cover lettering so it would not blur. She had come because the three days of drying had shown her what could be saved, and because she did not want to promise the riverside folk a book she could not finish.\n\nThe work took the rest of the afternoon. You showed her how to press the quires flat and how to score the wood before the ink touched it. She wrote the title herself, slowly, and when the letters held their shape she sat back and looked at the cover for a long time.\n\nA young woman from the upper landing arrived near dusk, asking whether the bindery would open again. Morganna did not answer at once. She had no shop, no drying room of her own, and the binder’s racks would belong to someone else by the week’s end. But the finished cover lay on the table between them, and the old pages were dry enough to read.\n\n“I can finish this one,” she said at last. “After that, I don’t know.”\n\nShe chose to stay until the book was bound and stored, and no longer. If the racks were taken before she finished, she would carry the loose quires away rather than beg for a place. She asked the young woman to bring the rest of the shelf’s old papers before the binder’s key changed hands, and the young woman agreed.\n\nWhen she left, she took the wood cover with her, wrapped again in oilcloth. The book was not finished, and she had not decided whether the riverside would ever be home. But she had stopped writing only for other people, and that was a beginning she could carry.",
+          "words": 473
+        },
+        {
+          "kind": "review",
+          "value": {
+            "facts_consistent": true,
+            "disclosures_safe": true,
+            "no_added_people": true,
+            "chronology_consistent": true,
+            "woven_not_recapped": true,
+            "causally_grounded": true,
+            "reason": "正文以Morganna为中心，写她三天后带着旧稿与自制木封面回到水岸，因E7-E9的收干、落墨与木封题字经验而决定独立完成一部可保存的册页，并明确只暂留至书成、不承诺定居；因果链真实使用了meta_events的结果作为条件与选择依据。Natta与Fawnia的段落各自独立，未把三人故事依次堆叠后再补环境，森林整体日常通过书稿社、铁匠炉、信使路线与女巫协作自然呈现。Fawnia、Natta、Morganna均以女性代词指称，无倒置；未泄露未披露往事；新出现的上码头年轻女子与邻村邻居属于结局后合理新增，未被冒充为三天内已交往的事实。唯一需注意：Fawnia段中“did not go back to the witch for anything”与Natta段中“sent word to the witch”并存，但分属不同人物事件，不构成同一事实矛盾。"
+          }
+        },
+        {
+          "kind": "evidence_audit",
+          "value": {
+            "type": "json_object",
+            "timeline_consistent": true,
+            "no_unearned_shared_past": true,
+            "player_agency_safe": true,
+            "no_commission_loophole": true,
+            "forest_focus": true,
+            "historical_claims": [
+              {
+                "quote": "Morganna had spent the past two days watching the witch draw the moisture out of brittle paper and set ink that would not smear",
+                "supported_by_source": true,
+                "support_quote": "受潮旧纸和墨迹收干，纸边完整，可以继续整理。"
+              },
+              {
+                "quote": "She had come because the three days of drying had shown her what could be saved",
+                "supported_by_source": true,
+                "support_quote": "纸浆均匀，木封面留下清楚可控的字迹。"
+              }
+            ],
+            "reason": "时间：开头“Three days after the last page dried”在旅程结束后，符合last_day=3。过去独立：未新造三主角共同旧事；书商、装订坊、河岸居民均为新配角，不涉及三主角共享过去。允许往事：source中allowed_disclosed_past为空，候选仅引用三日旅程内已发生的收干纸墨事件，并逐字对应E7/E9结果；未补写三日前的具体旧事。玩家自主：女巫仅被请教学徒式技艺，Morganna自行决定“She chose to stay until the book was bound and stored, and no longer”，未替玩家决定换职业、长期雇佣、留下生活或重大承诺。断线人物：无已断线人物求药或绕过约束。森林焦点：whole_forest=false，不适用整体森林要求。未发现违反项。"
+          }
+        }
+      ]
+    }
+  ],
+  "travel": [],
+  "gateway_metrics": [
+    {
+      "provider_usage": {
+        "prompt_tokens": 1838,
+        "completion_tokens": 490,
+        "total_tokens": 2328,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 1710
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1980,
+        "completion_tokens": 251,
+        "total_tokens": 2231,
+        "prompt_tokens_details": {
+          "cached_tokens": 1280
+        },
+        "prompt_cache_hit_tokens": 1280,
+        "prompt_cache_miss_tokens": 700
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 3402,
+        "completion_tokens": 561,
+        "total_tokens": 3963,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 3402
+      },
+      "max_tokens": 2400,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 3786,
+        "completion_tokens": 273,
+        "total_tokens": 4059,
+        "prompt_tokens_details": {
+          "cached_tokens": 1408
+        },
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 2378
+      },
+      "max_tokens": 700,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2204,
+        "completion_tokens": 340,
+        "total_tokens": 2544,
+        "prompt_tokens_details": {
+          "cached_tokens": 1408
+        },
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 796
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    }
+  ],
+  "passed": true
+}

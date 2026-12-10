@@ -13,6 +13,7 @@ class DEMO3_UE58_API UForestNPCInteractionWidget : public UUserWidget
 {
  GENERATED_BODY()
 public:
+ friend class UForestLanguageChecks;
  TWeakObjectPtr<AForestNPCInteraction> Manager;
  void ShowMessage(const FString& Name,const FString& Body,const FString& Hint);
  void ShowConversation(const FString& Name,const FString& Body,const FString& Status,bool Waiting);
@@ -73,6 +74,7 @@ public:
  UFUNCTION(BlueprintCallable,Category="NPC Interaction") void FinishInteraction();
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") bool SubmitDialogueText(const FString& Text);
  UFUNCTION(BlueprintPure,Category="NPC Interaction") bool IsDialogueOpen() const{return Active.IsValid();}
+ bool IsFinderActive() const{return FinderStage!=EFinderStage::Closed;}
  bool IsFinderMenuOpen() const{return FinderStage==EFinderStage::Selecting || FinderStage==EFinderStage::Confirming;}
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FString GetDialogueStatus() const;
  UFUNCTION(BlueprintCallable,Category="NPC Finder") void OpenNpcFinder();

@@ -1,0 +1,144 @@
+{
+  "native": {
+    "passed": true,
+    "checks": [
+      {
+        "check": "missing preference defaults to Chinese",
+        "passed": true
+      },
+      {
+        "check": "selecting English does not persist",
+        "passed": true
+      },
+      {
+        "check": "cancel clears pending only",
+        "passed": true
+      },
+      {
+        "check": "confirm English persists and survives reread",
+        "passed": true
+      },
+      {
+        "check": "selecting Chinese does not replace English",
+        "passed": true
+      },
+      {
+        "check": "confirm restores Chinese",
+        "passed": true
+      },
+      {
+        "check": "unknown locale cannot overwrite preference",
+        "passed": true
+      },
+      {
+        "check": "write failure reports failure",
+        "passed": true
+      },
+      {
+        "check": "invalid saved locale falls back to Chinese",
+        "passed": true
+      },
+      {
+        "check": "English item passes validation",
+        "passed": true
+      },
+      {
+        "check": "English item rejects numerical promises",
+        "passed": true
+      },
+      {
+        "check": "English item rejects Chinese leakage",
+        "passed": true
+      },
+      {
+        "check": "English display preserves identity and values",
+        "passed": true
+      },
+      {
+        "check": "Chinese source survives language switch",
+        "passed": true
+      },
+      {
+        "check": "legacy item text is not erased",
+        "passed": true
+      },
+      {
+        "check": "late completion does not recreate consumed item metadata",
+        "passed": true
+      },
+      {
+        "check": "save failure restores canonical metadata",
+        "passed": true
+      },
+      {
+        "check": "all 22 English fortune guides load and compute examples",
+        "passed": true
+      },
+      {
+        "check": "English vector labels",
+        "passed": true
+      },
+      {
+        "check": "Chinese fortune name remains unchanged",
+        "passed": true
+      },
+      {
+        "check": "all 30 English effect pages load",
+        "passed": true
+      },
+      {
+        "check": "English fire 6 matches deep heat",
+        "passed": true
+      },
+      {
+        "check": "same codex reloads Chinese after language switch",
+        "passed": true
+      },
+      {
+        "check": "English dialogue prose excludes Chinese",
+        "passed": true
+      },
+      {
+        "check": "English travel counts contractions and hyphenated words",
+        "passed": true
+      },
+      {
+        "check": "English NPC fallbacks contain no recipe digits",
+        "passed": true
+      },
+      {
+        "check": "settlement stories retain separate Chinese and English copies",
+        "passed": true
+      },
+      {
+        "check": "English story update does not change Chinese or brew values",
+        "passed": true
+      },
+      {
+        "check": "termination notices retain both languages",
+        "passed": true
+      },
+      {
+        "check": "player preference untouched by verification",
+        "passed": true
+      },
+      {
+        "check": "temporary check file removed",
+        "passed": true
+      }
+    ]
+  },
+  "knowledge_regression": "PASS: explicit-recipe guard and ordinary-language minimal pairs\nPASS: production reducer, fallback-only delivery, promotion, freshness and acceptance evidence\nPASS: nine approved narratives/targets unchanged; fact sources, codex references and layer restrictions: 272 facts\nPASS: typed memory projection preserves normal quantities and excludes target/state fields\nPASS: integration guards for actual delivery, retained player evidence, receipts, cancellation and JSON transport\n",
+  "build": "UE5.8 Mac success",
+  "not_verified": [
+    "Live English generation, semantic review and literary quality",
+    "Save reload and asynchronous language switching end to end",
+    "Packaged UI layout",
+    "Old-record translation"
+  ],
+  "remaining": [
+    "Chinese dynamic UI strings, explanations and world summaries",
+    "Full UI and old-save bilingual coverage"
+  ],
+  "status": "Historical intermediate snapshot, superseded by Localization_2026-12-11/Summary.json"
+}

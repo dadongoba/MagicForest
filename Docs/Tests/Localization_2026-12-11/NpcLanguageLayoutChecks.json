@@ -1,0 +1,70 @@
+{
+  "passed": true,
+  "type": "actual NPC Slate, synthetic text/items, no gameplay or saves",
+  "frames": [
+    {
+      "file": "zh-Hans_1280_800_panel0.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "zh-Hans_1280_800_panel1.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "zh-Hans_1280_800_panel2.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "zh-Hans_1280_800_panel3.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "zh-Hans_720_900_panel0.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "zh-Hans_720_900_panel1.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "zh-Hans_720_900_panel2.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "zh-Hans_720_900_panel3.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "en_1280_800_panel0.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "en_1280_800_panel1.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "en_1280_800_panel2.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "en_1280_800_panel3.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "en_720_900_panel0.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "en_720_900_panel1.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "en_720_900_panel2.png",
+      "rendered_and_controls_in_view": true
+    },
+    {
+      "file": "en_720_900_panel3.png",
+      "rendered_and_controls_in_view": true
+    }
+  ]
+}

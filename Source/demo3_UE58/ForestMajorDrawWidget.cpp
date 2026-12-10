@@ -20,7 +20,7 @@ namespace
         FLinearColor Color = ForestTheme::Ink)
     {
         return SNew(STextBlock)
-            .Text(FText::FromString(Value))
+            .Text(FText::FromString(ForestLanguage::Display(Value)))
             .Font(ForestTheme::Font(Size, bBold))
             .ColorAndOpacity(Color)
             .AutoWrapText(true);

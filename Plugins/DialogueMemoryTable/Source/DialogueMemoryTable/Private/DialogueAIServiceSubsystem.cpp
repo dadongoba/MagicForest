@@ -1,5 +1,6 @@
 #include "DialogueAIServiceSubsystem.h"
 #include "AlchemyDialogueReplyGate.h"
+#include "DialogueOutputLanguage.h"
 #include "AlchemyDialogueKnowledge.h"
 
 #include "AlchemyGameplaySubsystem.h"
@@ -155,7 +156,7 @@ void UDialogueAIServiceSubsystem::RequestReviewedNpcMessages(FName PersonaId,con
     auto* Gate=NewObject<UAlchemyDialogueReplyGate>(this);Gate->Service=this;Gate->LegacyResult=Callback;Gate->Messages=Messages;Gate->PersonaId=PersonaId;
     Gate->CommissionFacts=CommissionFacts;
     Gate->PurposeFallback=PurposeFallback;Gate->FallbackFact=TEXT("task.purpose");Gate->AllowedFacts=Allowed;if(Gate->AllowedFacts.IsEmpty())Gate->AllowedFacts.Add(TEXT("task.purpose"));
-    Gate->bStructured=true;Gate->Messages[0].Content+=AlchemyDialogueKnowledge::GenerationRules();
+    Gate->bStructured=true;Gate->bEnglish=DialogueOutputLanguage::English();Gate->Messages[0].Content+=AlchemyDialogueKnowledge::GenerationRules();
     Gate->Scope=MakeShared<FDialogueRequestScope>();Gate->Scope->Deadline=FPlatformTime::Seconds()+45.;
     for(int32 I=Messages.Num()-1;I>=0;--I)if(Messages[I].Role==TEXT("user")){Gate->PlayerText=Messages[I].Content;break;}
     NpcReplyGates.Add(Gate);Gate->Send();
@@ -165,7 +166,7 @@ void UDialogueAIServiceSubsystem::RequestNpcTurn(FName PersonaId,const TArray<FD
 {
  if(Messages.IsEmpty() || Messages[0].Role!=TEXT("system")){FAlchemyDialogueTurnResult R;R.Error=TEXT("npc_prompt_missing");Callback.ExecuteIfBound(R);return;}
  auto* Gate=NewObject<UAlchemyDialogueReplyGate>(this);Gate->Service=this;Gate->Result=Callback;Gate->Messages=Messages;Gate->Messages[0].Content+=AlchemyDialogueKnowledge::GenerationRules();Gate->PersonaId=PersonaId;
- Gate->ProposedPlayerMemory=ProposedPlayerMemory;Gate->CommissionFacts=Catalog;Gate->AllowedFacts=Allowed;Gate->FallbackFact=FallbackFact;Gate->PurposeFallback=FallbackText;Gate->Scope=Scope;Gate->bStructured=true;
+ Gate->ProposedPlayerMemory=ProposedPlayerMemory;Gate->CommissionFacts=Catalog;Gate->AllowedFacts=Allowed;Gate->FallbackFact=FallbackFact;Gate->PurposeFallback=FallbackText;Gate->Scope=Scope;Gate->bStructured=true;Gate->bEnglish=DialogueOutputLanguage::English();
  for(int32 I=Messages.Num()-1;I>=0;--I)if(Messages[I].Role==TEXT("user")){Gate->PlayerText=Messages[I].Content;break;}
  NpcReplyGates.Add(Gate);Gate->Send();
 }

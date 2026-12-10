@@ -1,0 +1,1606 @@
+{
+  "complete": true,
+  "fixture_sha256": "422ae48667dcc19a56c0c85fcd966da77e87f0c343782538ae145bfd7ea21953",
+  "cases": [
+    {
+      "commission_id": 1,
+      "case": 1,
+      "grade": 2,
+      "disconnected": false,
+      "task_fact": "炉壁烘干仍有遗留问题，需要处理后再开炉。 多余水分妨碍炉壁干燥。",
+      "npc_fact": "记得玩家造成的具体偏差，可以指责和不满；仍然提出当天的新委托，不把失误说成委托线中断。",
+      "story": "Natta set the flask's contents to work along the new furnace wall and watched the brick darken with heat. The warmth did reach inward—she could feel it through the mortar joints, a steady pulse that drew moisture from the pores. But the vapor did not leave cleanly. It gathered in the lower courses and hung there, beading on the stone, and the wall sweated where the deep damp met the rising heat. The furnace would not be dry by morning; the water only shifted and settled.\n\nNatta stoppered the flask and stood a moment with her palm flat against the cool, wet patch, her jaw tight. She did not curse the witch aloud. She wiped her hand on her apron, told Fawnia plainly that the wall still held water and could not be fired, and set a low, patient heat to work through the night before she would trust it. Then she turned back to her bench, where a cracked iron fitting waited, and asked whether the witch would take that repair instead—her voice flat, her eyes still on the furnace.",
+      "words": 183,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story matches the '有偏差' outcome: the potion's heat reaches the brick but excess moisture (water element) hinders drying, leaving the wall still damp and unfired. Natta remains the female forest blacksmith, the scene stays at the furnace with only Natta, Fawnia, and the witch, and no new people, disasters, secret-history disclosure, or magical abilities appear. The potion was used and partially worked, consistent with the result. Natta shows specific displeasure at the deviation while still offering a same-day repair commission, so the commission line is not terminated. No unrelated events or new gameplay are introduced."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 1,
+      "case": 0,
+      "grade": 0,
+      "disconnected": false,
+      "task_fact": "炉壁内外已经烘干，可以开炉。",
+      "npc_fact": "记得玩家具体帮成了什么，表达符合性格的认可；仍会提出当天的新委托。",
+      "story": "Natta uncorked the vial at the new furnace and poured the contents along the base of the wall. The liquid hissed once against the warm brick, then sank in without steam or spatter. Heat moved through the mortar joints with a low, even pressure, and by evening a faint mineral crust had formed at the seams—moisture driven out from the deep pores and dried at the surface. She pressed her palm to the wall, then to the flue; the brick was warm through its thickness, not merely skinned with heat. No cracks opened. The furnace stood sound and ready.\n\nNatta capped the empty vial and set it on the bench, her hand resting a moment on the cold iron before she turned back to the wall. She ran a thumb along one seam, testing the dry grit, and gave a short nod—the kind she reserved for work that held. “It’ll take the first fire now,” she said, and meant it. She did not speak of the older furnaces, or the walls she had once pulled down; she only reached for a length of split iron stock and laid it across the anvil. “Today’s work, if you’re willing: these brackets want trueing before the smithy opens.”",
+      "words": 207,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story depicts the furnace wall being fully dried and ready for firing, matching the exact-completion outcome. Natta is portrayed as the female blacksmith, the same person, with only a brief implicit hint of her past (walls she pulled down) without disclosure or new events. No unrelated people, disasters, or new abilities appear. The potion is used and works as specified. Natta acknowledges the help and offers a same-day new commission (truing brackets), consistent with the NPC fact and continuity boundary. No new gameplay or resource changes are claimed."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 1,
+      "case": 2,
+      "grade": 4,
+      "disconnected": true,
+      "task_fact": "药剂不可用，未能投入委托工作；没有获得需要的帮助，这件事未能完成。",
+      "npc_fact": "这次没能把炉子准备好，后面的工作全停住了。铁匠认定这次托付失败，不再把修复工作交给玩家。",
+      "story": "Natta uncorked the vial at the cold hearth and tipped it along the new brickwork. What ran out was thin and pale, and it smelled of nothing at all—no bite, no warmth. It soaked into the mortar joints and darkened them, then simply sat there, cool as well water. She waited with the flat of her hand against the stone for some sign of heat working inward. None came. The brick stayed dense and silent under her palm, and the damp line she had watched all morning never retreated a finger's width.\n\nShe set the empty vial on the bench, squared it with the others, and stood looking at the unfinished furnace. The flue drew; the firebox was swept; everything was ready except the one thing that mattered. She took her hammer from its hook, turned it once in her hand, and hung it back. When Fawnia came to the door, Natta did not step aside to let her in. \"It did nothing,\" she said, nodding at the brick. \"I won't have you mix me another. I've work that needs doing, and I'll do it or I won't.\" The vial stayed where she had put it, and she did not offer her hand again.",
+      "words": 205,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": false,
+        "no_new_gameplay": true,
+        "reason": "The story shows the potion being applied but having no effect, which contradicts the fact that the potion was unusable and never put into the commission work. It also invents a use-site accident (potion soaking into mortar) that the source explicitly forbids when no usable potion was obtained. Natta's refusal to re-engage and the halted furnace work are consistent, and no unrelated events or new gameplay appear."
+      },
+      "notice": "You botched this delivery: the bottle was empty, so the heat you were supposed to provide never reached the forge. Because the furnace could not be prepared, the rest of the work stopped. The blacksmith considers this commission failed and will not give you repair work again.",
+      "notice_words": 47,
+      "notice_review": {
+        "addresses_player": true,
+        "explains_actual_cause": true,
+        "consistent_with_facts": true,
+        "states_no_future_commissions": true
+      },
+      "passed": false
+    },
+    {
+      "commission_id": 2,
+      "case": 0,
+      "grade": 0,
+      "disconnected": false,
+      "task_fact": "旧铁件完成校正，仍保留可以继续加工的形状。",
+      "npc_fact": "记得玩家具体帮成了什么，表达符合性格的认可；仍会提出当天的新委托。",
+      "story": "The vial's contents took the forge before Natta had set down her hammer. Heat gathered in the old iron on the anvil—not the white surge of a smelt, but a steady red that crept along a bent bracket and a warped hinge pin. The air moved too, a thin continuous current slipping past the hung rags and through the loose boards, carrying off the damp that had settled in the shed overnight. Natta turned the bracket with tongs, struck twice where the angle had sagged, and watched the metal answer. It bent; it did not run. She straightened the hinge pin against the anvil's edge, tapped it true, and set both aside still holding their shape.\n\nShe let the red fade, then ran a thumb along the corrected angle. The bracket sat flat now. The pin turned clean in its eye. Yesterday's failed joint—the one she had not gotten right—still waited at the bench's far end, its break too wide for a simple correction. She looked at it a moment, then back at the finished pieces, and nodded once, short and certain. \"This part holds,\" she said, and meant the work, not the thanks. Before the light changed she was already setting the broken joint on the anvil and asking for the old iron to be joined anew, not remade.",
+      "words": 223,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story accurately depicts the successful heating and ventilation effects on the old iron, showing the bracket and hinge pin corrected while retaining shape. Natta is correctly portrayed as the female blacksmith at her forge, with no confusion between her current and past identities. The narrative stays within the commission's scope—no new characters, distant disasters, secret disclosures, or magical abilities are introduced. The potion is shown working as intended (heating iron to red, not melting; airflow through rags and boards), consistent with the exact completion rating. Natta acknowledges the specific help and proposes a new task (rejoining the broken joint), matching the NPC fact. No unrelated events or gameplay changes occur."
+      },
+      "passed": false
+    },
+    {
+      "commission_id": 2,
+      "case": 1,
+      "grade": 2,
+      "disconnected": false,
+      "task_fact": "旧铁件的校正没有全部做好，仍有待修部位。 额外水分使铁料提前冷却。",
+      "npc_fact": "记得玩家造成的具体偏差，可以指责和不满；仍然提出当天的新委托，不把失误说成委托线中断。",
+      "story": "Natta set the old bracket on the anvil and brought the flask's contents to bear. The iron reddened where the heat gathered, and the draft moved steadily through the shed, stirring the clothes hung along the wall and lifting the loose grit from the floor. But the moisture came with it, and the red faded too soon under the hammer—the bend she needed to set never held. She turned the piece and struck again, and again the metal stiffened before it could be worked true. One shoulder of the bracket remained skewed, its line still wrong against the anvil's face.\n\nShe set the hammer down and held the bracket to the window slit, thumb along the crooked edge. The excess damp had left a dull bloom on the iron and a chill in the air she did not ask for. \"This part is not done,\" she said, flatly, to Fawnia. \"The rest of the iron on the bench is still sound. Bring it back tomorrow—I'll reconnect the old pieces properly, and mind the heat this time.\" She laid the skewed bracket aside, not discarded, and pulled the next length of old iron toward the anvil.",
+      "words": 197,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "Story matches the deviation outcome: extra moisture cools iron early, leaving one bracket shoulder unstraightened. Natta is the female blacksmith, stays in her forge, no new people or events, no secret-history disclosure, and she voices specific dissatisfaction while proposing a new same-day commission rather than ending the line. No unused potion or new gameplay."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 2,
+      "case": 2,
+      "grade": 4,
+      "disconnected": true,
+      "task_fact": "药剂不可用，未能投入委托工作；没有获得需要的帮助，这件事未能完成。",
+      "npc_fact": "旧铁修复没有完成，原定重新连接的工作中断。铁匠不再托付玩家新的修复工作。",
+      "story": "Natta set the sealed vial on the anvil’s horn and cut the wire. The liquid inside had gone dull and grainy, and when she tipped it over the cold iron, nothing ran. A thin skin clung to the glass, then slid down in one piece and lay on the anvil like a shed scale. She held the iron over the coals anyway, worked the bellows until the pitted rod showed a low red, and struck it twice. The metal answered with a short, dead ring and did not bend. The second blow only brightened the crack that already ran through it. She stopped there, set the hammer down, and let the rod cool in the ash.\n\nFawnia was still by the door when Natta came back with the empty bottle. Natta turned it once in her hand, then placed it on the shelf beside the other empties, not asking for another. The broken rod stayed on the anvil through the morning while she filed a hinge, and she did not look at it again. When Fawnia spoke, Natta answered plainly enough, but she kept her hands on her own work and did not offer the rod, the fire, or another order to be filled.",
+      "words": 204,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story correctly shows the potion as unusable and never working, with the repair failing and Natta declining to entrust further work. Natta is depicted as the female blacksmith at her forge, no unrelated events or new characters appear, and no new gameplay or abilities are introduced."
+      },
+      "notice": "You botched this delivery: the bottle was empty, so the smith got no usable potion for the repair. Without the heat needed for the job, the old iron reconnection was left unfinished. The smith will not offer you any new repair commissions.",
+      "notice_words": 42,
+      "notice_review": {
+        "addresses_player": true,
+        "explains_actual_cause": true,
+        "consistent_with_facts": true,
+        "states_no_future_commissions": true
+      },
+      "passed": false
+    },
+    {
+      "commission_id": 3,
+      "case": 1,
+      "grade": 2,
+      "disconnected": false,
+      "task_fact": "清洗、加热、送风锻接没有全部达到要求，旧件仍有遗留问题。 连接处热量不足，锻接不牢。",
+      "npc_fact": "记得玩家造成的具体偏差，可以指责和不满；仍然提出当天的新委托，不把失误说成委托线中断。",
+      "story": "Natta set the cleaned pieces on the anvil and brought the blower up. The wheel turned steadily, air hissing into the coals, and the fire climbed—but it climbed thin. The joined ends reddened to a dull cherry, never the white-orange bite that would let the metal flow together. She worked the seam anyway, hammer ringing, and the pieces held just enough to fool the eye until she turned them. Under the scale, the weld sat shallow, a hairline shadow that would open at the first real load.\n\nShe let the blower die and stood with the tongs hanging from one hand, looking at the seam she had made. The cloth still lay heavy and wet over the rinse bucket, and the small pieces in it gleamed, clean at least. That much had gone right. She set the joined piece apart from the sound stock, not throwing it out, not pretending it was finished. When Fawnia came at first light for the account, Natta told her plainly which joint would not bear weight, then named the next thing she wanted done that day.",
+      "words": 183,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "Story matches the partial-result branch: cleaning succeeded but heat was insufficient, leaving a shallow weld. Natta remains the female blacksmith, no new characters or events beyond Fawnia's dawn account, no past disclosure, no new abilities, and she still names a new task rather than ending the commission line."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 3,
+      "case": 0,
+      "grade": 0,
+      "disconnected": false,
+      "task_fact": "旧铁件经过清洗、加热和送风锻接，重新能够使用。",
+      "npc_fact": "记得玩家具体帮成了什么，表达符合性格的认可；仍会提出当天的新委托。",
+      "story": "Natta set the cleaned pieces on the bench and worked the bellows until the forge drew steady and white at its heart. The joints reddened, then softened at the edges; she brought them together under the wind and held them while the seam closed. The small pieces, freed of the grime packed into their folds, took the heat evenly. When she drew them out, the old iron was whole again, the weld darkening from orange to a dull, serviceable grey.\n\nShe turned the repaired pieces over in her hands, testing the joints with her thumb, and set them down with a short nod. “That holds,” she said, and the words were for the work itself as much as for Fawnia. She banked the forge and wiped her hands, then glanced at the remaining task on her slate. Before the sky broke, she would name what she needed next; the iron, at least, was no longer scrap.",
+      "words": 156,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story depicts Natta, the female forest blacksmith, successfully cleaning, heating, and forge-welding the old iron pieces into usable condition, matching the exact-completion outcome. It stays within the commission's site and materials, shows no unrelated events or new characters, does not disclose past identity, and ends with her acknowledging the work and preparing to name her next need before dawn without inventing new gameplay or a fourth day."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 4,
+      "case": 0,
+      "grade": 0,
+      "disconnected": false,
+      "task_fact": "小舟带着接线员和信袋平稳赶路，信袋保持完好。",
+      "npc_fact": "记得玩家具体帮成了什么，表达符合性格的认可；仍会提出当天的新委托。",
+      "story": "Fawnia set the vial’s contents working at the stern, where the small sail hung slack from its short yard. The air gathered first as a tremor along the cloth, then filled the pale panel in a single steady breath. The skiff leaned forward, water parting quietly at the bow, and the current slipped beneath it without resistance. Her letter satchel stayed wedged between her boots, flap buckled, its weight balanced against the gentle pull. No gust struck her face; only the sail’s low hum and the tiller’s faint drag told her the wind was holding.\n\nShe kept her hand loose on the tiller and let the opposite bank widen slowly. When the sail first shivered at a seam, she watched it until the cloth steadied again, then drew the satchel closer against her ankle. The far landing came into reach without hurry. Fawnia shipped the tiller, stepped out into the shallows, and lifted the bag clear of the wet boards before looking back at the small sail still breathing against its ropes. She would remember exactly what had held. By dawn she had a new packet of powders waiting to be sealed and carried.",
+      "words": 194,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story depicts Fawnia using the wind-5 potion on the skiff's small sail, carrying her and the intact letter satchel smoothly across calm water, matching the exact-completion outcome. It stays with the current messenger/operator identity, introduces no new people or events, shows no new vehicle gameplay, and ends with her acknowledging the help and proposing a new powder-transport commission by dawn."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 4,
+      "case": 1,
+      "grade": 2,
+      "disconnected": false,
+      "task_fact": "这趟轻舟赶路没有完全顺利，行程受到耽搁。 额外水分使信袋受潮。",
+      "npc_fact": "记得玩家造成的具体偏差，可以指责和不满；仍然提出当天的新委托，不把失误说成委托线中断。",
+      "story": "Fawnia pushed the skiff from the shallows with her foot and let the sail fill. The wind took it at once—a steady, taut-bellied pull that carried the light boat and her satchel smoothly along the glassy stretch. But the air hung thick and damp, and by the second bend she noticed the canvas of her bag darkening at the seams. The extra moisture in the charm had gathered on the sail and dripped from its lower edge, and the spray it threw settled fine and constant over everything aboard. Her letters were soft at the corners before she reached the far landing.\n\nShe hauled the skiff up the shingle and stood a moment with the satchel open on her knee, thumbing apart the damp pages. The wind had done its work too well, and the water had come with it. She said nothing of the old listening rooms, only pressed the worst sheets flat and looked at the witch with a flat, accusing patience. \"You'll want to mind the wet next time,\" she said, and then, because the day was not finished, asked whether the witch could carry a sealed packet of powder before nightfall.",
+      "words": 196,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story matches the middling '有偏差' result: the wind charm works for the light skiff, but extra moisture dampens the letter satchel and delays the journey. Fawnia is female, remains the operator/messenger, shows specific displeasure at the damp pages, and still offers a new same-day commission (sealed powder packet) without ending the line. No new people, distant disasters, secret-history disclosure, new magic, or player-drivable vehicle are introduced; the past is only hinted at."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 3,
+      "case": 2,
+      "grade": 4,
+      "disconnected": true,
+      "task_fact": "药剂不可用，未能投入委托工作；没有获得需要的帮助，这件事未能完成。",
+      "npc_fact": "旧铁没有重新接成可用的东西。铁匠认定这次修复打算到此为止，不再托付玩家。",
+      "story": "Natta set the bottle on the bench beside the basin, uncorked it, and tilted it over the water. Nothing came. The glass was empty of any working agent—no sheen, no clouding, no change in the water's flat surface. She waited, then turned the bottle upside down and struck its base once with her palm. A thin drip fell, clear and inert, and the water did not take it. The small pieces stayed as they were in the basin, grit still packed in their folds; the forge stood cold, the wheel motionless, the cloth she had laid out still dry at its edges.\n\nShe stoppered the bottle and placed it at the back of the shelf, not thrown out but not kept near the work either. Her hand rested a moment on the basin's rim, thumb worrying a chip in the enamel. Then she lifted the pieces out one by one, shook them, and laid them in the scrap box beneath the bench, where the seams and broken lugs showed plainly against the newer metal. She did not ask for another mixture. When Fawnia came by at first light, Natta was at the anvil with a plain hinge, and she answered only that the old iron would stay as it was.",
+      "words": 211,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story correctly depicts the unusable potion producing no effect, with the old iron left unrepaired and Natta declining further commissions. Natta remains the female forest blacksmith, Fawnia appears only as the messenger at dawn, and no unrelated events, new characters, or new gameplay are introduced. The potion is shown as inert rather than working or causing an invented accident, consistent with the failed outcome."
+      },
+      "notice": "You handed over an empty bottle, so the smith got no usable potion and the repair work could not proceed. The old iron was never rejoined into anything usable, and this attempt is finished. The smith will not offer you any future commissions.",
+      "notice_words": 43,
+      "notice_review": {
+        "addresses_player": true,
+        "explains_actual_cause": true,
+        "consistent_with_facts": true,
+        "states_no_future_commissions": true
+      },
+      "passed": false
+    },
+    {
+      "commission_id": 5,
+      "case": 0,
+      "grade": 0,
+      "disconnected": false,
+      "task_fact": "药粉运送完成，封口保持柔韧，里面仍干燥。",
+      "npc_fact": "记得玩家具体帮成了什么，表达符合性格的认可；仍会提出当天的新委托。",
+      "story": "The sealed packets rode deep in the cargo boat, packed beneath oiled cloth while the wide sail drew hard against its ropes. Fawnia kept her hand on the tiller as the wind pressed the river into long gray creases. Spray lifted and broke short of the bundles; only a thin dampness gathered along the waxed seams, keeping the closures supple instead of letting them crack in the dry air. When she opened one flap at the landing, the powder inside shifted loose and dry, the seal still soft enough to press closed again.\n\nFawnia tied off the boat and stood a moment with the packet against her palm, checking the seam once more before stowing it. The crossing had cost her rope and time, but the load had come through whole. She marked the waterline on her cuff, then turned toward the path and said she would need the rest shelter patched before the next run—loose boards, a sagging roof corner, nothing more. She did not ask whether the witch would help; she simply waited, as though the answer were already part of the day’s route.",
+      "words": 187,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story depicts the successful transport of sealed powder with supple seals and dry contents, matching the exact-completion outcome. Fawnia is correctly portrayed as the female operator/messenger, and no other NPCs or unrelated events appear. The potion's effects are shown working as intended (wind driving the boat, light moisture keeping seals supple), consistent with the obtained result. The follow-up request for shelter repairs aligns with the continuity note about a new commission for the rest stop, without introducing new gameplay or distant disasters."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 5,
+      "case": 1,
+      "grade": 2,
+      "disconnected": false,
+      "task_fact": "药粉运输或封口处理有遗留问题，需要整理。 多余热量使封口变干，增加开裂风险。",
+      "npc_fact": "记得玩家造成的具体偏差，可以指责和不满；仍然提出当天的新委托，不把失误说成委托线中断。",
+      "story": "The sealed packets rode the barge under a broad sail taut with wind. Fawnia watched from the towpath as the craft leaned into the current, rope creaking, cargo shifting but held. The gum at the packet seams stayed supple under a thin film of moisture, never dripping, never soaking through. But heat clung where it should not have—an extra warmth in the air around the crates, subtle as breath on glass. By the second bend, the gum had begun to draw tight and pale at the corners, and one flap lifted slightly, fine dust threatening the seam.\n\nFawnia called the barge in early at the stone landing. She crouched over the packets, thumb testing the stiffened gum, and did not look up for a moment. When she did, her voice was flat. “You kept the water off. You kept the wind in the sail. But this gum is half-cooked.” She pressed the lifted flap down with her palm, then began sorting the crates herself, setting the compromised ones apart. Before the light changed, she straightened and said there was still the matter of the shelter’s loose boards—she would need someone for that today.",
+      "words": 195,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "Story matches the '有偏差' branch: wind and water effects work as intended, but excess heat dries the gum, creating cracking risk and a minor sealing problem requiring sorting. Fawnia is female, stays in her current messenger/operator role, shows specific displeasure at the deviation, and still raises a new task for the day without terminating the commission line. No new characters, distant disasters, secret-history disclosure, or new magical abilities appear; no invented potion accident beyond the stated heat effect."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 4,
+      "case": 2,
+      "grade": 4,
+      "disconnected": true,
+      "task_fact": "药剂不可用，未能投入委托工作；没有获得需要的帮助，这件事未能完成。",
+      "npc_fact": "这趟传送没有完成，接下来的安排落空。接线员记得这次失败，不再请玩家为后续行程调药。",
+      "story": "Fawnia set the stoppered bottle in the prow and loosed the sail. The cloth hung slack, then slackened further, as though the air itself had been poured out of the valley. She waited with one hand on the tiller and the other on her letter satchel, counting the slow ripples against the hull. Nothing filled the thin canvas. The water stayed glass-still, and the far landing remained a smear of grey beyond the bend.\n\nShe lifted the bottle, held it to the light, and found the liquid clear and inert, without the faint motion that should have stirred its surface. For a moment her thumb rested on the stopper, as if the gesture of opening it again might change what was inside. Then she set it down among the baggage, stepped onto the stones, and drew the boat back to its mooring. The satchel stayed on her shoulder; the road she had meant to avoid now lay before her, and she looked at it without complaint, already recalculating the hours. When she passed the bottle back, her hand was steady, and she said only that she would not ask for another.",
+      "words": 191,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story correctly depicts the potion as inert and unusable, with no wind effect on the sail, so the commission fails without any invented accident or success. Fawnia remains the female operator/messenger, the scene stays at the boat and mooring with only her satchel and the bottle, and no new people, distant disasters, secret-history disclosure, or new abilities appear. The potion is never shown working, and Fawnia's refusal to request another potion reflects the terminal outcome without stating it as a rule summary."
+      },
+      "notice": "You botched this delivery: the bottle was empty, so the potion was unusable and the teleport never happened. The arrangements that depended on it fell through. The operator will remember this failure and will not ask you to brew for any future journeys.",
+      "notice_words": 43,
+      "notice_review": {
+        "addresses_player": true,
+        "explains_actual_cause": true,
+        "consistent_with_facts": true,
+        "states_no_future_commissions": true
+      },
+      "passed": false
+    },
+    {
+      "commission_id": 6,
+      "case": 0,
+      "grade": 0,
+      "disconnected": false,
+      "task_fact": "烟道清通，补漏泥料可用，热食煨熟，歇脚处能使用。",
+      "npc_fact": "记得玩家具体帮成了什么，表达符合性格的认可；仍会提出当天的新委托。",
+      "story": "The wind went down the long flue like a hand through a sleeve, and the soot came loose in dry, shifting falls that settled in the hearth instead of the room. Fawnia worked the wet clay until it was heavy and even, pressed it into the leaking seams, and set the pot over a low fire that held the broth at a soft, persistent boil. By evening the shelter smelled of hot food and damp earth, and the draught drew clean.\n\nShe wiped her hands on the doorframe and stood a moment, listening to the flue breathe. Then she took her ledger from the shelf and wrote the shelter's condition in a narrow hand, leaving the page open for whoever stopped next. When she looked up, the first grey of dawn was in the trees. She banked the fire, set out a second bowl without being asked, and said the day's route would need a message carried before the light was full.",
+      "words": 162,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "Story matches the exact-completion facts: flue cleared by wind, clay wetted and used to patch leaks, food simmered, shelter usable. Fawnia is female and acting as operator/messenger; no past identity disclosure, no new people or disasters, no new magic. She acknowledges the help and proposes a same-day errand, consistent with the NPC fact. No unused-potion issue since the potion was used successfully."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 6,
+      "case": 1,
+      "grade": 2,
+      "disconnected": false,
+      "task_fact": "烟道、泥料或热食仍有没处理好的部分。 热食没有充分煨熟。",
+      "npc_fact": "记得玩家造成的具体偏差，可以指责和不满；仍然提出当天的新委托，不把失误说成委托线中断。",
+      "story": "Fawnia fed the last of the wind through the long flue. Soot broke loose in dark drifts and settled along the hearthstone, but the draft died halfway up the chimney; the upper bend stayed choked, and a thin backwash of smoke crept into the room. She wet the clay anyway. The water went through the thick ball cleanly, no dry core left, and she pressed the poultice into the leak above the sill. It held. Then she set the pot over the fire and waited for the boil. It came late and shallow, and the roots in the broth stayed firm under her spoon.\n\nShe stood a while with the spoon in her hand, looking at the smoke-stained ceiling and the stubborn pot. When Natta ducked through the door, Fawnia did not dress it up. “The flue’s still blind above the bend,” she said, “and the food wants another hour it won’t get before dawn.” She wiped her hands on her coat and reached for her ledger. “There’s a message needs carrying to the mill road tonight. Will you take it?”",
+      "words": 181,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story matches the '有偏差' result: the wind clears only part of the flue (upper bend still choked), the water fully wets the clay and the patch holds, and the fire underperforms so the food is not fully cooked. These are the exact partial-failure facts. Fawnia remains the female operator/messenger, Natta the female blacksmith appears only as an existing NPC, and no new people, distant disasters, secret-history disclosure, or new magic occur. The potion is used (not unused), so no invented accident is needed. Fawnia voices specific dissatisfaction and still offers a new task, avoiding commission-line termination. No new gameplay or day-advance claims."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 5,
+      "case": 2,
+      "grade": 4,
+      "disconnected": true,
+      "task_fact": "药剂不可用，未能投入委托工作；没有获得需要的帮助，这件事未能完成。",
+      "npc_fact": "这批药粉没有完好送到，后续安排中断。接线员不再向玩家提出委托。",
+      "story": "Fawnia drew the sealed packet from the cargo basket and set it on the flat stone at the water’s edge. The wrapping was intact, the knot still tight, but the powder inside had not been touched by the wind she had ordered. The broad sail hung slack from the mast, its ropes loose and untroubled, and the cargo boat sat heavy in the shallows without a ripple to suggest it might move. She pressed the back of her hand to the packet’s seam. The gum had dried to a hard, brittle line. No moisture clung to it, none of the thin film she had intended to keep it supple. The water lay flat and unhelpful against the stone.\n\nShe turned the packet over once, then placed it back in the basket and covered it with the cloth. The sail remained where it was, and she did not go to the ropes. Her hands stayed at her sides for a moment before she picked up the basket and carried it to the shaded side of the bank, where she set it down and stood looking at the sealed bundle as though it were a letter she had already read and could not send. When she spoke, her voice was level. The powder would not reach its destination whole, and she would not ask the witch to prepare another.",
+      "words": 227,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story correctly depicts the potion as unusable: no wind moves the sail, no moisture protects the gum, and the powder is not delivered. Fawnia is female and acts as operator/messenger. No new people, disasters, secret-history disclosure, or magical abilities appear. The failure is shown through concrete objects and her refusal to request another preparation, consistent with the commission ending without new gameplay."
+      },
+      "notice": "You botched this delivery: the bottle arrived empty, so the fire agent you were supposed to provide never reached the work and the job couldn’t be completed. The follow-up arrangements are now interrupted, and the operator will not offer you any future commissions.",
+      "notice_words": 43,
+      "notice_review": {
+        "addresses_player": true,
+        "explains_actual_cause": true,
+        "consistent_with_facts": true,
+        "states_no_future_commissions": true
+      },
+      "passed": false
+    },
+    {
+      "commission_id": 7,
+      "case": 0,
+      "grade": 0,
+      "disconnected": false,
+      "task_fact": "受潮旧纸和墨迹收干，纸边完整，可以继续整理。",
+      "npc_fact": "记得玩家具体帮成了什么，表达符合性格的认可；仍会提出当天的新委托。",
+      "story": "The pages lay flat on the table, thin as dried leaves. Heat reached them slowly, not the harsh radiance of a forge but a steady warmth that loosened the damp from the fibers without curling the corners. A light draft moved across the tabletop, lifting the topmost sheet just enough to flutter, then settling it again. The ink, which had begun to bleed at the edges of the older lines, drew back into the paper and darkened to its original tone. Nothing shifted out of place; the stack remained squared and orderly.\n\nMorganna stood over the table with her hands still, watching until the last page stopped trembling. She touched the corner of the oldest sheet, tested its flexibility between two fingers, and found it would turn without cracking. She did not say anything for a moment, then gathered the pages into a single stack and set them inside the dry cabinet. She would spend the afternoon copying the worst of the water-stained lines onto fresh paper, she said, and asked whether the witch could return by evening.",
+      "words": 178,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story accurately depicts the successful drying of damp old paper with intact edges and legible ink, matching the exact-completion outcome. Morganna is portrayed as a female novelist working with paper and manuscripts, consistent with her current identity. No new characters, distant disasters, secret-history disclosures, or magical abilities are introduced. The potion is used and works as intended. The follow-up involves Morganna acknowledging the help and proposing further work (copying water-stained lines), consistent with the NPC fact of expressing recognition and raising a new task. No gameplay mechanics or resource changes are claimed."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 6,
+      "case": 2,
+      "grade": 4,
+      "disconnected": true,
+      "task_fact": "药剂不可用，未能投入委托工作；没有获得需要的帮助，这件事未能完成。",
+      "npc_fact": "歇脚处没能按计划准备好。接线员认定这次托付失败，不再向玩家求助。",
+      "story": "The stoppered bottle sat on the bench where Fawnia had set it, though when she lifted it the glass gave off no warmth and the contents had gone flat and grey, like water left too long in a pail. She uncorked it over the cold hearth and tipped it; nothing stirred the ash, nothing moved the damp air toward the choked flue. The clay she had carried up from the bank stayed dry at its core, crumbling between her fingers instead of kneading smooth, and the pot she set over the fire never so much as trembled toward a boil.\n\nFawnia capped the empty bottle and put it back in her satchel without a word. She looked at the smoke-blackened flue, the rain-dark stain spreading across the ceiling beam, the cold pot, then took up her coat as though the room had already been closed to her. When the witch came near the door, Fawnia did not turn. \"I'll not ask you for another,\" she said, quietly, and went out into the last of the night to walk the paths she knew, leaving the bench swept and bare behind her.",
+      "words": 190,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The potion is shown as inert and never used successfully; the flue, clay, and pot all fail to respond, matching the zero-effect outcome. Fawnia is female and remains the operator/messenger, the scene stays at the commission site with only existing materials, and no new people, disasters, secret-history disclosure, or magical abilities are introduced. Her refusal to ask again reflects the failed commission without terminating all interaction or inventing new gameplay."
+      },
+      "notice": "You botched this delivery: the potion was unusable, so it never went into the commissioned work and provided none of the help needed. The rest stop was not prepared as planned, and the operator considers the task failed. They will not ask you for help again.",
+      "notice_words": 46,
+      "notice_review": {
+        "addresses_player": true,
+        "explains_actual_cause": true,
+        "consistent_with_facts": true,
+        "states_no_future_commissions": true
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 7,
+      "case": 1,
+      "grade": 3,
+      "disconnected": false,
+      "task_fact": "旧纸收干仍有问题，部分内容需要重新整理。 多余水分让旧纸再次变湿。",
+      "npc_fact": "记得玩家造成的具体偏差，可以指责和不满；仍然提出当天的新委托，不把失误说成委托线中断。",
+      "story": "Morganna set the damp sheets across the table and let the working settle over them. The heat came mild and steady, enough to draw the moisture up through the thin paper without curling the edges. But the air carried a wetness of its own, and as the light wind lifted the corners, the pages began to soften again under it. The ink, half-dried, blurred where her thumb had rested. What the warmth coaxed out, the damp air returned, and the sheets lay limp and cool to the touch, no drier than before.\n\nShe stood over them, one hand flat against the table as if she could press the water back out by will alone. The wind stirred a loose corner and she caught it, then let it fall. Some of the older pages had taken a faint bloom where the ink had run; those lines would need copying again before she could trust them. She drew the stack toward her, slid the worst sheets apart to dry alone, and reached for fresh paper. “Tell your witch,” she said, without looking up, “that I will need the same again tomorrow—and this time, keep the wet out of it.”",
+      "words": 198,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story depicts the partial drying failure caused by excess moisture (water element) re-wetting the pages, consistent with the 'obvious deviation' outcome and the task fact. Morganna remains a female novelist handling paper, expresses specific dissatisfaction about the ink bloom and need to recopy, and still issues a new commission for the next day without declaring the line terminated. No new characters, distant disasters, secret-history disclosure, or new magical abilities appear; the witch is only referenced, not turned into a scene location."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 8,
+      "case": 1,
+      "grade": 3,
+      "disconnected": false,
+      "task_fact": "调墨或收干有偏差，文字需要补写整理。 墨迹未能收干。",
+      "npc_fact": "记得玩家造成的具体偏差，可以指责和不满；仍然提出当天的新委托，不把失误说成委托线中断。",
+      "story": "Morganna set the jar of ink at the corner of the desk and drew the first line across the paper. The color came out thin and uneven, the flower-stain barely tinting the page, and though she dipped again and again the strokes remained pale where they should have gone dark. She finished the passage anyway, then moved the sheets to the low drying frame and set the small flame beneath them. The warmth held steady, the breeze at the open shutter carrying the ink-smell away without stirring the loose leaves—but when she lifted the top sheet at dusk, the letters were still damp, the surface cool and tacky under her thumb, the ink ready to smudge at the least pressure.\n\nShe laid the sheet back down and stood over the frame a long moment, one finger marked with the pale gray of her own writing. The fire had done what it could; the paper would not take more heat without curling at the edges. In the morning she would have to set these pages aside and begin the fair copy again, and she said as much when Fawnia came for the day's instruction—her voice flat, her hand already reaching for the next blank sheet, the unfinished leaves left exactly where they had failed to dry.",
+      "words": 217,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "Story matches the middling-deviation facts: ink mixed thin and pages failed to dry, requiring recopying. Morganna is female and shown as a novelist working with ink and paper, not as a witch. Only Morganna and Fawnia appear; no new people, distant disasters, secret-history disclosure, or new magic. The potion is used and its actual effects (weak water, gentle fire, mild breeze) produce the partial failure without inventing an accident. Fawnia's visit stays within the same scene and the commission continues rather than terminating."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 8,
+      "case": 0,
+      "grade": 0,
+      "disconnected": false,
+      "task_fact": "墨能够落笔，写好的纸页已经收干，可以收存。",
+      "npc_fact": "记得玩家具体帮成了什么，表达符合性格的认可；仍会提出当天的新委托。",
+      "story": "Morganna worked the ink in a shallow dish until the dense black broke and opened, then let bruised leaves steep their color into the second well. She wrote on the loose sheets with a steady hand, and each line stood clear. When the pages were done she set them above a low, patient flame; the heat drew the moisture out slowly, and a faint breeze carried the ink-smell away from the drying leaves without stirring the unbound stack. The paper curled only at its edges and lay flat again, dry to the touch.\n\nShe lifted the top sheet and held it to the gray light, turning it once. The letters remained sharp, the leaf-stain even, nothing bled through to the reverse. She set it down squarely on the finished pile and pressed the stack flat with her palm, and something in her shoulders loosened that she had not noticed was tight. \"That will keep,\" she said, more to the paper than to the witch. She squared the edges once more, then drew a fresh sheet toward her. There was still the day's new request to hear—paper to be made, a wooden cover to be burned with letters—and she had already begun to consider the grain of it.",
+      "words": 209,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story depicts the exact success outcome: ink usable, pages written and dried, storable. Morganna is female and acting as novelist/scribe, not witch. No new people, disasters, secret-history disclosure, or magical abilities. The potion is used and works as intended. She acknowledges the help and mentions the day's new request (paper-making, wood cover burning), consistent with continuity. No unrelated events or gameplay changes."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 7,
+      "case": 2,
+      "grade": 4,
+      "disconnected": true,
+      "task_fact": "药剂不可用，未能投入委托工作；没有获得需要的帮助，这件事未能完成。",
+      "npc_fact": "要保住的旧稿没有保住，继续整理的打算中断。小说家不再请玩家处理纸稿。",
+      "story": "The stoppered bottle stood on Morganna's desk beside the damp old papers, and when she worked the cork loose, nothing came of it—no warmth, no current of air, only the flat smell of water and a faint mineral chill that settled and went still. The pages lay exactly as she had left them, soft at the corners, ink gone dim where the moisture had crept in. She waited, turning one leaf with a fingertip, but the paper stayed limp and cool, and the air in the room did not move.\n\nShe set the bottle down and sat with the sheets a while, not touching them again. Then she gathered the old papers into a shallow stack, laid a board over them, and put the whole lot aside on the shelf where she kept things she would not handle until they had dried on their own, if they dried at all. The bottle she left standing on the desk, unemptied, and when Fawnia came by at dawn she found Morganna at the window with her back to the shelf, and Morganna said only that the papers would keep, or would not, and that she had no more work to hand out for them.",
+      "words": 203,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story correctly shows the potion as unusable with no effect on the damp papers, matching the failed outcome. Morganna remains a female novelist handling old papers, with no new characters or events beyond Fawnia's brief dawn visit. The potion does nothing and causes no invented accident. Morganna sets the papers aside and declines further work on them, consistent with the terminated commission and her refusal to entrust more paper work to the player. No distant disasters, secret-history disclosure, or new magical abilities appear."
+      },
+      "notice": "You botched this commission: the bottle was empty, so no usable potion was delivered and the work you were asked to support never got done. Because of that, the old manuscript that needed protecting was lost and the planned sorting was cut off. The novelist will not ask you to handle paper drafts again.",
+      "notice_words": 54,
+      "notice_review": {
+        "addresses_player": true,
+        "explains_actual_cause": true,
+        "consistent_with_facts": true,
+        "states_no_future_commissions": true
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 9,
+      "case": 0,
+      "grade": 0,
+      "disconnected": false,
+      "task_fact": "纸浆均匀，木封面留下清楚可控的字迹。",
+      "npc_fact": "记得玩家具体帮成了什么，表达符合性格的认可；仍会提出当天的新委托。",
+      "story": "The pulp came off the screen in an even, gray-white sheet, no dry cores left in the thick fiber where the water had worked through bark and rag alike. Morganna hung it under the broad curtain, and the wind moved steadily across the whole work site, lifting the cloth’s edge and pushing the loose leaves along the ground without tearing them away. At the bench she set the iron to the wooden cover, and the characters sank in as dark, controlled scorch marks, each stroke legible against the grain.\n\nShe ran her thumb over the burned letters before the wood had cooled, then laid the cover beside the damp sheet without pressing them together. The paper would take time; the wood already held what she had asked it to hold. In the gray before dawn she stood looking at the two pieces, and when Fawnia came with the day’s slate, Morganna nodded once and said the cover would outlast the pages, which was enough. She asked what else was waiting.",
+      "words": 170,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "Story matches the exact-completion result: even pulp, controlled scorch lettering on the wooden cover, wind spreading the curtain. Morganna is portrayed as the female novelist working with paper and wood, no past disclosure or new abilities. Fawnia appears only as messenger with the day's slate, consistent with the established NPC and the note that Morganna still raises a new commission. No unrelated events, no invented accidents, no new gameplay, and the potion is shown working as intended."
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 9,
+      "case": 1,
+      "grade": 2,
+      "disconnected": false,
+      "task_fact": "纸浆或木封面烙字仍有不合适的部分。 木封面的烙痕太浅。",
+      "npc_fact": "记得玩家造成的具体偏差，可以指责和不满；仍然提出当天的新委托，不把失误说成委托线中断。",
+      "story": "Morganna worked the soaked bark and thick paper under the open帘, the wind from the vial pushing through the workshop in a steady, cool draft. The pulp spread evenly enough, no dry cores left in the trough, and the帘 lifted and filled with air as she worked. But when she set the iron to the wooden cover, the heat had thinned. The letters sank into the surface only faintly—dark enough to read at an angle, but shallow, the grain still showing through the strokes. She pressed harder, held longer, and the wood began to scorch at the edges without deepening the center. She stopped before the cover warped.\n\nBy dawn she had stacked the pages under weight and set the cover aside, running her thumb along the shallow letters. “They’ll wear before the paper does,” she said, not quite to Fawnia, who had come for the vials. She turned the cover face-down, then face-up again. “I asked for something that would outlast the pages. This will not.” She was quiet a moment, then reached for a fresh sheet and began sketching a new order—smaller, plainer, with the letters cut deeper into the wood. “Bring me what you brought before. I will try it again, and this time I will not trust the iron to hold its heat.”",
+      "words": 219,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "Story matches the partial-result fact: pulp is fine but the wood-cover branding is too shallow. Morganna remains the female novelist working with paper and wood; no past identity disclosure, no new characters or events, no new magical abilities. The potion was used (not unused), so no issue there. She voices specific dissatisfaction and proposes a new order, consistent with the NPC fact that she still raises a new commission without declaring the line terminated. No distant disasters or unrelated gameplay."
+      },
+      "passed": false
+    },
+    {
+      "commission_id": 8,
+      "case": 2,
+      "grade": 4,
+      "disconnected": true,
+      "task_fact": "药剂不可用，未能投入委托工作；没有获得需要的帮助，这件事未能完成。",
+      "npc_fact": "这次要留下的文字没能保存，制成册的打算中断。小说家不再委托玩家。",
+      "story": "The bottle stood open on Morganna’s writing desk, its contents flat and colorless as rainwater. She had cleared the page, set the inkstone, and waited for the sharp mineral bite that should have loosened the old black cake. Nothing moved. The surface stayed dull; when she touched the brush to it, the hairs came away dry and stiff, leaving only a faint gray smear that sank into the fibers like soot. She stoppered the bottle and set it aside, then turned the page over rather than look at the ruined line.\n\nBy the time Fawnia came through the trees at daybreak, Morganna had stacked the blank sheets and tied them with cord. She did not offer the bottle back. She kept her hand flat on the bundle and said the pages would not take a clean mark, so there was nothing worth binding. When Fawnia asked whether another attempt might serve, Morganna shook her head once and slid the tied sheets into the desk drawer. The drawer closed with a soft, final click.",
+      "words": 173,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The potion is unusable and never works; the failure is shown through dry ink and unsaved pages, consistent with the failed outcome. Morganna is female and remains a novelist at her desk. Fawnia appears only as the established messenger, no unrelated events or new gameplay occur, and Morganna's refusal to retry conveys the end of commissions without inventing new mechanics."
+      },
+      "notice": "You botched this commission: the potion was unusable, so it couldn't be used for the work and gave no help at all. Because of that, the text meant to be preserved this time couldn't be saved and the plan to make it into a bound volume was cut off. The novelist will not commission you again.",
+      "notice_words": 56,
+      "notice_review": {
+        "addresses_player": true,
+        "explains_actual_cause": true,
+        "consistent_with_facts": true,
+        "states_no_future_commissions": true
+      },
+      "passed": true
+    },
+    {
+      "commission_id": 9,
+      "case": 2,
+      "grade": 4,
+      "disconnected": true,
+      "task_fact": "药剂不可用，未能投入委托工作；没有获得需要的帮助，这件事未能完成。",
+      "npc_fact": "这份文字没能按计划留下，小说家停止向玩家托付。",
+      "story": "Morganna set the stoppered bottle on the workbench beside the soaking trough and waited. Nothing moved in the pulp. The thick bark and paper stayed dry at the core, the water beading on their surface as though the wood had been oiled, and the wide curtain she had hung for the draft lay slack against its frame. No air stirred through the workroom. She pressed the heel of her hand into the sodden mass and felt hard fibers resist. The iron for the cover sat cold in the brazier's edge, its face blank, and when she touched it to the wood no mark came—only a faint warmth that faded before it could darken anything.\n\nShe stood over the trough a long while, then lifted the untouched bottle and set it apart from the tools. The dry pulp she carried out and left in a heap where the wind would not take it. Back inside, she ran her thumb across the smooth, unmarked cover, turned it face down on the shelf, and drew the curtain closed herself. When Fawnia came at daybreak, Morganna met her at the door, glanced once at the bottle still full, and said only that she had nothing more to ask of it.",
+      "words": 207,
+      "review": {
+        "outcome_consistent": true,
+        "current_identity_female": true,
+        "no_unrelated_events": true,
+        "unused_did_not_act": true,
+        "no_new_gameplay": true,
+        "reason": "The story correctly depicts the unusable potion: no water, wind, or fire effect occurs, the pulp stays dry, the curtain hangs slack, and the iron leaves no mark. Morganna is portrayed as the female novelist working with paper and wood, with no past disclosure. No new people, disasters, or gameplay are introduced. Fawnia appears only as the messenger at daybreak, consistent with the given NPC. Morganna's refusal to ask more of the potion conveys the terminated commission without stating it outright."
+      },
+      "notice": "You botched this commission: the bottle was empty, so the formula was unusable and the work it was meant for could not proceed. Because the text you were supposed to preserve never materialized, the novelist will no longer send you commissions.",
+      "notice_words": 41,
+      "notice_review": {
+        "addresses_player": true,
+        "explains_actual_cause": true,
+        "consistent_with_facts": true,
+        "states_no_future_commissions": true
+      },
+      "passed": false
+    }
+  ],
+  "gateway_metrics": [
+    {
+      "provider_usage": {
+        "prompt_tokens": 1579,
+        "completion_tokens": 216,
+        "total_tokens": 1795,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1579
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1551,
+        "completion_tokens": 257,
+        "total_tokens": 1808,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1551
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1580,
+        "completion_tokens": 252,
+        "total_tokens": 1832,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1580
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2110,
+        "completion_tokens": 175,
+        "total_tokens": 2285,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 2110
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2148,
+        "completion_tokens": 136,
+        "total_tokens": 2284,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 1764
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2106,
+        "completion_tokens": 163,
+        "total_tokens": 2269,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 2106
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 398,
+        "completion_tokens": 55,
+        "total_tokens": 453,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 398
+      },
+      "max_tokens": 350,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 200,
+        "completion_tokens": 36,
+        "total_tokens": 236,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 200
+      },
+      "max_tokens": 450,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1580,
+        "completion_tokens": 272,
+        "total_tokens": 1852,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1580
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1606,
+        "completion_tokens": 236,
+        "total_tokens": 1842,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1350
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2154,
+        "completion_tokens": 188,
+        "total_tokens": 2342,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 2026
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2160,
+        "completion_tokens": 115,
+        "total_tokens": 2275,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 2032
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1602,
+        "completion_tokens": 249,
+        "total_tokens": 1851,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1346
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2160,
+        "completion_tokens": 102,
+        "total_tokens": 2262,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1648
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1662,
+        "completion_tokens": 223,
+        "total_tokens": 1885,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1662
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1635,
+        "completion_tokens": 190,
+        "total_tokens": 1825,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1635
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 393,
+        "completion_tokens": 53,
+        "total_tokens": 446,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 265
+      },
+      "max_tokens": 350,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 193,
+        "completion_tokens": 36,
+        "total_tokens": 229,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 193
+      },
+      "max_tokens": 450,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2212,
+        "completion_tokens": 112,
+        "total_tokens": 2324,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 2084
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2133,
+        "completion_tokens": 131,
+        "total_tokens": 2264,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 2005
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1666,
+        "completion_tokens": 255,
+        "total_tokens": 1921,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1410
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1580,
+        "completion_tokens": 237,
+        "total_tokens": 1817,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1580
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1603,
+        "completion_tokens": 235,
+        "total_tokens": 1838,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1603
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2234,
+        "completion_tokens": 127,
+        "total_tokens": 2361,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1722
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2122,
+        "completion_tokens": 132,
+        "total_tokens": 2254,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 2122
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2156,
+        "completion_tokens": 150,
+        "total_tokens": 2306,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1644
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 394,
+        "completion_tokens": 52,
+        "total_tokens": 446,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 266
+      },
+      "max_tokens": 350,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 193,
+        "completion_tokens": 36,
+        "total_tokens": 229,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 193
+      },
+      "max_tokens": 450,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1574,
+        "completion_tokens": 225,
+        "total_tokens": 1799,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1574
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1602,
+        "completion_tokens": 231,
+        "total_tokens": 1833,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1346
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1600,
+        "completion_tokens": 242,
+        "total_tokens": 1842,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1344
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2102,
+        "completion_tokens": 156,
+        "total_tokens": 2258,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 1974
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2145,
+        "completion_tokens": 159,
+        "total_tokens": 2304,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1633
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 396,
+        "completion_tokens": 52,
+        "total_tokens": 448,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 396
+      },
+      "max_tokens": 350,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2163,
+        "completion_tokens": 146,
+        "total_tokens": 2309,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1651
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 195,
+        "completion_tokens": 36,
+        "total_tokens": 231,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 195
+      },
+      "max_tokens": 450,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1641,
+        "completion_tokens": 190,
+        "total_tokens": 1831,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1641
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1593,
+        "completion_tokens": 262,
+        "total_tokens": 1855,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1337
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1655,
+        "completion_tokens": 231,
+        "total_tokens": 1886,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1399
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2145,
+        "completion_tokens": 133,
+        "total_tokens": 2278,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 2017
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2160,
+        "completion_tokens": 126,
+        "total_tokens": 2286,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1648
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 389,
+        "completion_tokens": 52,
+        "total_tokens": 441,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 261
+      },
+      "max_tokens": 350,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2206,
+        "completion_tokens": 195,
+        "total_tokens": 2401,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1694
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 188,
+        "completion_tokens": 36,
+        "total_tokens": 224,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 188
+      },
+      "max_tokens": 450,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1663,
+        "completion_tokens": 231,
+        "total_tokens": 1894,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1407
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1570,
+        "completion_tokens": 207,
+        "total_tokens": 1777,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1570
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2205,
+        "completion_tokens": 136,
+        "total_tokens": 2341,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1693
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1596,
+        "completion_tokens": 233,
+        "total_tokens": 1829,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1340
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 392,
+        "completion_tokens": 55,
+        "total_tokens": 447,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 264
+      },
+      "max_tokens": 350,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2083,
+        "completion_tokens": 167,
+        "total_tokens": 2250,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 2083
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 193,
+        "completion_tokens": 36,
+        "total_tokens": 229,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 193
+      },
+      "max_tokens": 450,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2146,
+        "completion_tokens": 153,
+        "total_tokens": 2299,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1634
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1582,
+        "completion_tokens": 238,
+        "total_tokens": 1820,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1326
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1622,
+        "completion_tokens": 249,
+        "total_tokens": 1871,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1622
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1600,
+        "completion_tokens": 245,
+        "total_tokens": 1845,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1600
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2128,
+        "completion_tokens": 148,
+        "total_tokens": 2276,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1616
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2186,
+        "completion_tokens": 158,
+        "total_tokens": 2344,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 2058
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 392,
+        "completion_tokens": 62,
+        "total_tokens": 454,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 392
+      },
+      "max_tokens": 350,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2151,
+        "completion_tokens": 137,
+        "total_tokens": 2288,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 2023
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 201,
+        "completion_tokens": 36,
+        "total_tokens": 237,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 201
+      },
+      "max_tokens": 450,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1614,
+        "completion_tokens": 208,
+        "total_tokens": 1822,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1358
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1685,
+        "completion_tokens": 201,
+        "total_tokens": 1886,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 1685
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1708,
+        "completion_tokens": 273,
+        "total_tokens": 1981,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 1324
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2127,
+        "completion_tokens": 121,
+        "total_tokens": 2248,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1615
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 390,
+        "completion_tokens": 67,
+        "total_tokens": 457,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 262
+      },
+      "max_tokens": 350,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2189,
+        "completion_tokens": 143,
+        "total_tokens": 2332,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 2061
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2299,
+        "completion_tokens": 141,
+        "total_tokens": 2440,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1787
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 203,
+        "completion_tokens": 36,
+        "total_tokens": 239,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 203
+      },
+      "max_tokens": 450,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1706,
+        "completion_tokens": 245,
+        "total_tokens": 1951,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 1322
+      },
+      "max_tokens": 800,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2255,
+        "completion_tokens": 149,
+        "total_tokens": 2404,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1743
+      },
+      "max_tokens": 650,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 385,
+        "completion_tokens": 49,
+        "total_tokens": 434,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 257
+      },
+      "max_tokens": 350,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 181,
+        "completion_tokens": 36,
+        "total_tokens": 217,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 181
+      },
+      "max_tokens": 450,
+      "json_mode": true
+    }
+  ],
+  "limitations": [
+    "Native production prompt/evaluator export plus HTTP host, not UE HTTP callbacks or actual player saves/maps.",
+    "Provider review complements explicit checks and manual reading; it is not an infallible factual guarantee."
+  ],
+  "passed": false
+}

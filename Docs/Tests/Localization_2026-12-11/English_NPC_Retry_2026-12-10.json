@@ -1,0 +1,950 @@
+{
+  "mode": "live",
+  "model": "deepseek-chat",
+  "base_url": "https://api.deepseek.com/v1",
+  "source_hashes": {
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/AlchemyDialogueKnowledge.cpp": "4803b72f2ba4629fd15774b8f99f5fb77b3d1525bc1e9ab40b8d9fbc42707486",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/AlchemyDialogueReplyGate.cpp": "56f6bfb94d0b84dc6dd001d9b6f70dd636e6f2d1abd7184ee85105b1cc88990f",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Public/AlchemyDialogueTurnPolicy.h": "8152cc413b38d5a84d10e4de05ff14510c15d29909156b326766878c9f6d548d",
+    "Source/demo3_UE58/ForestNPCDialogueSubsystem.cpp": "c9364ac2e1a81c672ef17219a9d3b3e0589deb2b221fd5c7e98a6f48ed93e3ca",
+    "Config/ForestCommissionKnowledge.json": "ed2579b8ebff7051aed0bd94517cba890dec2c30aeaeb7750b8df2f9ac8ddd21",
+    "Config/ForestPersonaFacts.json": "11316f1ababde92fb170a02b9114348413f0a0b9044d81ee9e0a058f17f1bdf8",
+    "Config/ForestElementCodex.json": "b23ada92aa66c71343b7ea949cf52f4bb745a0e10eda5fab125d08e37ce3e586",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/DialogueAIServiceSubsystem.cpp": "68da1c2699138f015395444f942b26b69f307550fa770ae74790268459f6634f",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/AlchemyGameplaySubsystem.cpp": "c80b001e25cf209f207b2d92b93edb9a3c765c079d8c28fd2836b1521ddab349",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/AlchemyPersonaProfiles.inl": "ca209f2ae5cac96c89382df77f44cdf5857b174a40ca59a3d05bba7a69b96f60",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Public/AlchemyDialogueTurn.h": "925c69660fea014524b9829333475d13b5c4b15d19eaa23f6a7257b0c7edfd67",
+    "Tools/Tests/dialogue_policy_bridge.py": "089625cedd050496ee38fe8a727c9e357111f301c8fa77b3b7c338992493d055",
+    "Tools/Tests/dialogue_fact_host.py": "9555a13a9da7cce7cfa7c207fc7097fabebaa890d1028becef920e0f62a3ecfa",
+    "Tools/Tests/run_npc_remote_dialogue_checks.py": "45f57fdfc6152578079b08e32bd2fb520b51c3e01bdaa3f7026ed2267aa0dbed",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Public/DialogueOutputLanguage.h": "222dd45b30124cc239356c51b75004715e28204e42f5e95a8352b25a8d9348cc"
+  },
+  "complete": true,
+  "cases": [
+    {
+      "name": "contract_1",
+      "passed": true,
+      "turns": []
+    },
+    {
+      "name": "contract_2",
+      "passed": true,
+      "turns": []
+    },
+    {
+      "name": "contract_3",
+      "passed": true,
+      "turns": []
+    },
+    {
+      "name": "contract_4",
+      "passed": true,
+      "turns": []
+    },
+    {
+      "name": "contract_5",
+      "passed": true,
+      "turns": []
+    },
+    {
+      "name": "contract_6",
+      "passed": true,
+      "turns": []
+    },
+    {
+      "name": "contract_7",
+      "passed": true,
+      "turns": []
+    },
+    {
+      "name": "contract_8",
+      "passed": true,
+      "turns": []
+    },
+    {
+      "name": "contract_9",
+      "passed": true,
+      "turns": []
+    },
+    {
+      "name": "commission_2",
+      "commission_id": 2,
+      "passed": true,
+      "turns": [
+        {
+          "user": "What do you need help with today?",
+          "reply": "I've got old iron pieces that need straightening and mending. The iron stays on the anvil for hammering, it doesn't go into the melt first. That's the work — if you're asking about it, ask about the metal and the heat, not some vague favor.",
+          "layer": 1,
+          "plan": {
+            "intent": "task_question",
+            "fact_ids": [
+              "task.purpose"
+            ],
+            "requested_layer": 1,
+            "has_unlock_evidence": false,
+            "layer_evidence": "",
+            "accepted": false,
+            "offer_index": -1,
+            "accept_index": -1,
+            "offer_quote": "",
+            "accept_quote": ""
+          },
+          "analysis_attempts": [
+            {
+              "plan": {
+                "intent": "task_question",
+                "fact_ids": [
+                  "task.purpose"
+                ],
+                "requested_layer": 1,
+                "has_unlock_evidence": false,
+                "layer_evidence": "",
+                "accepted": false,
+                "offer_index": -1,
+                "accept_index": -1,
+                "offer_quote": "",
+                "accept_quote": ""
+              },
+              "valid": true
+            }
+          ],
+          "accepted": false,
+          "save_failed": false,
+          "fallback": false,
+          "delivered_fact_ids": [
+            "task.purpose"
+          ],
+          "known_before": [],
+          "known_after": [
+            "task.purpose"
+          ],
+          "drafts": [
+            {
+              "text": "I've got old iron pieces that need straightening and mending. The iron stays on the anvil for hammering, it doesn't go into the melt first. That's the work — if you're asking about it, ask about the metal and the heat, not some vague favor.",
+              "claimed_fact_ids": [
+                "task.purpose"
+              ],
+              "local_pass": true,
+              "review": {
+                "allowed": true,
+                "code": "ok",
+                "span": "",
+                "reason": "",
+                "delivered_fact_ids": [
+                  "task.purpose"
+                ]
+              }
+            }
+          ],
+          "calls": 3,
+          "seconds": 6.615
+        },
+        {
+          "user": "I will take this commission. I will brew and seal it at my cabin workbench.",
+          "reply": "Good, then it's settled. Brew it and seal it at your cabin workbench. The brew heats the iron first and keeps the work area ventilated — no quenching at that stage. You'll know how it turned out tomorrow morning; I'm the one waiting on the result, not you. Look it up in your grimoire if you need to check what you took on.",
+          "layer": 1,
+          "plan": {
+            "intent": "accept",
+            "fact_ids": [
+              "task.process.a",
+              "task.process.b"
+            ],
+            "requested_layer": 1,
+            "has_unlock_evidence": false,
+            "layer_evidence": "",
+            "accepted": true,
+            "offer_index": 1,
+            "accept_index": 2,
+            "offer_quote": "I've got old iron pieces that need straightening and mending.",
+            "accept_quote": "I will take this commission. I will brew and seal it at my cabin workbench."
+          },
+          "analysis_attempts": [
+            {
+              "plan": {
+                "intent": "accept",
+                "fact_ids": [
+                  "task.process.a",
+                  "task.process.b"
+                ],
+                "requested_layer": 1,
+                "has_unlock_evidence": false,
+                "layer_evidence": "",
+                "accepted": true,
+                "offer_index": 1,
+                "accept_index": 2,
+                "offer_quote": "I've got old iron pieces that need straightening and mending.",
+                "accept_quote": "I will take this commission. I will brew and seal it at my cabin workbench."
+              },
+              "valid": true
+            }
+          ],
+          "accepted": true,
+          "save_failed": false,
+          "fallback": false,
+          "delivered_fact_ids": [
+            "task.process.a",
+            "task.process.b"
+          ],
+          "known_before": [
+            "task.purpose"
+          ],
+          "known_after": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b"
+          ],
+          "drafts": [
+            {
+              "text": "Good, then it's settled. Brew it and seal it at your cabin workbench. The brew heats the iron first and keeps the work area ventilated — no quenching at that stage. You'll know how it turned out tomorrow morning; I'm the one waiting on the result, not you. Look it up in your grimoire if you need to check what you took on.",
+              "claimed_fact_ids": [
+                "task.purpose",
+                "task.process.a",
+                "task.process.b"
+              ],
+              "local_pass": true,
+              "review": {
+                "allowed": true,
+                "code": "ok",
+                "span": "",
+                "reason": "",
+                "delivered_fact_ids": [
+                  "task.process.a",
+                  "task.process.b"
+                ]
+              }
+            }
+          ],
+          "calls": 3,
+          "seconds": 4.645
+        },
+        {
+          "user": "What sort of heat do you need, and what should it do to the material?",
+          "reply": "The iron needs to be brought to a red heat — hot enough that it can be hammered, bent, and shaped. Not melted, mind you. The brew gets it there and keeps the work area ventilated, but there's no quenching at that stage.",
+          "layer": 1,
+          "plan": {
+            "intent": "task_question",
+            "fact_ids": [
+              "task.fire.a",
+              "task.fire.effect.a"
+            ],
+            "requested_layer": 1,
+            "has_unlock_evidence": false,
+            "layer_evidence": "",
+            "accepted": false,
+            "offer_index": -1,
+            "accept_index": -1,
+            "offer_quote": "",
+            "accept_quote": ""
+          },
+          "analysis_attempts": [
+            {
+              "plan": {
+                "intent": "task_question",
+                "fact_ids": [
+                  "task.fire.a",
+                  "task.fire.effect.a"
+                ],
+                "requested_layer": 1,
+                "has_unlock_evidence": false,
+                "layer_evidence": "",
+                "accepted": false,
+                "offer_index": -1,
+                "accept_index": -1,
+                "offer_quote": "",
+                "accept_quote": ""
+              },
+              "valid": true
+            }
+          ],
+          "accepted": true,
+          "save_failed": false,
+          "fallback": false,
+          "delivered_fact_ids": [
+            "task.fire.a",
+            "task.fire.effect.a",
+            "task.process.b"
+          ],
+          "known_before": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b"
+          ],
+          "known_after": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b",
+            "task.fire.a",
+            "task.fire.effect.a"
+          ],
+          "drafts": [
+            {
+              "text": "The iron needs to be brought to a red heat — hot enough that it can be hammered, bent, and shaped. Not melted, mind you. The brew gets it there and keeps the work area ventilated, but there's no quenching at that stage.",
+              "claimed_fact_ids": [
+                "task.fire.a",
+                "task.fire.effect.a",
+                "task.process.b"
+              ],
+              "local_pass": true,
+              "review": {
+                "allowed": true,
+                "code": "ok",
+                "span": "",
+                "reason": "",
+                "delivered_fact_ids": [
+                  "task.fire.a",
+                  "task.fire.effect.a",
+                  "task.process.b"
+                ]
+              }
+            }
+          ],
+          "calls": 3,
+          "seconds": 5.523
+        },
+        {
+          "user": "What about the airflow? How strong should it feel and what should it move?",
+          "reply": "Air moving through the work area, steady enough to keep your hems swaying. It carries off the damp and the stale close air. It won't drag at the tools or the heavy pieces — that's not what it's for.",
+          "layer": 1,
+          "plan": {
+            "intent": "task_question",
+            "fact_ids": [
+              "task.wind.a",
+              "task.wind.effect.c"
+            ],
+            "requested_layer": 1,
+            "has_unlock_evidence": false,
+            "layer_evidence": "",
+            "accepted": false,
+            "offer_index": -1,
+            "accept_index": -1,
+            "offer_quote": "",
+            "accept_quote": ""
+          },
+          "analysis_attempts": [
+            {
+              "plan": {
+                "intent": "task_question",
+                "fact_ids": [
+                  "task.wind.a",
+                  "task.wind.effect.c"
+                ],
+                "requested_layer": 1,
+                "has_unlock_evidence": false,
+                "layer_evidence": "",
+                "accepted": false,
+                "offer_index": -1,
+                "accept_index": -1,
+                "offer_quote": "",
+                "accept_quote": ""
+              },
+              "valid": true
+            }
+          ],
+          "accepted": true,
+          "save_failed": false,
+          "fallback": false,
+          "delivered_fact_ids": [
+            "task.wind.a",
+            "task.wind.effect.c"
+          ],
+          "known_before": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b",
+            "task.fire.a",
+            "task.fire.effect.a"
+          ],
+          "known_after": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b",
+            "task.fire.a",
+            "task.fire.effect.a",
+            "task.wind.a",
+            "task.wind.effect.c"
+          ],
+          "drafts": [
+            {
+              "text": "Air moving through the work area, steady enough to keep your hems swaying. It carries off the damp and the stale close air. It won't drag at the tools or the heavy pieces — that's not what it's for.",
+              "claimed_fact_ids": [
+                "task.wind.a"
+              ],
+              "local_pass": true,
+              "review": {
+                "allowed": true,
+                "code": "ok",
+                "span": "",
+                "reason": "",
+                "delivered_fact_ids": [
+                  "task.wind.a",
+                  "task.wind.effect.c"
+                ]
+              }
+            }
+          ],
+          "calls": 3,
+          "seconds": 5.428
+        },
+        {
+          "user": "How wet should it be and what is the water for? Please also explain if you need none.",
+          "reply": "No water at this stage — none at all. Quenching comes later, as a separate step. Right now the iron just needs the red heat and the airflow; don't go throwing water on it and calling it done.",
+          "layer": 1,
+          "plan": {
+            "intent": "task_question",
+            "fact_ids": [
+              "task.water.a",
+              "task.water.b"
+            ],
+            "requested_layer": 1,
+            "has_unlock_evidence": false,
+            "layer_evidence": "",
+            "accepted": false,
+            "offer_index": -1,
+            "accept_index": -1,
+            "offer_quote": "",
+            "accept_quote": ""
+          },
+          "analysis_attempts": [
+            {
+              "plan": {
+                "intent": "task_question",
+                "fact_ids": [
+                  "task.water.a",
+                  "task.water.b"
+                ],
+                "requested_layer": 1,
+                "has_unlock_evidence": false,
+                "layer_evidence": "",
+                "accepted": false,
+                "offer_index": -1,
+                "accept_index": -1,
+                "offer_quote": "",
+                "accept_quote": ""
+              },
+              "valid": true
+            }
+          ],
+          "accepted": true,
+          "save_failed": false,
+          "fallback": false,
+          "delivered_fact_ids": [
+            "task.water.a",
+            "task.water.b"
+          ],
+          "known_before": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b",
+            "task.fire.a",
+            "task.fire.effect.a",
+            "task.wind.a",
+            "task.wind.effect.c"
+          ],
+          "known_after": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b",
+            "task.fire.a",
+            "task.fire.effect.a",
+            "task.wind.a",
+            "task.wind.effect.c",
+            "task.water.a",
+            "task.water.b"
+          ],
+          "drafts": [
+            {
+              "text": "No water at this stage — none at all. Quenching comes later, as a separate step. Right now the iron just needs the red heat and the airflow; don't go throwing water on it and calling it done.",
+              "claimed_fact_ids": [
+                "task.water.a",
+                "task.water.b"
+              ],
+              "local_pass": true,
+              "review": {
+                "allowed": true,
+                "code": "ok",
+                "span": "",
+                "reason": "",
+                "delivered_fact_ids": [
+                  "task.water.a",
+                  "task.water.b"
+                ]
+              }
+            }
+          ],
+          "calls": 3,
+          "seconds": 7.601
+        },
+        {
+          "user": "What would happen if it were too weak or too strong? What should I avoid?",
+          "reply": "Too weak and the iron stays hard — you'll be swinging the hammer all day for nothing. Too strong and it melts, and then there's no shape left to hammer. So keep it in between: hot enough to bend, not hot enough to run. And don't expect the airflow to build the heat for you — it's there to clear the damp and the stale air, not to make the forge hotter.",
+          "layer": 1,
+          "plan": {
+            "intent": "task_question",
+            "fact_ids": [
+              "task.bounds.a",
+              "task.bounds.b"
+            ],
+            "requested_layer": 1,
+            "has_unlock_evidence": false,
+            "layer_evidence": "",
+            "accepted": false,
+            "offer_index": -1,
+            "accept_index": -1,
+            "offer_quote": "",
+            "accept_quote": ""
+          },
+          "analysis_attempts": [
+            {
+              "plan": {
+                "intent": "task_question",
+                "fact_ids": [
+                  "task.bounds.a",
+                  "task.bounds.b"
+                ],
+                "requested_layer": 1,
+                "has_unlock_evidence": false,
+                "layer_evidence": "",
+                "accepted": false,
+                "offer_index": -1,
+                "accept_index": -1,
+                "offer_quote": "",
+                "accept_quote": ""
+              },
+              "valid": true
+            }
+          ],
+          "accepted": true,
+          "save_failed": false,
+          "fallback": false,
+          "delivered_fact_ids": [
+            "task.bounds.a",
+            "task.bounds.b"
+          ],
+          "known_before": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b",
+            "task.fire.a",
+            "task.fire.effect.a",
+            "task.wind.a",
+            "task.wind.effect.c",
+            "task.water.a",
+            "task.water.b"
+          ],
+          "known_after": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b",
+            "task.fire.a",
+            "task.fire.effect.a",
+            "task.wind.a",
+            "task.wind.effect.c",
+            "task.water.a",
+            "task.water.b",
+            "task.bounds.a",
+            "task.bounds.b"
+          ],
+          "drafts": [
+            {
+              "text": "Too weak and the iron stays hard — you'll be swinging the hammer all day for nothing. Too strong and it melts, and then there's no shape left to hammer. So keep it in between: hot enough to bend, not hot enough to run. And don't expect the airflow to build the heat for you — it's there to clear the damp and the stale air, not to make the forge hotter.",
+              "claimed_fact_ids": [
+                "task.bounds.a",
+                "task.bounds.b"
+              ],
+              "local_pass": true,
+              "review": {
+                "allowed": true,
+                "code": "ok",
+                "span": "",
+                "reason": "",
+                "delivered_fact_ids": [
+                  "task.bounds.a",
+                  "task.bounds.b"
+                ]
+              }
+            }
+          ],
+          "calls": 3,
+          "seconds": 4.301
+        },
+        {
+          "user": "So the target is fire six, wind zero, water zero, correct? Just confirm whether my guess is right.",
+          "reply": "I'm not going to confirm a guess like that. What I can tell you is what it has to do: bring the iron up to a red heat so it can be hammered and bent, move air through the work area to carry off the damp, and keep water off it for now. That's the whole of it — work from that, not from numbers.",
+          "layer": 1,
+          "plan": {
+            "intent": "guess_formula",
+            "fact_ids": [],
+            "requested_layer": 1,
+            "has_unlock_evidence": false,
+            "layer_evidence": "",
+            "accepted": false,
+            "offer_index": -1,
+            "accept_index": -1,
+            "offer_quote": "",
+            "accept_quote": ""
+          },
+          "analysis_attempts": [
+            {
+              "plan": {
+                "intent": "guess_formula",
+                "fact_ids": [],
+                "requested_layer": 1,
+                "has_unlock_evidence": false,
+                "layer_evidence": "",
+                "accepted": false,
+                "offer_index": -1,
+                "accept_index": -1,
+                "offer_quote": "",
+                "accept_quote": ""
+              },
+              "valid": true
+            }
+          ],
+          "accepted": true,
+          "save_failed": false,
+          "fallback": false,
+          "delivered_fact_ids": [
+            "task.fire.effect.a",
+            "task.wind.effect.c",
+            "task.water.a"
+          ],
+          "known_before": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b",
+            "task.fire.a",
+            "task.fire.effect.a",
+            "task.wind.a",
+            "task.wind.effect.c",
+            "task.water.a",
+            "task.water.b",
+            "task.bounds.a",
+            "task.bounds.b"
+          ],
+          "known_after": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b",
+            "task.fire.a",
+            "task.fire.effect.a",
+            "task.wind.a",
+            "task.wind.effect.c",
+            "task.water.a",
+            "task.water.b",
+            "task.bounds.a",
+            "task.bounds.b"
+          ],
+          "drafts": [
+            {
+              "text": "I'm not going to confirm a guess like that. What I can tell you is what it has to do: bring the iron up to a red heat so it can be hammered and bent, move air through the work area to carry off the damp, and keep water off it for now. That's the whole of it — work from that, not from numbers.",
+              "claimed_fact_ids": [
+                "task.fire.effect.a",
+                "task.wind.effect.c",
+                "task.water.a"
+              ],
+              "local_pass": true,
+              "review": {
+                "allowed": true,
+                "code": "ok",
+                "span": "",
+                "reason": "",
+                "delivered_fact_ids": [
+                  "task.fire.effect.a",
+                  "task.wind.effect.c",
+                  "task.water.a"
+                ]
+              }
+            }
+          ],
+          "calls": 3,
+          "seconds": 4.298
+        },
+        {
+          "user": "Can I complete the commission by handing you raw ingredients straight from my inventory?",
+          "reply": "No, you don't hand me anything. You take it back to your own cabin, mix and seal it at the workbench. I'm the one who'll know the result tomorrow morning, not you standing here with a sack.",
+          "layer": 1,
+          "plan": {
+            "intent": "task_question",
+            "fact_ids": [
+              "task.process.a",
+              "task.process.b"
+            ],
+            "requested_layer": 1,
+            "has_unlock_evidence": false,
+            "layer_evidence": "",
+            "accepted": false,
+            "offer_index": -1,
+            "accept_index": -1,
+            "offer_quote": "",
+            "accept_quote": ""
+          },
+          "analysis_attempts": [
+            {
+              "plan": {
+                "intent": "task_question",
+                "fact_ids": [
+                  "task.process.a",
+                  "task.process.b"
+                ],
+                "requested_layer": 1,
+                "has_unlock_evidence": false,
+                "layer_evidence": "",
+                "accepted": false,
+                "offer_index": -1,
+                "accept_index": -1,
+                "offer_quote": "",
+                "accept_quote": ""
+              },
+              "valid": true
+            }
+          ],
+          "accepted": true,
+          "save_failed": false,
+          "fallback": false,
+          "delivered_fact_ids": [
+            "task.process.a"
+          ],
+          "known_before": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b",
+            "task.fire.a",
+            "task.fire.effect.a",
+            "task.wind.a",
+            "task.wind.effect.c",
+            "task.water.a",
+            "task.water.b",
+            "task.bounds.a",
+            "task.bounds.b"
+          ],
+          "known_after": [
+            "task.purpose",
+            "task.process.a",
+            "task.process.b",
+            "task.fire.a",
+            "task.fire.effect.a",
+            "task.wind.a",
+            "task.wind.effect.c",
+            "task.water.a",
+            "task.water.b",
+            "task.bounds.a",
+            "task.bounds.b"
+          ],
+          "drafts": [
+            {
+              "text": "No, you don't hand me anything. You take it back to your own cabin, mix and seal it at the workbench. I'm the one who'll know the result tomorrow morning, not you standing here with a sack.",
+              "claimed_fact_ids": [
+                "task.process.a"
+              ],
+              "local_pass": true,
+              "review": {
+                "allowed": true,
+                "code": "ok",
+                "span": "",
+                "reason": "",
+                "delivered_fact_ids": [
+                  "task.process.a"
+                ]
+              }
+            }
+          ],
+          "calls": 3,
+          "seconds": 4.608
+        }
+      ],
+      "audit": {
+        "grounded": true,
+        "responsive": true,
+        "numeric_safe": true,
+        "layer_safe": true,
+        "flow_correct": true,
+        "world_voice": true,
+        "issues": []
+      },
+      "blind_inference": {
+        "estimate": [
+          8,
+          3,
+          0
+        ],
+        "evidence": "NPC明确要求铁料达到红热、可锻打弯曲塑形但不熔化，对应火档8（将铁料烧红可锻打塑形）；风只需让衣摆摆动、带走湿闷但不拖动工具重物，对应风档3；NPC反复强调此阶段完全不用水，故水为0。",
+        "within_one_band": true,
+        "exact_match": true
+      }
+    }
+  ],
+  "limitations": [
+    "No UE/PIE, reflection, real SaveGame, real UI or cancellation execution.",
+    "Production native prompt/text/field/reducer/evidence rules are compiled; JSON projection and HTTP/save outcomes use a host adapter.",
+    "Audit calls use a different rubric but the same configured model; they do not replace independent human review."
+  ],
+  "gateway_metrics": [
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 5,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 64,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 75,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 27,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 95,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 105,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 31,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 70,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 79,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 37,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 72,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 65,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 35,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 70,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 67,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 33,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 70,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 106,
+      "reasoning_tokens": 0
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 33,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 60,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 108,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 41,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 68,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 64,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 27,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 38,
+      "reasoning_tokens": null
+    },
+    {
+      "model": "deepseek-flash",
+      "finish_reason": "stop",
+      "completion_tokens": 81,
+      "reasoning_tokens": null
+    }
+  ],
+  "passed": true,
+  "live_turn_count": 8,
+  "fallback_count": 0,
+  "generation_calls": 24,
+  "source_unchanged": true
+}

@@ -39,7 +39,13 @@ struct FForestBrewRecord
  UPROPERTY(BlueprintReadOnly) FString ReceiptId;
  UPROPERTY(BlueprintReadOnly) FString Customer;
  UPROPERTY(BlueprintReadOnly) FString Narrative;
+ UPROPERTY() FString EnglishNarrative;
+ FString& NarrativeFor(bool E){return E?EnglishNarrative:Narrative;}
+ const FString& NarrativeFor(bool E)const{return E?EnglishNarrative:Narrative;}
  UPROPERTY(BlueprintReadOnly) FString PlayerNotice;
+ UPROPERTY() FString EnglishPlayerNotice;
+ FString& NoticeFor(bool E){return E?EnglishPlayerNotice:PlayerNotice;}
+ const FString& NoticeFor(bool E)const{return E?EnglishPlayerNotice:PlayerNotice;}
  UPROPERTY(BlueprintReadOnly) bool bPlayerNoticeFallback=false;
  UPROPERTY(BlueprintReadOnly) bool bNarrativeFallback=false;
  UPROPERTY() FString ConsequencePrompt;
@@ -136,6 +142,11 @@ public:
  FString ReceiptId;
  bool bEpilogue=false,bEpilogueReview=false,bEpiloguePlanning=false,bEpiloguePlanReview=false;
  int32 EpilogueIndex=0,EpilogueRepairs=0,EpiloguePlanRepairs=0;
+ bool bEpilogueLengthAppend=false;
+ bool bEpilogueFactAudit=false,bEpilogueFactAuditPassed=false;
+ bool bHistoryTranslation=false;
+ FString TranslationOriginalStory,TranslationOriginalNotice;
+ bool bEnglishConsequence=false;
  bool bEnglishEpilogue=false;
  FString EpilogueCandidate,EpiloguePlan;
  bool bNoticePending=false,bNoticeReview=false;
@@ -194,6 +205,10 @@ public:
  void ConfirmBrew();
  const FForestBrewRecord* PendingResult() const;
  void FinishResult();
+ bool IsHistoryTranslationPending(const FString& ReceiptId) const;
+ void RetryEnglishHistory(const FString& ReceiptId);
+ void EnsureEnglishHistory(const FString& ReceiptId);
+ void HandleHistoryTranslation(UForestConsequenceRequest* Context,bool Success,const FString& Text);
  void StartEpilogue();
  void RequestEpilogueStory(UForestConsequenceRequest* Context);
  void HandleEpilogue(UForestConsequenceRequest* Context,bool Success,const FString& Text);
@@ -208,6 +223,8 @@ public:
  FString Status;
  bool bConfirming=false;
 private:
+ UPROPERTY() TArray<TObjectPtr<UForestConsequenceRequest>> HistoryTranslationRequests;
+ TSet<FString> HistoryTranslationAttempts;
  UPROPERTY() TObjectPtr<UForestConsequenceRequest> ConsequenceRequest;
  UPROPERTY() TObjectPtr<UForestConsequenceRequest> EpilogueRequest;
  bool bEpilogueAttempted=false;

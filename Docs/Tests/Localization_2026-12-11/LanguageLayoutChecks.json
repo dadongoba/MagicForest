@@ -1,0 +1,91 @@
+{
+  "passed": true,
+  "player_locale_unchanged": true,
+  "type": "actual Slate workbench with authoring fixture, not gameplay",
+  "frames": [
+    {
+      "file": "zh-Hans_1620_1250.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": false,
+      "width": 1620,
+      "height": 1250
+    },
+    {
+      "file": "zh-Hans_1620_1250_long.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": true,
+      "width": 1620,
+      "height": 1250
+    },
+    {
+      "file": "zh-Hans_1000_1000.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": false,
+      "width": 1000,
+      "height": 1000
+    },
+    {
+      "file": "zh-Hans_1000_1000_long.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": true,
+      "width": 1000,
+      "height": 1000
+    },
+    {
+      "file": "zh-Hans_720_900.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": false,
+      "width": 720,
+      "height": 900
+    },
+    {
+      "file": "zh-Hans_720_900_long.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": true,
+      "width": 720,
+      "height": 900
+    },
+    {
+      "file": "en_1620_1250.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": false,
+      "width": 1620,
+      "height": 1250
+    },
+    {
+      "file": "en_1620_1250_long.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": true,
+      "width": 1620,
+      "height": 1250
+    },
+    {
+      "file": "en_1000_1000.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": false,
+      "width": 1000,
+      "height": 1000
+    },
+    {
+      "file": "en_1000_1000_long.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": true,
+      "width": 1000,
+      "height": 1000
+    },
+    {
+      "file": "en_720_900.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": false,
+      "width": 720,
+      "height": 900
+    },
+    {
+      "file": "en_720_900_long.png",
+      "rendered_and_buttons_fixed": true,
+      "long_text": true,
+      "width": 720,
+      "height": 900
+    }
+  ]
+}

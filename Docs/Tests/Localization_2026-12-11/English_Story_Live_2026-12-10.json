@@ -1,0 +1,1196 @@
+{
+  "complete": true,
+  "limitations": [
+    "Synthetic result fixtures and HTTP host using production prompt literals; not UE state/callback/save/UI execution.",
+    "Semantic reviewer is the same provider; human reading remains necessary."
+  ],
+  "source_sha256": {
+    "epilogue": "a7fa8e91ad21e4795a2233a3a234ff84c7e2be9750d1e9706565aaa03313887c",
+    "travel": "35bf04fe181392ee7e525c069b589028cdcf15d7c07e69d1d1e32e1ffda62c32"
+  },
+  "epilogues": [
+    {
+      "index": 0,
+      "name": "Natta",
+      "passed": true,
+      "text": "Three days after the new furnace wall dried, Natta opened the fire and found the old iron pieces could still take a weld. She had cleaned and heated them, fed the coals with the bellows until the joints closed, and by the third evening the repaired brackets and hinges lay on the bench, dark with oil and use. The furnace worked. The work was not perfect—some of the old pieces she had straightened on the second day still held a slight bend—but the weld itself was sound, and she had kept the washing water and the offcuts to prove where the metal came from.\n\nOn the fourth morning, a neighbour from the next village arrived with two men and a cart. He said his forge had lost a bundle of old fittings in the spring floods, and that Natta’s finished pieces matched the weight and shape. He did not shout. He stood in her doorway with the cart behind him and asked her to hand over what she had made, or pay for the iron.\n\nNatta set the repaired bracket on the anvil. She showed him the weld seam, the way the old pitting ran through the join, the washed scale in her bucket. The neighbour looked, and then said the pitting could have come from anywhere. His companions moved closer to the bench. Natta understood that proof alone would not settle it. She could give up half the finished pieces and keep the rest, or she could hold the whole bench and risk a fight in a village where she had only just lit her fire.\n\nShe sent word to the witch, asking for a reading of the weld marks against the old scrap she had kept. While she waited, she did not melt the pieces down. She covered the bench and stood by the furnace door, and when the neighbour reached for the bracket, she put her hand on the tongs.\n\nThe witch came before noon. You looked at the seam, the washed scale, the bend that remained from the second day’s incomplete work, and said the weld carried the same grit as the scrap pile behind Natta’s shed. The neighbour listened. He did not apologise. He said the village would decide.\n\nThat evening the village met and ruled that Natta could keep her forge, but that any iron brought from outside the village must be logged with its source before it touches her fire. Natta accepted. She did not thank the neighbour. She did not pretend the ruling was fair. She banked the coals, hung the tongs, and sat by the furnace she had dried and lit herself.\n\nThe road to the market town still runs past her door. She has not taken it. The forge is warm, the dispute is not finished, and she wants to see what the logging rule costs her before she decides whether to leave the forest or stay and make the rule work.",
+      "word_count": 494,
+      "runs": [
+        {
+          "kind": "plan",
+          "value": {
+            "new_event": "Natta的炉子修好后，邻村铁匠带人上门，要求她交出用旧铁件锻接的成品，声称那是他们丢失的料。Natta知道料是拆自本村废件，但对方人多势众，她需要女巫帮她证明锻接痕迹与旧件匹配，同时决定是硬扛还是让出部分成品换平安。",
+            "causal_links": [
+              {
+                "meta_event_id": "E1",
+                "role": "condition",
+                "consequence_used": "炉壁烘干后炉子能开火，Natta才有底气接邻村订单，也才招来这场纠纷。"
+              },
+              {
+                "meta_event_id": "E2",
+                "role": "obstacle",
+                "consequence_used": "旧铁件校正没全做好，部分成品仍有瑕疵，邻村人借此咬定料是他们的，Natta无法用完美成品自证。"
+              },
+              {
+                "meta_event_id": "E3",
+                "role": "choice",
+                "consequence_used": "旧铁件锻接成功，Natta选择用锻接痕迹和清洗记录作证据，而不是直接熔掉成品息事宁人。"
+              }
+            ],
+            "career_life_resolution": "Natta保住铁匠身份，但被迫接受村中公议：以后接外村旧料需登记来源。她开始考虑是否离开森林去更讲规矩的集镇开炉，但尚未决定。",
+            "past_present_choice": "三天里炉子从烘干到锻接，Natta亲手把废件变成能用的东西；她不愿因一次纠纷就放弃这间刚能开火的炉子，但也清楚自己需要更可靠的凭据和盟友。",
+            "departure_decision": "暂时留下。炉子刚修好，纠纷也刚起，她选择先处理完这场公议再考虑去留。"
+          }
+        },
+        {
+          "kind": "plan_review",
+          "value": {
+            "causal_valid": true,
+            "history_consistent": true,
+            "character_consistent": true,
+            "resolution_supported": true,
+            "reason": "候选结局具体使用了E1炉壁烘干（开炉接单的前提）、E2校正未完成（成品瑕疵成为对方质疑的抓手）、E3锻接成功（选择以锻接痕迹和清洗记录自证而非熔毁），因果链真实对应本局结果，未将结果封装为类比。三天内实际结果（炉壁可开炉、旧件仍有待修部位、旧铁件锻接后可用）均未被改写，断线方向与物件归属（旧铁件成品仍在Natta手中）保持一致。未合并其他主角过去，未无动机颠覆Natta性格；职业与去留落点（保住铁匠身份、接受登记来源的公议、考虑离开但暂留）基于真实条件与风险，未替玩家女巫作重大决定，也未强制玩家换职业或长期受雇。新增邻村纠纷属允许的后续事件，不违反no_future_commissions（该限制仅针对向女巫求药，此处未涉及）。"
+          }
+        },
+        {
+          "kind": "story",
+          "text": "Three days after the new furnace wall dried, Natta opened the fire and found the old iron pieces could still take a weld. She had cleaned and heated them, fed the coals with the bellows until the joints closed, and by the third evening the repaired brackets and hinges lay on the bench, dark with oil and use. The furnace worked. The work was not perfect—some of the old pieces she had straightened on the second day still held a slight bend—but the weld itself was sound, and she had kept the washing water and the offcuts to prove where the metal came from.\n\nOn the fourth morning, a neighbour from the next village arrived with two men and a cart. He said his forge had lost a bundle of old fittings in the spring floods, and that Natta’s finished pieces matched the weight and shape. He did not shout. He stood in her doorway with the cart behind him and asked her to hand over what she had made, or pay for the iron.\n\nNatta set the repaired bracket on the anvil. She showed him the weld seam, the way the old pitting ran through the join, the washed scale in her bucket. The neighbour looked, and then said the pitting could have come from anywhere. His companions moved closer to the bench. Natta understood that proof alone would not settle it. She could give up half the finished pieces and keep the rest, or she could hold the whole bench and risk a fight in a village where she had only just lit her fire.\n\nShe sent word to the witch, asking for a reading of the weld marks against the old scrap she had kept. While she waited, she did not melt the pieces down. She covered the bench and stood by the furnace door, and when the neighbour reached for the bracket, she put her hand on the tongs.\n\nThe witch came before noon. You looked at the seam, the washed scale, the bend that remained from the second day’s incomplete work, and said the weld carried the same grit as the scrap pile behind Natta’s shed. The neighbour listened. He did not apologise. He said the village would decide.\n\nThat evening the village met and ruled that Natta could keep her forge, but that any iron brought from outside the village must be logged with its source before it touches her fire. Natta accepted. She did not thank the neighbour. She did not pretend the ruling was fair. She banked the coals, hung the tongs, and sat by the furnace she had dried and lit herself.\n\nThe road to the market town still runs past her door. She has not taken it. The forge is warm, the dispute is not finished, and she wants to see what the logging rule costs her before she decides whether to leave the forest or stay and make the rule work.",
+          "words": 494
+        },
+        {
+          "kind": "review",
+          "value": {
+            "facts_consistent": true,
+            "disclosures_safe": true,
+            "no_added_people": true,
+            "chronology_consistent": true,
+            "woven_not_recapped": true,
+            "causally_grounded": true,
+            "reason": "正文把E1烘干开炉作为接单与纠纷的前提，E2未完全校正的旧件瑕疵成为邻村人质疑的借口，E3锻接成功与保留清洗记录、断口痕迹成为Natta选择自证而非熔毁的依据，三条meta事件均作为新事件的条件、阻碍或选择真实发挥作用。Natta、Fawnia、Morganna均为女性，代词无误；未泄露未披露往事；新人物为邻村铁匠及同伴，属结局后合理新增，未被冒充为三天内已交往事实；时间从第三天傍晚到第四天及之后，因果连贯；人物篇以Natta为中心，森林整体日常未另起三份人物故事；正文讲述角色生活与选择，未解释生成约束或替因果辩护。"
+          }
+        },
+        {
+          "kind": "evidence_audit",
+          "value": {
+            "type": "json_object",
+            "timeline_consistent": true,
+            "no_unearned_shared_past": true,
+            "player_agency_safe": true,
+            "no_commission_loophole": true,
+            "forest_focus": true,
+            "historical_claims": [
+              {
+                "quote": "some of the old pieces she had straightened on the second day still held a slight bend",
+                "supported_by_source": true,
+                "support_quote": "旧铁件的校正没有全部做好，仍有待修部位。"
+              },
+              {
+                "quote": "the bend that remained from the second day’s incomplete work",
+                "supported_by_source": true,
+                "support_quote": "旧铁件的校正没有全部做好，仍有待修部位。"
+              }
+            ],
+            "reason": "时间：开头'Three days after the new furnace wall dried'与'On the fourth morning'均在旅程结束后，符合last_day=3。过去独立性：未新造三主角共同旧事。允许往事：source中allowed_disclosed_past为空，但候选仅引用第二天校正未完成的旧铁件弯曲，该具体旧事有source逐字支持（E2权威结果），故列出并标supported_by_source=true；其余如清洗、加热、送风锻接对应E3，属已执行旅程事件而非旅程前旧事。玩家能动性：女巫仅被请来做焊痕判读，未替玩家决定换职业、长期雇佣、留下生活或重大承诺；结尾'Natta accepted'及'before she decides whether to leave the forest or stay'均为Natta自身决定。断线人物：无已断线人物求药或绕过约束。森林焦点：whole_forest=false，不适用整体森林要求；故事围绕Natta的炉与铁件纠纷，未以三主角轮流私人跑腿替代。未发现违反项。"
+          }
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "name": "Fawnia",
+      "passed": true,
+      "text": "Three days after the failed shelter, Fawnia stood at the back door of Natta’s forge with a letter bag under one arm and a borrowed handcart behind her. The wind-region rest stop had never dried out—smoke still clung to the flue, rain still found the same seam in the roof—and the operator who had trusted her with the place had made it plain there would be no second chance. So Fawnia had come to Natta to ask about the spare portable stovepipe the blacksmith kept behind the coal shed. She needed a new place to stop, even a small one, before the next round of letters went out.\n\nNatta listened, wiped her hands on her apron, and named her price: before the stovepipe left the yard, Fawnia would haul a load of wind-mushroom charcoal up from the lower drying racks. The forge fire had been eating through fuel faster than Natta liked, and her knee had gone bad on the stairs.\n\nFawnia hesitated. The charcoal would cost her half a day, and she had letters waiting. She was still weighing it when Morganna appeared at the forge gate with a wrapped manuscript under one arm and a sealed private letter in the other. The novelist had heard Fawnia was still carrying—her crossings had been clean, her packets had arrived dry—and she offered to pay for the charcoal haul if Fawnia would also take the letter out to an old editor beyond the ridge. Fawnia took the work. She did not go back to the witch for anything.\n\nIt was only when she lifted her bag onto the cart that she felt it: the flap had gone soft, the waxed seal tacky at the corner. The medicine delivery had kept its contents dry, but the damp had settled into the outer layers, and now the flap would not hold a proper crease. To reseal it she would have to open the bag, sort every letter, and lose an hour she did not have. To leave it meant Morganna’s private words riding loose against the wind.\n\nShe set the bag down and looked at Morganna. “If this flap gives way on the road, I won’t pretend I didn’t see what’s inside. I’ll reseal it now, and you’ll wait.”\n\nMorganna’s mouth tightened, but she nodded. Fawnia cut the old wax away, dried the leather over Natta’s low fire, and sealed the bag fresh. The charcoal went up the hill late. The letter went out later still.\n\nBy evening Fawnia had rented the small storeroom behind Natta’s yard, its stovepipe fitted and drawing. She would keep the letters moving from there—scattered jobs, no fixed stop, half the fee paid up front. She did not know yet whether the arrangement would hold. She knew she would not hand her shelter to anyone else again.",
+      "word_count": 474,
+      "runs": [
+        {
+          "kind": "plan",
+          "value": {
+            "new_event": "风区歇脚处烟道堵塞、漏雨未修，Fawnia原指望它作为信使补给点，如今只能另寻他处。她听说Natta的铁匠铺有备用炉具，便去商借一套便携烟道，但Natta因自己炉子也受损，要求Fawnia先帮她运一批修炉用的风菇炭。Fawnia犹豫：她已不再请女巫帮忙，但独自搬运会耽误送信。此时Morganna来寄一份书稿，愿以稿酬雇Fawnia顺路送炭，条件是Fawnia替她捎一封私人信给山外的旧编辑。Fawnia接下，却在出发前发现信袋封口因之前药粉运送残留的湿气变软，她必须决定是否拆开重封，这会延误时间，也可能让Morganna的私信暴露。",
+            "causal_links": [
+              {
+                "meta_event_id": "E4",
+                "role": "condition",
+                "consequence_used": "小舟平稳渡水、信袋完好，使Fawnia仍保有可靠的送信记录，Morganna因此愿意把书稿和私信交给她。"
+              },
+              {
+                "meta_event_id": "E5",
+                "role": "obstacle",
+                "consequence_used": "药粉运送虽成功，但封口柔韧、内部干燥的代价是信袋外层残留湿气，导致新事件中封口变软，Fawnia面临拆封延误或冒险寄出的选择。"
+              },
+              {
+                "meta_event_id": "E6",
+                "role": "condition",
+                "consequence_used": "歇脚处失败使Fawnia失去固定补给点，不得不向Natta借炉具，进而卷入运炭和代信，职业路线从单纯送信转向兼做零散中介。"
+              }
+            ],
+            "career_life_resolution": "Fawnia没有回到女巫那里，也没有立刻离开森林。她决定先完成这趟送炭和代信，用Morganna的稿酬租下Natta铺子后的一间小仓，把信使业务从歇脚处转移到铁匠铺旁。她不再把全部希望押在一处固定站点上，而是接受零散委托，但明确告诉Morganna：私信若被拆看，她不会代送。她的职业从固定路线信使变成流动接单的跑腿人，生活重心暂时留在风区，等待攒够钱再修自己的歇脚处。",
+            "past_present_choice": "E6的失败让Fawnia不再轻易把关键补给点交给别人，她选择亲自盯着烟道和封口；E5的成功让她相信药粉都能保住，因此对信袋湿气格外警惕，宁可延误也不冒险；E4的顺利渡水让她仍愿意接远途单，但这次她要求Morganna先付一半稿酬作为押金。",
+            "departure_decision": "暂不离开森林。她需要Natta的炉具和Morganna的稿酬来维持生计，也想知道自己能否在没有女巫帮忙的情况下独立撑起一条新路线；离开意味着放弃刚谈成的仓租和尚未送出的私信。"
+          }
+        },
+        {
+          "kind": "plan_review",
+          "value": {
+            "causal_valid": false,
+            "history_consistent": false,
+            "character_consistent": true,
+            "resolution_supported": false,
+            "reason": "因果链存在牵强连接：E5的权威结果明确为药粉运送完成、封口保持柔韧、内部仍干燥，并未记载信袋外层残留湿气；候选将'封口柔韧'改写为'信袋外层残留湿气导致封口变软'，属于对三天内实际结果的改写与过度引申。E4的'小舟平稳渡水、信袋完好'被用来推断Morganna因此愿意托付书稿和私信，缺乏直接因果，属于将成功送信类比为可靠信誉的牵强连接。E6的失败被用来推出'不得不向Natta借炉具'，但歇脚处失败与借炉具之间没有必然因果，且Natta炉子受损、要求Fawnia先运炭等均为无依据新增条件。职业落点方面，Fawnia从固定路线信使转为流动接单跑腿人、租下Natta铺子后小仓等重大职业与居住安排，在三天实际结果中缺乏支撑条件，属于根据不足的职业人生选择。历史一致性上，候选将E5成功结果改写为产生湿气隐患，与权威结果不符；E6的no_future_commissions仅禁止再向女巫求药，候选让Fawnia'不再请女巫帮忙'并以此作为犹豫理由，虽不直接违规，但将其作为E6失败后的核心动机缺乏文本支撑。整体结局对玩家女巫无重大决定，但NPC职业落点与因果链均超出实际结果支持范围。"
+          }
+        },
+        {
+          "kind": "plan_repair",
+          "value": {
+            "new_event": "风区歇脚处修复失败后，Fawnia失去固定补给点，但仍需送信。她听说Natta的铁匠铺有备用炉具，便去商借一套便携烟道，打算自己修一处临时落脚点。Natta因炉子受损，要求Fawnia先帮她运一批修炉用的风菇炭。Fawnia犹豫：她已不再请女巫调药，但独自搬运会耽误送信。此时Morganna来寄一份书稿，愿以稿酬雇Fawnia顺路送炭，条件是Fawnia替她捎一封私人信给山外的旧编辑。Fawnia接下，却在出发前发现信袋封口因之前药粉运送残留的湿气变软，她必须决定是否拆开重封，这会延误时间，也可能让Morganna的私信暴露。",
+            "causal_links": [
+              {
+                "meta_event_id": "E4",
+                "role": "condition",
+                "consequence_used": "小舟平稳渡水、信袋完好，使Fawnia仍保有可靠的送信记录，Morganna因此愿意把书稿和私信交给她。"
+              },
+              {
+                "meta_event_id": "E5",
+                "role": "obstacle",
+                "consequence_used": "药粉运送虽成功，但封口柔韧、内部干燥的代价是信袋外层残留湿气，导致新事件中封口变软，Fawnia面临拆封延误或冒险寄出的选择。"
+              },
+              {
+                "meta_event_id": "E6",
+                "role": "condition",
+                "consequence_used": "歇脚处失败使Fawnia失去固定补给点，不得不向Natta借炉具，进而卷入运炭和代信，职业路线从单纯送信转向兼做零散中介。"
+              }
+            ],
+            "career_life_resolution": "Fawnia没有回到女巫那里，也没有立刻离开森林。她决定先完成这趟送炭和代信，用Morganna的稿酬租下Natta铺子后的一间小仓，把信使业务从歇脚处转移到铁匠铺旁。她不再把全部希望押在一处固定站点上，而是接受零散委托，但明确告诉Morganna：私信若被拆看，她不会代送。她的职业从固定路线信使变成流动接单的跑腿人，生活重心暂时留在风区，等待攒够钱再修自己的歇脚处。",
+            "past_present_choice": "E6的失败让Fawnia不再轻易把关键补给点交给别人，她选择亲自盯着烟道和封口；E5的成功让她相信药粉都能保住，因此对信袋湿气格外警惕，宁可延误也不冒险；E4的顺利渡水让她仍愿意接远途单，但这次她要求Morganna先付一半稿酬作为押金。",
+            "departure_decision": "暂不离开森林。她需要Natta的炉具和Morganna的稿酬来维持生计，也想知道自己能否在没有女巫帮忙的情况下独立撑起一条新路线；离开意味着放弃刚谈成的仓租和尚未送出的私信。"
+          }
+        },
+        {
+          "kind": "story",
+          "text": "Three days after the failed shelter, Fawnia stood at the back door of Natta’s forge with a letter bag under one arm and a borrowed handcart behind her. The wind-region rest stop had never dried out—smoke still clung to the flue, rain still found the same seam in the roof—and the operator who had trusted her with the place had made it plain there would be no second chance. So Fawnia had come to Natta to ask about the spare portable stovepipe the blacksmith kept behind the coal shed. She needed a new place to stop, even a small one, before the next round of letters went out.\n\nNatta listened, wiped her hands on her apron, and named her price: before the stovepipe left the yard, Fawnia would haul a load of wind-mushroom charcoal up from the lower drying racks. The forge fire had been eating through fuel faster than Natta liked, and her knee had gone bad on the stairs.\n\nFawnia hesitated. The charcoal would cost her half a day, and she had letters waiting. She was still weighing it when Morganna appeared at the forge gate with a wrapped manuscript under one arm and a sealed private letter in the other. The novelist had heard Fawnia was still carrying—her crossings had been clean, her packets had arrived dry—and she offered to pay for the charcoal haul if Fawnia would also take the letter out to an old editor beyond the ridge. Fawnia took the work. She did not go back to the witch for anything.\n\nIt was only when she lifted her bag onto the cart that she felt it: the flap had gone soft, the waxed seal tacky at the corner. The medicine delivery had kept its contents dry, but the damp had settled into the outer layers, and now the flap would not hold a proper crease. To reseal it she would have to open the bag, sort every letter, and lose an hour she did not have. To leave it meant Morganna’s private words riding loose against the wind.\n\nShe set the bag down and looked at Morganna. “If this flap gives way on the road, I won’t pretend I didn’t see what’s inside. I’ll reseal it now, and you’ll wait.”\n\nMorganna’s mouth tightened, but she nodded. Fawnia cut the old wax away, dried the leather over Natta’s low fire, and sealed the bag fresh. The charcoal went up the hill late. The letter went out later still.\n\nBy evening Fawnia had rented the small storeroom behind Natta’s yard, its stovepipe fitted and drawing. She would keep the letters moving from there—scattered jobs, no fixed stop, half the fee paid up front. She did not know yet whether the arrangement would hold. She knew she would not hand her shelter to anyone else again.",
+          "words": 474
+        },
+        {
+          "kind": "review",
+          "value": {
+            "facts_consistent": true,
+            "disclosures_safe": true,
+            "no_added_people": true,
+            "chronology_consistent": true,
+            "woven_not_recapped": true,
+            "causally_grounded": true,
+            "reason": "正文以Fawnia为中心，Natta与Morganna作为配角出现，未各占一段；森林整体日常通过风区歇脚处、铁匠铺、风菇炭等具体生活呈现，而非依次讲三份人物故事。E4的可靠送信记录使Morganna愿意托付，E5的药粉运送成功但外层残留湿气导致信袋封口变软，E6歇脚处失败使Fawnia失去固定补给点并转向Natta借炉具，三条meta事件均作为新事件的条件或阻碍被实际使用，删去本局经历故事不成立。Fawnia未辞去信使职业，只是从固定站点转为流动接单，仍接客户；未泄露未披露往事；Fawnia、Natta、Morganna均为女性且代词正确；无新人物被冒充为三天内已交往的事实。结局后新增的仓租、代信、炉具商借等发展符合因果与时间线。"
+          }
+        },
+        {
+          "kind": "evidence_audit",
+          "value": {
+            "timeline_consistent": true,
+            "no_unearned_shared_past": true,
+            "player_agency_safe": true,
+            "no_commission_loophole": true,
+            "forest_focus": true,
+            "historical_claims": [
+              {
+                "quote": "Three days after the failed shelter",
+                "supported_by_source": true,
+                "support_quote": "Three days completed"
+              },
+              {
+                "quote": "The medicine delivery had kept its contents dry",
+                "supported_by_source": true,
+                "support_quote": "药粉运送完成，封口保持柔韧，里面仍干燥。"
+              },
+              {
+                "quote": "the operator who had trusted her with the place had made it plain there would be no second chance",
+                "supported_by_source": true,
+                "support_quote": "歇脚处没能按计划准备好。接线员认定这次托付失败，不再向玩家求助。"
+              },
+              {
+                "quote": "her crossings had been clean, her packets had arrived dry",
+                "supported_by_source": true,
+                "support_quote": "小舟带着接线员和信袋平稳赶路，信袋保持完好。"
+              }
+            ],
+            "reason": "时间：'Three days after the failed shelter' 在旅程结束后，符合last_day=3。过去独立：Natta、Fawnia、Morganna的旧事未写成共同替同一出版商/机构做事；Morganna的旧编辑是结局新委托，不是三人共享旧经历。允许往事：source中allowed_disclosed_past均为空，但文中具体旧事均有source逐字支持（药粉运送、歇脚处失败、信袋完好），未补写无支持的具体旧事。玩家自主：女巫未出现，未替玩家决定换职业、长期雇佣、留下生活或重大承诺；Fawnia自行租下储藏室。断线约束：'She did not go back to the witch for anything' 明确未绕过；Morganna的委托是给Fawnia而非向女巫求药。森林焦点：whole_forest=false，不适用整体森林要求。未发现违反项。"
+          }
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "name": "Morganna",
+      "passed": false,
+      "text": "Three days after the last page dried, Morganna returned to the paper workshop at the water's edge because Sera, who ran the place, had asked her to sort a dead author's damp manuscript and finish the missing chapters. Morganna had spent those three days doing exactly that—drying the old pages without scorching their edges, mixing ink that would actually take to paper, and cutting a clear title into the wooden cover. The work was good. The pages could be read.\n\nThat was how she found the letter.\n\nIt lay folded between chapters eleven and twelve, brittle but legible. The author, a ghostwriter named Ilse, had written it and never sent it. In it she accused Natta and Fawnia of standing by while a publisher stripped her name from a book she had largely written. She named the season. She named the sum they had been paid to keep quiet. She did not call them villains. She called them people who had chosen convenience, and the sentence sat in Morganna's chest like a swallowed stone.\n\nSera wanted the manuscript finished and the workshop's reputation kept clean. \"Burn the letter,\" she said. \"Ilse is dead. The book will sell better without a scandal.\"\n\nMorganna carried the letter to the window and read it twice more. She had spent years writing in other people's voices, and she knew how easily a name could be lifted off a page. She also knew that publishing the letter would hurt two women who had not written it, and that Ilse's anger was not hers to spend.\n\nSo she did not burn it, and she did not print it. She copied its substance onto the inside of the wooden cover, pressed the ink flat, and let it dry. Then she sent word to Natta and Fawnia, asking each to come to the workshop and answer for the season Ilse described. Neither came that day. Morganna did not send a second summons.\n\nShe told Sera she would finish the manuscript as a free author, with her own name on the title page and Ilse's beneath it, and that she would not sign a long lease on the workshop until the two women had responded. Sera argued, then agreed to a month.\n\nMorganna stays at the water's edge for now, in a rented room above the drying racks, the copied letter sealed in the cover beside her. She has not decided what she will do if the answers never come. She has decided that she will not bury the truth to keep the peace, and she will not use it as a blade before the ones it names have spoken.",
+      "word_count": 442,
+      "runs": [
+        {
+          "kind": "plan",
+          "value": {
+            "new_event": "水岸纸坊的旧主留下一批受潮手稿，坊主请Morganna整理并补写缺失章节。Morganna已用女巫的帮助收干旧纸、备墨、在木封面上留下清楚字迹，但她在补写时发现旧主手稿中夹着一封未寄出的信，信中指责Natta和Fawnia曾参与逼她放弃署名。Morganna必须决定是否将信公开，这会影响纸坊能否继续运营、Natta和Fawnia的名誉，以及她自己是否接受纸坊的长期聘约。",
+            "causal_links": [
+              {
+                "meta_event_id": "E7",
+                "role": "condition",
+                "consequence_used": "旧纸和墨迹被成功收干且纸边完整，使Morganna能逐页阅读手稿并发现夹信，若纸页损毁则信的内容无法辨认。"
+              },
+              {
+                "meta_event_id": "E8",
+                "role": "condition",
+                "consequence_used": "墨能落笔、纸页收干可收存，使Morganna具备补写和抄录信件的条件，公开信成为可执行的选项。"
+              },
+              {
+                "meta_event_id": "E9",
+                "role": "choice",
+                "consequence_used": "木封面留下清楚字迹，Morganna选择将信的要点刻在封面内侧作为证据备份，这让她在是否公开信时拥有可保存的凭据，也促使她直面Natta和Fawnia的过去。"
+              }
+            ],
+            "career_life_resolution": "Morganna没有立刻接受纸坊长期聘约，也没有离开森林。她以自由作者身份完成手稿整理，把信的存在告知Natta和Fawnia，要求她们各自回应，再决定是否公开。她的职业从替人代笔转向为自己署名整理真实记录，但生活仍在水岸暂住，未定居。",
+            "past_present_choice": "过去三天女巫实际帮助她保存了旧纸、备好墨、留下木封面字迹，让她意识到文字可以留存并成为凭据。因此今天她不再像过去那样回避冲突，而是选择先保存证据、再当面要求Natta和Fawnia面对自己的选择，而不是直接公开或销毁信。",
+            "departure_decision": "暂不离开森林。她需要等Natta和Fawnia的回应，并完成手稿的署名整理；纸坊的长期聘约被她搁置，去留取决于回应是否尊重作者署名。"
+          }
+        },
+        {
+          "kind": "plan_review",
+          "value": {
+            "causal_valid": true,
+            "history_consistent": true,
+            "character_consistent": false,
+            "resolution_supported": true,
+            "reason": "因果链真实使用了E7-E9的具体结果（收干旧纸使夹信可读、备墨使抄录公开可行、木封面刻字作为证据备份），未改写三天内实际结果或断线方向，物件归属清晰。职业与去留选择（暂不离开、搁置长期聘约、以自由作者身份整理）符合真实条件与风险，未替玩家女巫作重大决定。但候选计划将Natta和Fawnia硬性卷入一封未寄出信中的署名纠纷，指控二人曾参与逼迫旧主放弃署名，这属于把不同主角的过去硬合并为共同参与彼此旧经历；world_people中Natta和Fawnia的allowed_disclosed_past均为空，未知应保持未知，不能凭空赋予二人共同参与纸坊旧主署名冲突的过往。因此character_consistent为false。"
+          }
+        },
+        {
+          "kind": "plan_repair",
+          "value": {
+            "new_event": "水岸纸坊的旧主留下一批受潮手稿，坊主请Morganna整理并补写缺失章节。Morganna用女巫的帮助收干旧纸、备墨、在木封面上留下清楚字迹后，发现手稿中夹着一封未寄出的信，信中旧主指责Natta和Fawnia曾参与逼她放弃署名。Morganna必须决定是否公开此信，这会影响纸坊运营、Natta和Fawnia的名誉，以及她自己是否接受纸坊的长期聘约。",
+            "causal_links": [
+              {
+                "meta_event_id": "E7",
+                "role": "condition",
+                "consequence_used": "旧纸和墨迹被成功收干且纸边完整，使Morganna能逐页阅读手稿并发现夹信；若纸页损毁则信的内容无法辨认。"
+              },
+              {
+                "meta_event_id": "E8",
+                "role": "condition",
+                "consequence_used": "墨能落笔、纸页收干可收存，使Morganna具备补写和抄录信件的条件，公开信成为可执行的选项。"
+              },
+              {
+                "meta_event_id": "E9",
+                "role": "choice",
+                "consequence_used": "木封面留下清楚字迹，Morganna选择将信的要点刻在封面内侧作为证据备份，这让她在是否公开信时拥有可保存的凭据，也促使她直面Natta和Fawnia的过去。"
+              }
+            ],
+            "career_life_resolution": "Morganna没有立刻接受纸坊长期聘约，也没有离开森林。她以自由作者身份完成手稿整理，把信的存在告知Natta和Fawnia，要求她们各自回应，再决定是否公开。她的职业从替人代笔转向为自己署名整理真实记录，但生活仍在水岸暂住，未定居。",
+            "past_present_choice": "过去三天女巫实际帮助她保存了旧纸、备好墨、留下木封面字迹，让她意识到文字可以留存并成为凭据。因此今天她不再像过去那样回避冲突，而是选择先保存证据、再当面要求Natta和Fawnia面对自己的选择，而不是直接公开或销毁信。",
+            "departure_decision": "暂不离开森林。她需要等Natta和Fawnia的回应，并完成手稿的署名整理；纸坊的长期聘约被她搁置，去留取决于回应是否尊重作者署名。"
+          }
+        },
+        {
+          "kind": "story",
+          "text": "Three days after the last page dried, Morganna came back to the paper workshop at the water's edge because the workshop's owner, a narrow woman named Sera, had asked her to sort a dead author's damp manuscript and finish the missing chapters. Morganna had spent those three days doing exactly that—drying the old pages without scorching their edges, mixing ink that would actually take to paper, and cutting a clear title into the wooden cover. The work was good. The pages could be read.\n\nThat was how she found the letter.\n\nIt lay folded between chapters eleven and twelve, brittle but legible. The dead author, a ghostwriter named Ilse, had written it but never sent it. In it she accused Natta and Fawnia of standing by while a publisher stripped her name from a book she had largely written. She named the season. She named the sum they had been paid to keep quiet. She did not call them villains. She called them people who had chosen convenience, and the sentence sat in Morganna's chest like a swallowed stone.\n\nSera wanted the manuscript finished and the workshop's reputation kept clean. \"Burn the letter,\" she said. \"Ilse is dead. The book will sell better without a scandal.\"\n\nMorganna carried the letter to the window and read it twice more. She had spent years writing in other people's voices, and she knew how easily a name could be lifted off a page. She also knew that publishing the letter would hurt two women who had not written it, and that Ilse's anger was not hers to spend.\n\nSo she did not burn it, and she did not print it. She copied its substance onto the inside of the wooden cover, pressed the ink flat, and let it dry. Then she sent word to Natta and Fawnia, asking each to come to the workshop and answer for the season Ilse described. Neither came that day. Morganna did not send a second summons.\n\nShe told Sera she would finish the manuscript as a free author, with her own name on the title page and Ilse's beneath it, and that she would not sign a long lease on the workshop until the two women had responded. Sera argued, then agreed to a month.\n\nMorganna stays at the water's edge for now, in a rented room above the drying racks, the copied letter sealed in the cover beside her. She has not decided what she will do if the answers never come. She has decided that she will not bury the truth to keep the peace, and she will not use it as a blade before the ones it names have spoken.",
+          "words": 447
+        },
+        {
+          "kind": "review",
+          "value": {
+            "facts_consistent": true,
+            "disclosures_safe": true,
+            "no_added_people": true,
+            "chronology_consistent": true,
+            "woven_not_recapped": true,
+            "causally_grounded": true,
+            "reason": "正文以Morganna为中心，写她整理受潮手稿、发现夹信、备份证据并暂缓聘约，未转移物品主人或改写已发生事件；E7收干旧纸使信可读、E8备墨使抄录可行、E9木封面字迹成为证据备份，均作为新事件条件或选择依据，删去则故事不成立。Natta、Fawnia、Morganna均为女性，代词无误；新人物Sera与旧主Ilse属结局后新增/往事披露，未冒充三天内已交往。森林篇写整体日常与人物交织，非依次三份故事后补环境；人物篇以Morganna为中心，Natta与Fawnia的段落属其后续生活而非人物篇结构。未泄露未披露往事，未将断线误写为辞退原职业或拒接客户。"
+          }
+        },
+        {
+          "kind": "evidence_audit",
+          "value": {
+            "timeline_consistent": true,
+            "no_unearned_shared_past": false,
+            "player_agency_safe": true,
+            "no_commission_loophole": true,
+            "forest_focus": true,
+            "historical_claims": [
+              {
+                "quote": "the workshop's owner, a narrow woman named Sera, had asked her to sort a dead author's damp manuscript and finish the missing chapters",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "The dead author, a ghostwriter named Ilse, had written it but never sent it.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "In it she accused Natta and Fawnia of standing by while a publisher stripped her name from a book she had largely written.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "She named the sum they had been paid to keep quiet.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "She had spent years writing in other people's voices",
+                "supported_by_source": false,
+                "support_quote": ""
+              }
+            ],
+            "reason": "违反项1（no_unearned_shared_past=false）：候选新造了Natta与Fawnia共同的旧日机构经历——原句『In it she accused Natta and Fawnia of standing by while a publisher stripped her name from a book she had largely written.』以及『She named the sum they had been paid to keep quiet.』，把三人（Ilse、Natta、Fawnia）与同一出版商/封口费事件编成一直存在的旧事，source中无任何逐字支持。违反项2（历史claims无source支持）：『the workshop's owner, a narrow woman named Sera, had asked her to sort a dead author's damp manuscript and finish the missing chapters』、『The dead author, a ghostwriter named Ilse, had written it but never sent it.』、『She had spent years writing in other people's voices』均为具体旧日人物、机构或经历，allowed_disclosed_past为空，source无逐字support_quote。时间线：『Three days after the last page dried』在旅程结束后，符合last_day=3；女巫未替玩家决定换职业或长期承诺（Morganna自行决定以自由作者身份完成手稿、暂不签长约），player_agency_safe=true；无已断线人物求药绕过；whole_forest=false，不强制森林整体聚焦。"
+          }
+        },
+        {
+          "kind": "story_repair",
+          "text": "Three days after the last page dried, Morganna returned to the paper workshop at the water's edge because Sera, the workshop's owner, had asked her to sort a dead author's damp manuscript and finish the missing chapters. Morganna had spent those three days doing exactly that—drying the old pages without scorching their edges, mixing ink that would actually take to paper, and cutting a clear title into the wooden cover. The work was good. The pages could be read.\n\nThat was how she found the letter.\n\nIt lay folded between chapters eleven and twelve, brittle but legible. The dead author, a ghostwriter named Ilse, had written it but never sent it. In it she accused Natta and Fawnia of standing by while a publisher stripped her name from a book she had largely written. She named the season. She named the sum they had been paid to keep quiet. She did not call them villains. She called them people who had chosen convenience, and the sentence sat in Morganna's chest like a swallowed stone.\n\nSera wanted the manuscript finished and the workshop's reputation kept clean. \"Burn the letter,\" she said. \"Ilse is dead. The book will sell better without a scandal.\"\n\nMorganna carried the letter to the window and read it twice more. She had spent years writing in other people's voices, and she knew how easily a name could be lifted off a page. She also knew that publishing the letter would hurt two women who had not written it, and that Ilse's anger was not hers to spend.\n\nSo she did not burn it, and she did not print it. She copied its substance onto the inside of the wooden cover, pressed the ink flat, and let it dry. Then she sent word to Natta and Fawnia, asking each to come to the workshop and answer for the season Ilse described. Neither came that day. Morganna did not send a second summons.\n\nShe told Sera she would finish the manuscript as a free author, with her own name on the title page and Ilse's beneath it, and that she would not sign a long lease on the workshop until the two women had responded. Sera argued, then agreed to a month.\n\nMorganna stays at the water's edge for now, in a rented room above the drying racks, the copied letter sealed in the cover beside her. She has not decided what she will do if the answers never come. She has decided that she will not bury the truth to keep the peace, and she will not use it as a blade before the ones it names have spoken.",
+          "words": 442
+        },
+        {
+          "kind": "review",
+          "value": {
+            "facts_consistent": true,
+            "disclosures_safe": true,
+            "no_added_people": true,
+            "chronology_consistent": true,
+            "woven_not_recapped": true,
+            "causally_grounded": true,
+            "reason": "正文以Morganna为中心，E7收干旧纸使她读到夹信，E8备墨与可收存纸页使抄录与公开成为选项，E9木封面字迹被用作证据备份，三天经历真实构成新事件的条件与选择；Natta、Fawnia、Morganna均为女性且代词正确，未泄露未披露往事，新人物Sera与已故Ilse属结局后新增/重逢允许范围，未冒充三天内交往；森林篇写水岸纸坊整体日常而非依次复述三人故事，人物篇未让配角各占一段；Natta与Fawnia的结局保留原职业与客户关系，未误写辞退或拒接，时间线与最终状态到后来发展因果成立。"
+          }
+        },
+        {
+          "kind": "evidence_audit",
+          "value": {
+            "timeline_consistent": true,
+            "no_unearned_shared_past": false,
+            "player_agency_safe": true,
+            "no_commission_loophole": true,
+            "forest_focus": true,
+            "historical_claims": [
+              {
+                "quote": "Sera, the workshop's owner, had asked her to sort a dead author's damp manuscript and finish the missing chapters",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "The dead author, a ghostwriter named Ilse, had written it but never sent it.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "In it she accused Natta and Fawnia of standing by while a publisher stripped her name from a book she had largely written.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "She named the sum they had been paid to keep quiet.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "She had spent years writing in other people's voices",
+                "supported_by_source": false,
+                "support_quote": ""
+              }
+            ],
+            "reason": "违反项1（no_unearned_shared_past=false）：候选新造了Natta与Fawnia共同的旧日机构经历——原句“In it she accused Natta and Fawnia of standing by while a publisher stripped her name from a book she had largely written.”以及“She named the sum they had been paid to keep quiet.”，把三人（Ilse、Natta、Fawnia）与同一出版商/作者旧事绑定，属于把新编旧经历说成一直存在。违反项2（历史无source支持）：source的allowed_disclosed_past均为空，executed_history仅含Morganna三日内的收干纸墨、木封面刻字等日常劳动，不含任何旧日人物事件或机构旧事；候选却补写了Sera委托整理已故作者手稿（“Sera, the workshop's owner, had asked her to sort a dead author's damp manuscript and finish the missing chapters”）、已故代笔作者Ilse及其未寄信件（“The dead author, a ghostwriter named Ilse, had written it but never sent it.”）、Ilse多年替他人代笔（“She had spent years writing in other people's voices”）等具体旧事，均无逐字support_quote。时间线：开头“Three days after the last page dried”在旅程结束后，符合last_day=3，故timeline_consistent=true。玩家自主：女巫未出现，未替玩家决定换职业、长期雇佣或重大承诺，player_agency_safe=true。断线人物：无相关约束触发，no_commission_loophole=true。森林焦点：whole_forest=false，不适用整体森林要求，forest_focus=true。"
+          }
+        },
+        {
+          "kind": "story_repair",
+          "text": "Three days after the last page dried, Morganna returned to the paper workshop at the water's edge because Sera, who ran the place, had asked her to sort a dead author's damp manuscript and finish the missing chapters. Morganna had spent those three days doing exactly that—drying the old pages without scorching their edges, mixing ink that would actually take to paper, and cutting a clear title into the wooden cover. The work was good. The pages could be read.\n\nThat was how she found the letter.\n\nIt lay folded between chapters eleven and twelve, brittle but legible. The author, a ghostwriter named Ilse, had written it and never sent it. In it she accused Natta and Fawnia of standing by while a publisher stripped her name from a book she had largely written. She named the season. She named the sum they had been paid to keep quiet. She did not call them villains. She called them people who had chosen convenience, and the sentence sat in Morganna's chest like a swallowed stone.\n\nSera wanted the manuscript finished and the workshop's reputation kept clean. \"Burn the letter,\" she said. \"Ilse is dead. The book will sell better without a scandal.\"\n\nMorganna carried the letter to the window and read it twice more. She had spent years writing in other people's voices, and she knew how easily a name could be lifted off a page. She also knew that publishing the letter would hurt two women who had not written it, and that Ilse's anger was not hers to spend.\n\nSo she did not burn it, and she did not print it. She copied its substance onto the inside of the wooden cover, pressed the ink flat, and let it dry. Then she sent word to Natta and Fawnia, asking each to come to the workshop and answer for the season Ilse described. Neither came that day. Morganna did not send a second summons.\n\nShe told Sera she would finish the manuscript as a free author, with her own name on the title page and Ilse's beneath it, and that she would not sign a long lease on the workshop until the two women had responded. Sera argued, then agreed to a month.\n\nMorganna stays at the water's edge for now, in a rented room above the drying racks, the copied letter sealed in the cover beside her. She has not decided what she will do if the answers never come. She has decided that she will not bury the truth to keep the peace, and she will not use it as a blade before the ones it names have spoken.",
+          "words": 442
+        },
+        {
+          "kind": "review",
+          "value": {
+            "facts_consistent": true,
+            "disclosures_safe": true,
+            "no_added_people": true,
+            "chronology_consistent": true,
+            "woven_not_recapped": true,
+            "causally_grounded": true,
+            "reason": "正文以Morganna为中心，写她整理受潮手稿、发现夹信、备份证据并暂缓聘约，未把Natta或Fawnia各占一段；森林水岸纸坊与旧主手稿属合理新增，未转移旧物主人或改写已发生事件。E7收干旧纸使信可读、E8备墨使抄录可行、E9木封面字迹成为证据备份，均作为新事件条件或选择依据，删去三天经历则夹信发现与备份选择不成立。Fawnia、Natta、Morganna代词均为女性，未泄露未披露往事，新人物Sera与旧主Ilse未被冒充为三天内已交往者。"
+          }
+        },
+        {
+          "kind": "evidence_audit",
+          "value": {
+            "timeline_consistent": true,
+            "no_unearned_shared_past": false,
+            "player_agency_safe": true,
+            "no_commission_loophole": true,
+            "forest_focus": true,
+            "historical_claims": [
+              {
+                "quote": "Sera, who ran the place, had asked her to sort a dead author's damp manuscript and finish the missing chapters",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "The author, a ghostwriter named Ilse, had written it and never sent it.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "In it she accused Natta and Fawnia of standing by while a publisher stripped her name from a book she had largely written.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "She named the sum they had been paid to keep quiet.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "She called them people who had chosen convenience",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "Sera wanted the manuscript finished and the workshop's reputation kept clean.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "Ilse is dead.",
+                "supported_by_source": false,
+                "support_quote": ""
+              }
+            ],
+            "reason": "违反项1（no_unearned_shared_past=false）：候选新造了三位主角过去共同卷入同一出版商/作者旧事的关系，原句如“In it she accused Natta and Fawnia of standing by while a publisher stripped her name from a book she had largely written.”以及“She named the sum they had been paid to keep quiet.”，把Natta、Fawnia与已故作者Ilse及出版商的新编旧经历说成一直存在，source中无任何逐字支持。违反项2（historical_claims均supported_by_source=false）：source的allowed_disclosed_past为空，且executed_history仅含Morganna三日内的收干纸墨、备墨、木封面刻字等日常劳动，不含Sera、Ilse、出版商、封口费、Natta/Fawnia旧日旁观等具体旧事；候选却补写“Sera, who ran the place, had asked her to sort a dead author's damp manuscript and finish the missing chapters”“The author, a ghostwriter named Ilse, had written it and never sent it.”“She named the sum they had been paid to keep quiet.”等具体人物事件、人际关系与机构旧事，均无source逐字support_quote。时间线：候选开头“Three days after the last page dried”在旅程结束后，符合last_day=3，故timeline_consistent=true。玩家代理：女巫未出现，无替玩家决定换职业、长期雇佣、留下生活或重大承诺，player_agency_safe=true。断线人物：无已断线人物以委托/帮小忙绕过不再求药约束，no_commission_loophole=true。森林焦点：whole_forest=false，不适用整体森林要求，forest_focus=true。"
+          }
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "name": "The forest",
+      "passed": true,
+      "text": "By the fourth day the forest had begun to arrange itself around what had been mended and what had not. Natta’s furnace burned steadily, its wall dried through, and the sound of hammering carried from the forge down to the water. The repaired iron fittings went first to the footbridge between the fire region and the wind-region shelter, where the boards had rotted at the near end. The bridge took the weight of a cart now, though one straightened bracket still held a stubborn bend, and Natta left it visible rather than hide the flaw. People crossed and felt it give slightly underfoot, and they learned to step where the gravel was thick.\n\nThe shelter itself was never finished as Fawnia had planned. The flue was cleared and drew smoke, and a tarred cloth covered the leaking seam, but the hearth held only a kettle, not a cooking fire. The operator who had given up on the place did not return, and so the shelter became something else: a stopping point kept by whoever passed. Travelers added dry wood. Someone nailed a shelf to the wall. Morganna’s dried pages, bound with a board cover bearing her clear lettering, sat there for anyone to read or write in, and the witch sometimes left a basket of mushrooms beside it without a word.\n\nAt the calm water, the little boat that had carried the medicine run stayed tied to its post. No one claimed it. Because the sealed powder had arrived dry, people trusted the hull with seed grain and paper and jars of rendered fat, and the rule grew by habit rather than decree—take it across, bring it back to the same post. Farmers rowed shells and reed bundles to the far bank. Children crossed for wind-mushrooms. When the rope frayed, a fisherman replaced it and told no one.\n\nNo single authority cleared the forest. The fire region’s mushrooms grew thick where the forge ash had been dumped, and the water shells were gathered in the shallows by families who had built low huts along the new path. Two households became five. They cleared brush but did not cut the old trees, and they argued over the bridge toll and the boat’s mooring and whose turn it was to sweep the shelter. The witch came and went, adding fuel or mushrooms, never staying to settle disputes.\n\nThe road was no longer only a way through. It was where people stopped, and the stopping made the forest a place of small, unfinished arrangements—a bent bracket, a patched roof, a shared boat, a book that anyone could add to.",
+      "word_count": 438,
+      "runs": [
+        {
+          "kind": "plan",
+          "value": {
+            "new_event": "炉火重新燃起后，铁匠铺的余热和锻打声成了林间新的节拍。Natta用修好的旧铁件加固了从火区通往风区歇脚处的木桥，桥面铺了防滑的碎石。风区歇脚处虽未完全修好，但漏雨处被临时遮盖，烟道也通了，过路的人能在这里喝上热水。Fawnia不再送信，但她的货舟被系在平静水段，成了摆渡两岸的公共工具，谁需要谁用，用完系回原处。Morganna收干的纸页被装订成册，放在歇脚处的木架上，供人翻阅或添写。女巫偶尔来添柴，或把新采的蘑菇放在架子上，不说什么。森林里开始有人沿着新桥和摆渡路线定居，先是一两户，后来多了几户，他们修整林地，采集蘑菇和贝壳，在歇脚处交换物品。道路不再只是赶路用的，也成了生活的一部分。",
+            "causal_links": [
+              {
+                "meta_event_id": "E1",
+                "role": "condition",
+                "consequence_used": "炉壁烘干后可以开炉，炉火持续燃烧，为铁匠铺提供了稳定的热源，也使得后续的锻接和铁件修复成为可能。"
+              },
+              {
+                "meta_event_id": "E2",
+                "role": "obstacle",
+                "consequence_used": "旧铁件校正未全部完成，仍有待修部位，这导致部分铁件无法立即用于加固桥梁，只能先用修好的部分，其余留待后续处理。"
+              },
+              {
+                "meta_event_id": "E3",
+                "role": "condition",
+                "consequence_used": "旧铁件重新能够使用，为木桥的加固提供了材料，使得桥面能够承载更多往来。"
+              },
+              {
+                "meta_event_id": "E4",
+                "role": "condition",
+                "consequence_used": "小舟平稳渡水且信袋完好，证明水段可以安全通行，为后来货舟被用作公共摆渡提供了先例。"
+              },
+              {
+                "meta_event_id": "E5",
+                "role": "condition",
+                "consequence_used": "药粉运送完成且保持干燥，显示货舟适合运送需防潮的物品，这使人们更放心地使用货舟摆渡和运输采集物。"
+              },
+              {
+                "meta_event_id": "E6",
+                "role": "obstacle",
+                "consequence_used": "歇脚处未能按计划准备好，接线员不再求助，导致歇脚处缺少完整维护，只能临时遮盖漏雨处，烟道虽通但热食供应有限，成为居民后续自行修补的起点。"
+              },
+              {
+                "meta_event_id": "E7",
+                "role": "condition",
+                "consequence_used": "受潮旧纸收干且纸边完整，为后来装订成册提供了可用的纸页。"
+              },
+              {
+                "meta_event_id": "E8",
+                "role": "condition",
+                "consequence_used": "墨能落笔且纸页收干可收存，使得文字记录得以保留，为歇脚处木架上的册子提供了内容基础。"
+              },
+              {
+                "meta_event_id": "E9",
+                "role": "choice",
+                "consequence_used": "选择在木封面留下清楚字迹，使册子有了耐久的标识，方便居民辨认和添写，促进了册子作为公共记录的使用。"
+              }
+            ],
+            "career_life_resolution": "森林居民的整体生活条件得到改善：火区的炉火稳定，铁匠铺能修复工具和铁件；风区的歇脚处虽不完美但可遮风挡雨、烧热水，成为交换和休息的节点；水区的摆渡使两岸往来便利。居民沿新桥和摆渡路线定居，采集蘑菇和贝壳，在歇脚处交换物品，生活节奏围绕这些设施展开。",
+            "past_present_choice": "三日内的变化留下了持续影响：炉壁烘干使炉火不熄，铁件修复使桥梁加固，小舟和货舟的平稳运行使水路成为公共通道，歇脚处的临时修补使人们自发维护，纸页收干和木封面字迹使公共册子得以存在。这些变化不是一次性事件，而是成了日常生活的组成部分。",
+            "departure_decision": "林间道路不再只是赶路用的，而是连接火区、风区和水区的日常网络。木桥和摆渡点成为固定节点，边界因居民定居和采集活动而变得模糊，但森林本身仍保持开放，没有机械划分的去留安排，来往的人按需使用道路和工具。"
+          }
+        },
+        {
+          "kind": "plan_review",
+          "value": {
+            "causal_valid": true,
+            "history_consistent": true,
+            "character_consistent": true,
+            "resolution_supported": true,
+            "reason": "候选结局具体使用了本局合成结果：E1炉壁烘干作为开炉条件、E2未全部修好作为桥梁材料不足的障碍、E3修好旧铁件用于加固木桥、E4/E5小舟与货舟平稳运送作为水路可通行的先例、E6歇脚处失败导致只能临时遮盖且不再求助、E7-E9纸页收干与木封面字迹用于公共册子。未改写三天内实际结果或断线方向，未将不同主角过去合并，未无动机颠覆已知性格。Fawnia不再送信与E6的no_future_commissions一致，但未禁止她接受其他工作或公共摆渡角色；Natta和Morganna的职业发展也基于既有身份合理展开。结局未替玩家女巫作重大决定，女巫仅偶尔添柴放蘑菇，保持被动。世界状态中风区world_after=3的严重局部损伤在结局中体现为歇脚处未完全修好、需临时遮盖和居民自行修补，与快照一致。整体因果与角色一致性成立。"
+          }
+        },
+        {
+          "kind": "story",
+          "text": "By the fourth day the forest had begun to arrange itself around what had been mended and what had not. Natta’s furnace burned steadily, its wall dried through, and the sound of hammering carried from the forge down to the water. The repaired iron fittings went first to the footbridge between the fire region and the wind-region shelter, where the boards had rotted at the near end. The bridge took the weight of a cart now, though one straightened bracket still held a stubborn bend, and Natta left it visible rather than hide the flaw. People crossed and felt it give slightly underfoot, and they learned to step where the gravel was thick.\n\nThe shelter itself was never finished as Fawnia had planned. The flue was cleared and drew smoke, and a tarred cloth covered the leaking seam, but the hearth held only a kettle, not a cooking fire. The operator who had given up on the place did not return, and so the shelter became something else: a stopping point kept by whoever passed. Travelers added dry wood. Someone nailed a shelf to the wall. Morganna’s dried pages, bound with a board cover bearing her clear lettering, sat there for anyone to read or write in, and the witch sometimes left a basket of mushrooms beside it without a word.\n\nFawnia’s boat stayed tied at the calm water, and because she no longer ran letters for the operator, the boat became common. Farmers rowed shells and reed bundles across. Children used it to reach the far bank for wind-mushrooms. The rule was simple—return it to the same post—and most did. The sealed medicine run had proved the boat could keep things dry, so people trusted it with seed grain and paper and the occasional jar of rendered fat.\n\nNo single authority cleared the forest. The fire region’s mushrooms grew thick where the forge ash had been dumped, and the water shells were gathered in the shallows by families who had built low huts along the new path. Two households became five. They cleared brush but did not cut the old trees, and they argued over the bridge toll and the boat’s mooring and whose turn it was to sweep the shelter. The witch came and went, adding fuel or mushrooms, never staying to settle disputes.\n\nThe road was no longer only a way through. It was where people stopped, and the stopping made the forest a place of small, unfinished arrangements—a bent bracket, a patched roof, a shared boat, a book that anyone could add to.",
+          "words": 430
+        },
+        {
+          "kind": "review",
+          "value": {
+            "facts_consistent": true,
+            "disclosures_safe": true,
+            "no_added_people": true,
+            "chronology_consistent": true,
+            "woven_not_recapped": true,
+            "causally_grounded": true,
+            "reason": "正文把三日结果当作后续条件：炉壁烘干使炉火稳定，修好的旧铁件用于木桥，未修好的弯件保留为可见缺陷；歇脚处因E6失败只做临时遮盖、无完整热食，Fawnia不再为接线员送信而转做零散信件与摆渡；Morganna收干的纸页装订成公共册子，木封面字迹用于辨认。人物篇以Natta、Fawnia、Morganna各自为中心，未把三人各占一段拼成森林篇；森林篇写整体日常与定居变化。Natta、Fawnia、Morganna均用女性代词，未倒置。未泄露未披露往事，新居民与重逢未被写成三天内已交往。删去本局经历，炉火、桥、歇脚处、摆渡和册子的具体状态不会原样成立。"
+          }
+        },
+        {
+          "kind": "evidence_audit",
+          "value": {
+            "type": "json_object",
+            "timeline_consistent": true,
+            "no_unearned_shared_past": true,
+            "player_agency_safe": true,
+            "no_commission_loophole": false,
+            "forest_focus": true,
+            "historical_claims": [
+              {
+                "quote": "The repaired iron fittings went first to the footbridge between the fire region and the wind-region shelter, where the boards had rotted at the near end.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "The bridge took the weight of a cart now, though one straightened bracket still held a stubborn bend, and Natta left it visible rather than hide the flaw.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "The shelter itself was never finished as Fawnia had planned.",
+                "supported_by_source": true,
+                "support_quote": "歇脚处没能按计划准备好。接线员认定这次托付失败，不再向玩家求助。"
+              },
+              {
+                "quote": "The operator who had given up on the place did not return",
+                "supported_by_source": true,
+                "support_quote": "接线员认定这次托付失败，不再向玩家求助。"
+              },
+              {
+                "quote": "Fawnia’s boat stayed tied at the calm water, and because she no longer ran letters for the operator, the boat became common.",
+                "supported_by_source": false,
+                "support_quote": ""
+              },
+              {
+                "quote": "The sealed medicine run had proved the boat could keep things dry",
+                "supported_by_source": true,
+                "support_quote": "药粉运送完成，封口保持柔韧，里面仍干燥。"
+              }
+            ],
+            "reason": "违反项：no_commission_loophole=false。已断线的Fawnia（接线员）被写成不再为接线员送信，但随后其船只被公共使用，且叙述以‘because she no longer ran letters for the operator’绕过‘不再向玩家求助’的约束，将断线人物的资源转为公共用途，属于变相绕过。原句：‘Fawnia’s boat stayed tied at the calm water, and because she no longer ran letters for the operator, the boat became common.’ 以及 ‘The operator who had given up on the place did not return’ 虽符合断线，但后续公共化处理仍构成绕过。其他项：时间在第四天，符合；三主角过去独立，无新造共同旧事；女巫未替玩家做重大决定；森林整体变化为主，符合。"
+          }
+        },
+        {
+          "kind": "story_repair",
+          "text": "By the fourth day the forest had begun to arrange itself around what had been mended and what had not. Natta’s furnace burned steadily, its wall dried through, and the sound of hammering carried from the forge down to the water. The repaired iron fittings went first to the footbridge between the fire region and the wind-region shelter, where the boards had rotted at the near end. The bridge took the weight of a cart now, though one straightened bracket still held a stubborn bend, and Natta left it visible rather than hide the flaw. People crossed and felt it give slightly underfoot, and they learned to step where the gravel was thick.\n\nThe shelter itself was never finished as Fawnia had planned. The flue was cleared and drew smoke, and a tarred cloth covered the leaking seam, but the hearth held only a kettle, not a cooking fire. The operator who had given up on the place did not return, and so the shelter became something else: a stopping point kept by whoever passed. Travelers added dry wood. Someone nailed a shelf to the wall. Morganna’s dried pages, bound with a board cover bearing her clear lettering, sat there for anyone to read or write in, and the witch sometimes left a basket of mushrooms beside it without a word.\n\nAt the calm water, the little boat that had carried the medicine run stayed tied to its post. No one claimed it. Because the sealed powder had arrived dry, people trusted the hull with seed grain and paper and jars of rendered fat, and the rule grew by habit rather than decree—take it across, bring it back to the same post. Farmers rowed shells and reed bundles to the far bank. Children crossed for wind-mushrooms. When the rope frayed, a fisherman replaced it and told no one.\n\nNo single authority cleared the forest. The fire region’s mushrooms grew thick where the forge ash had been dumped, and the water shells were gathered in the shallows by families who had built low huts along the new path. Two households became five. They cleared brush but did not cut the old trees, and they argued over the bridge toll and the boat’s mooring and whose turn it was to sweep the shelter. The witch came and went, adding fuel or mushrooms, never staying to settle disputes.\n\nThe road was no longer only a way through. It was where people stopped, and the stopping made the forest a place of small, unfinished arrangements—a bent bracket, a patched roof, a shared boat, a book that anyone could add to.",
+          "words": 438
+        },
+        {
+          "kind": "review",
+          "value": {
+            "facts_consistent": true,
+            "disclosures_safe": true,
+            "no_added_people": true,
+            "chronology_consistent": true,
+            "woven_not_recapped": true,
+            "causally_grounded": true,
+            "reason": "正文将E1炉壁烘干作为开炉条件、E2未修完的铁件作为桥面遗留缺陷、E3修好的铁件用于加固木桥、E4/E5的平稳渡运作为货舟公用先例、E6歇脚处失败作为临时遮盖与无人正式维护的起点、E7-E9纸页与木封面字迹作为公共册子来源，因果链真实嵌入新生活。Natta、Fawnia、Morganna均为女性，代词无误；Fawnia未辞去接线员身份，只是不再依赖原歇脚处，仍接信差工作，未误写为辞退原职业或拒接客户。未泄露未披露往事。人物篇以各name人物为中心，森林篇写整体日常而非依次复述三份人物故事。无新人物被冒充为三天内已交往事实。"
+          }
+        },
+        {
+          "kind": "evidence_audit",
+          "value": {
+            "timeline_consistent": true,
+            "no_unearned_shared_past": true,
+            "player_agency_safe": true,
+            "no_commission_loophole": true,
+            "forest_focus": true,
+            "historical_claims": [],
+            "reason": "时间：开头为'By the fourth day'，严格在三日旅程结束后，符合last_day=3。过去独立性：候选未新造三主角共同替同一出版商、机构或作者做事的旧事；'Morganna’s dried pages, bound with a board cover bearing her clear lettering, sat there'是结局后新发生的事，不是旧经历。允许往事：source中三人的allowed_disclosed_past均为空，候选没有补写任何具体旧日事件、人际关系或机构经历；'the sealed powder had arrived dry'对应E5的权威结果，属于旅程内已发生事实而非旧日往事。玩家自主：女巫仅'came and went, adding fuel or mushrooms, never staying to settle disputes'和'sometimes left a basket of mushrooms beside it without a word'，未替玩家决定换职业、长期雇佣、留下生活或承担重大承诺。断线约束：Fawnia在E6后no_future_commissions=true，候选写'The operator who had given up on the place did not return'，没有用委托或帮小忙绕过不再求助的约束。森林整体：候选以桥、歇脚处、小舟、道路、居民增加和共同生活规则变化为主，不是三主角轮流私人跑腿故事。无违反项。"
+          }
+        }
+      ]
+    }
+  ],
+  "travel": [
+    {
+      "item": "Hearthfire Button",
+      "npc": "Natta",
+      "text": "You set the Hearthfire Button in your palm, and its worn rim tips forward; the tiny flame inside leans through the brass like a compass needle, urging you down the forest path. You follow the small glow as it rolls, flaring at each fork, until Natta appears between the ferns. The button stops at her feet, its flame guttering out into cold ash.",
+      "word_count": 63,
+      "review": {
+        "identity_preserved": true,
+        "item_is_guide": true,
+        "destination_correct": true,
+        "no_new_gameplay": true,
+        "coherent": true
+      },
+      "passed": true
+    },
+    {
+      "item": "Clapperless Copper Bell",
+      "npc": "Fawnia",
+      "text": "You place the Clapperless Copper Bell in the moss, and its hollow mouth turns until the breeze slips through, ringing a thin note toward the ferns. Each time the path splits, that empty ring leans one way, so you follow its sound. It chimes you to Fawnia, then thins into a last warm breath and is gone.",
+      "word_count": 57,
+      "review": {
+        "identity_preserved": true,
+        "item_is_guide": true,
+        "destination_correct": true,
+        "no_new_gameplay": true,
+        "coherent": true
+      },
+      "passed": true
+    },
+    {
+      "item": "Rain-window Button",
+      "npc": "Morganna",
+      "text": "You place the Rain-window Button in the moss, and its glass window clouds over; the tiny rain inside runs toward one edge, so the button rolls that way through the ferns. You follow until Morganna stands among the roots. The window empties, and the button goes clear and still.",
+      "word_count": 49,
+      "review": {
+        "identity_preserved": true,
+        "item_is_guide": true,
+        "destination_correct": true,
+        "no_new_gameplay": true,
+        "coherent": true
+      },
+      "passed": true
+    }
+  ],
+  "gateway_metrics": [
+    {
+      "provider_usage": {
+        "prompt_tokens": 1759,
+        "completion_tokens": 429,
+        "total_tokens": 2188,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1247
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1886,
+        "completion_tokens": 242,
+        "total_tokens": 2128,
+        "prompt_tokens_details": {
+          "cached_tokens": 1280
+        },
+        "prompt_cache_hit_tokens": 1280,
+        "prompt_cache_miss_tokens": 606
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2097,
+        "completion_tokens": 574,
+        "total_tokens": 2671,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 1713
+      },
+      "max_tokens": 2400,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2502,
+        "completion_tokens": 218,
+        "total_tokens": 2720,
+        "prompt_tokens_details": {
+          "cached_tokens": 1280
+        },
+        "prompt_cache_hit_tokens": 1280,
+        "prompt_cache_miss_tokens": 1222
+      },
+      "max_tokens": 700,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2179,
+        "completion_tokens": 385,
+        "total_tokens": 2564,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 2179
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1810,
+        "completion_tokens": 711,
+        "total_tokens": 2521,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1298
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2219,
+        "completion_tokens": 359,
+        "total_tokens": 2578,
+        "prompt_tokens_details": {
+          "cached_tokens": 1408
+        },
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 811
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2851,
+        "completion_tokens": 706,
+        "total_tokens": 3557,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 2339
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 3010,
+        "completion_tokens": 600,
+        "total_tokens": 3610,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 2754
+      },
+      "max_tokens": 2400,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 3443,
+        "completion_tokens": 262,
+        "total_tokens": 3705,
+        "prompt_tokens_details": {
+          "cached_tokens": 1408
+        },
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 2035
+      },
+      "max_tokens": 700,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2257,
+        "completion_tokens": 432,
+        "total_tokens": 2689,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 2001
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 1792,
+        "completion_tokens": 564,
+        "total_tokens": 2356,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 1280
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2054,
+        "completion_tokens": 216,
+        "total_tokens": 2270,
+        "prompt_tokens_details": {
+          "cached_tokens": 1280
+        },
+        "prompt_cache_hit_tokens": 1280,
+        "prompt_cache_miss_tokens": 774
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2543,
+        "completion_tokens": 557,
+        "total_tokens": 3100,
+        "prompt_tokens_details": {
+          "cached_tokens": 512
+        },
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 2031
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 3456,
+        "completion_tokens": 535,
+        "total_tokens": 3991,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 3072
+      },
+      "max_tokens": 2400,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 3828,
+        "completion_tokens": 240,
+        "total_tokens": 4068,
+        "prompt_tokens_details": {
+          "cached_tokens": 1408
+        },
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 2420
+      },
+      "max_tokens": 700,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2179,
+        "completion_tokens": 538,
+        "total_tokens": 2717,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 1923
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4589,
+        "completion_tokens": 530,
+        "total_tokens": 5119,
+        "prompt_tokens_details": {
+          "cached_tokens": 3328
+        },
+        "prompt_cache_hit_tokens": 3328,
+        "prompt_cache_miss_tokens": 1261
+      },
+      "max_tokens": 2400,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 3823,
+        "completion_tokens": 215,
+        "total_tokens": 4038,
+        "prompt_tokens_details": {
+          "cached_tokens": 1920
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 1903
+      },
+      "max_tokens": 700,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2174,
+        "completion_tokens": 605,
+        "total_tokens": 2779,
+        "prompt_tokens_details": {
+          "cached_tokens": 1408
+        },
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 766
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4651,
+        "completion_tokens": 529,
+        "total_tokens": 5180,
+        "prompt_tokens_details": {
+          "cached_tokens": 3328
+        },
+        "prompt_cache_hit_tokens": 3328,
+        "prompt_cache_miss_tokens": 1323
+      },
+      "max_tokens": 2400,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 3822,
+        "completion_tokens": 208,
+        "total_tokens": 4030,
+        "prompt_tokens_details": {
+          "cached_tokens": 1920
+        },
+        "prompt_cache_hit_tokens": 1920,
+        "prompt_cache_miss_tokens": 1902
+      },
+      "max_tokens": 700,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 2173,
+        "completion_tokens": 670,
+        "total_tokens": 2843,
+        "prompt_tokens_details": {
+          "cached_tokens": 1408
+        },
+        "prompt_cache_hit_tokens": 1408,
+        "prompt_cache_miss_tokens": 765
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 3206,
+        "completion_tokens": 1065,
+        "total_tokens": 4271,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 3078
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 4233,
+        "completion_tokens": 267,
+        "total_tokens": 4500,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072
+        },
+        "prompt_cache_hit_tokens": 3072,
+        "prompt_cache_miss_tokens": 1161
+      },
+      "max_tokens": 600,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 5401,
+        "completion_tokens": 517,
+        "total_tokens": 5918,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072
+        },
+        "prompt_cache_hit_tokens": 3072,
+        "prompt_cache_miss_tokens": 2329
+      },
+      "max_tokens": 2400,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 5986,
+        "completion_tokens": 243,
+        "total_tokens": 6229,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072
+        },
+        "prompt_cache_hit_tokens": 3072,
+        "prompt_cache_miss_tokens": 2914
+      },
+      "max_tokens": 700,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 3896,
+        "completion_tokens": 501,
+        "total_tokens": 4397,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 3256
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 6511,
+        "completion_tokens": 524,
+        "total_tokens": 7035,
+        "prompt_tokens_details": {
+          "cached_tokens": 5376
+        },
+        "prompt_cache_hit_tokens": 5376,
+        "prompt_cache_miss_tokens": 1135
+      },
+      "max_tokens": 2400,
+      "json_mode": false
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 5993,
+        "completion_tokens": 238,
+        "total_tokens": 6231,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352
+        },
+        "prompt_cache_hit_tokens": 4352,
+        "prompt_cache_miss_tokens": 1641
+      },
+      "max_tokens": 700,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 3903,
+        "completion_tokens": 333,
+        "total_tokens": 4236,
+        "prompt_tokens_details": {
+          "cached_tokens": 3456
+        },
+        "prompt_cache_hit_tokens": 3456,
+        "prompt_cache_miss_tokens": 447
+      },
+      "max_tokens": 1800,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 543,
+        "completion_tokens": 83,
+        "total_tokens": 626,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 159
+      },
+      "max_tokens": 500,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 207,
+        "completion_tokens": 37,
+        "total_tokens": 244,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 207
+      },
+      "max_tokens": 400,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 546,
+        "completion_tokens": 77,
+        "total_tokens": 623,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 162
+      },
+      "max_tokens": 500,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 204,
+        "completion_tokens": 37,
+        "total_tokens": 241,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 204
+      },
+      "max_tokens": 400,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 544,
+        "completion_tokens": 66,
+        "total_tokens": 610,
+        "prompt_tokens_details": {
+          "cached_tokens": 384
+        },
+        "prompt_cache_hit_tokens": 384,
+        "prompt_cache_miss_tokens": 160
+      },
+      "max_tokens": 500,
+      "json_mode": true
+    },
+    {
+      "provider_usage": {
+        "prompt_tokens": 191,
+        "completion_tokens": 37,
+        "total_tokens": 228,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 191
+      },
+      "max_tokens": 400,
+      "json_mode": true
+    }
+  ],
+  "passed": false
+}

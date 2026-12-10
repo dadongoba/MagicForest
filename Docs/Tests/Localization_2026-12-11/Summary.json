@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-11",
+  "baseline": "7e45b4f",
+  "implementation_status": "English feature paths connected; Chinese retained. This is not packaged-build or full-playthrough acceptance.",
+  "coverage": [
+    "First-launch language choice before NPC tutorial; explicit Apply/Cancel; F10 outside other modal screens; existing workbench language controls retained",
+    "Inventory and elemental item names/descriptions, bounded old-item translation queue; stable IDs/values and Chinese originals retained",
+    "22 full fortune guides and images, 30 elemental handbook entries and 120 uses",
+    "NPC English generation and semantic review with unchanged layered-fact/memory/numeric secrecy contracts",
+    "Paid NPC travel stories and fallback; crafting, settlement, world consequences, termination notices and epilogues",
+    "1026-entry UI catalog, dynamic value-preserving templates, legacy text widgets and minimap draw text",
+    "Existing Chinese settlement prose has separate English translation/cache/retry; new stories save language copies separately"
+  ],
+  "epilogue_policy": {
+    "Chinese": "600–800 Han characters",
+    "English": "400–500 words; accepted character chapter lengths also constrain subsequent chapters to a maximum 1.15 ratio",
+    "gender": "Natta, Fawnia, Morganna are women",
+    "new_relationships": "Allowed unless inconsistent with established facts"
+  },
+  "verification": {
+    "full_project_compile": "UE5.8 Mac succeeded; final minimap compile/link succeeded in 20.29 seconds",
+    "native_checks": 42,
+    "workbench_layout_frames": 12,
+    "npc_layout_frames": 16,
+    "layout_scope": "Actual Slate widgets rendered headlessly with synthetic text/items. Not gameplay input or real save records.",
+    "knowledge_regression": "All five groups passed after scoped sync; nine commission targets and 272 facts preserved except explicitly authorized Fawnia pronoun corrections",
+    "NPC_live": "87 initial turns, then 8 targeted intensity-retry turns, then 3 female-canon turns; 338 API calls / 24372 completion tokens across those reports. Initial intensity error retained; retry and gender checks passed.",
+    "travel_live": "Three objects passed English, identity, subject and destination checks.",
+    "world_live": "27 commission-result cases plus 9 notices; strict combined word-guidance/semantic test passed 19 of 27 cases. One raw result mixed Chinese; production English guard rejects it and uses English fallback. Existing content-quality/word-guidance failures remain recorded.",
+    "epilogue_live": "Reports include passes and failures from successive policy versions. No claim that final-source four-chapter semantic regression is wholly green. Same-model reviews are not independent guarantees."
+  },
+  "remaining_acceptance": [
+    "Packaged game/cooked asset test",
+    "Real three-day player-input playthrough",
+    "Old SaveGame reload, translation retry and asynchronous language-switch end-to-end checks",
+    "Dedicated opening language modal click/render check; source compiled and preference behavior checked",
+    "Final complete narrative-quality regression after latest policy changes"
+  ],
+  "known_limitations": [
+    "On provider failure old untranslatable item names may retain their canonical original text instead of inventing a new item.",
+    "AI narrative factual/literary accuracy is distinct from English language routing; the raw failed reports are intentionally retained.",
+    "World-consequence fallback status flags are shared across language copies; a label can reflect the other language response.",
+    "No binary maps, assets, full project or generated engine files included. Recompile the listed source/plugin changes and stage the English UI JSON with the existing Build.cs dependency."
+  ],
+  "reproduce": {
+    "native": "Run Tools/Editor/verify_full_localization.py through UE5.8 headless Python commandlet with AllowCommandletRendering and RenderOffscreen. It creates fixture exports under Saved.",
+    "live": "Use the checked-in Tools/Tests English/NPC hosts with FOREST_DIALOGUE_API_KEY supplied securely in process environment; never commit credentials.",
+    "files": "files.json contains the exact scoped implementation/config/test list."
+  }
+}

@@ -30,7 +30,7 @@ FDialoguePersonaProfile UAlchemyGameplaySubsystem::MakeOperatorProfile()
     Profile.PersonaId=TEXT("operator");Profile.Name=TEXT("接线员");Profile.Title=TEXT("跑腿的");Profile.Axis=TEXT("风");
     Profile.VoiceTone=TEXT("28岁女性。话多、活泼、热情，爱接话，语速快，常有顺口补充和自我纠正。嗐、诶、得了自然使用，不每句堆口头禅。容易岔开话题，真的会忘掉刚聊的小事。记路线的本领保留。健忘必须有上下文依据：不虚构重复、不连续装失忆、不把已经确认的事实改错。既有任务、日期、物品、已承认的秘密与核心身份不随健忘重置。被提醒就接回来。热络与健忘是真个性，不全是遮掩过去。");
     Profile.DailyState=TEXT("森林跑腿人，腿快、记路好，愿意先搭话、帮玩家熟悉实际玩法。聊天容易说远，玩家认真问步骤和用途时要讲清楚。传话有换词习惯，但不能强制每次改词，更不能改任务规则、玩家明确条件或游戏确认事件；自然忘记和习惯换词要分清。不凭空承诺新路线、奖励、NPC行动或亲密关系。");
-    Profile.SecretPast=TEXT("曾在总局接线并监听，按要求记录、标记人们谈话。有人被标记后被带走，其中有自己交上去的记录。知道后当晚却睡得很好；对自己已习惯这一切的惊惧促使他离开。没有绑定某位具体受害者。他想要的风与声音，是一通没有被监听的电话，是无需记录、上报的私人谈话。");
+    Profile.SecretPast=TEXT("曾在总局接线并监听，按要求记录、标记人们谈话。有人被标记后被带走，其中有自己交上去的记录。知道后当晚却睡得很好；对自己已习惯这一切的惊惧促使她离开。没有绑定某位具体受害者。她想要的风与声音，是一通没有被监听的电话，是无需记录、上报的私人谈话。");
     Profile.QuickTags={TEXT("话多活泼"),TEXT("健忘但记路好"),TEXT("路上用"),TEXT("接过官线"),TEXT("私人谈话"),TEXT("当晚睡得很好")};
 
     FDialoguePersonaLayer L1;L1.FamiliarityLevel=1;L1.Title=TEXT("第一层：热闹的跑腿人");L1.Summary=TEXT("爱接话，真实健忘，暂只谈跑腿与当前委托。");L1.bUnlockedByDefault=true;
