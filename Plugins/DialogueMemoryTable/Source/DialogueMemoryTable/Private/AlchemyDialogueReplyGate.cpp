@@ -28,13 +28,13 @@ void UAlchemyDialogueReplyGate::Finish(bool Success,const FString& Text,bool Fal
  if(bEnglish!=DialogueOutputLanguage::English()){Success=false;}
  const auto Callback=Result;const auto Legacy=LegacyResult;
  FAlchemyDialogueTurnResult Reply;Reply.bSuccess=Success;Reply.bFallback=Fallback;Reply.ReviewCode=LastReviewCode;
- if(Success){Reply.Text=Text;Reply.DeliveredFacts=Delivered;if(!Fallback)Reply.MemoryPatchJson=MemoryPatchJson;}else Reply.Error=Text;
+ if(Success){Reply.Text=Text;Reply.DeliveredFacts=Delivered;if(!Fallback){Reply.MemoryPatchJson=MemoryPatchJson;Reply.PerformanceCue=PerformanceCue;}}else Reply.Error=Text;
  if(Service.IsValid())Service->ReleaseNpcReplyGate(this);
  Callback.ExecuteIfBound(Reply);Legacy.ExecuteIfBound(Success,Text);
 }
 void UAlchemyDialogueReplyGate::Reject()
 {
- bReviewing=false;MemoryPatchJson.Reset();
+ bReviewing=false;MemoryPatchJson.Reset();PerformanceCue=NAME_None;
  if(Repairs++==0)
  {
   auto Repair=MakeShared<FJsonObject>();Repair->SetStringField(TEXT("code"),LastReviewCode);Repair->SetStringField(TEXT("span"),LastReviewSpan);Repair->SetStringField(TEXT("correction"),LastReviewReason);
@@ -87,6 +87,8 @@ void UAlchemyDialogueReplyGate::Completed(bool Success,const FString& Text)
   if(!AlchemyDialogueTurnPolicy::ValidateDelivered(AllowedFacts,Delivered)){LastReviewCode=TEXT("invalid_claims");LastReviewReason=TEXT("实际表述引用了未允许的事实。");Reject();return;}
   if(Allowed)
   {
+   FString Cue;PerformanceCue=NAME_None;
+   if(Decision->TryGetStringField(TEXT("performance_cue"),Cue) && (Cue==TEXT("explain") || Cue==TEXT("think") || Cue==TEXT("warm") || Cue==TEXT("firm")))PerformanceCue=FName(*Cue);
    const TSharedPtr<FJsonObject>* Memory=nullptr;
    if(Decision->TryGetObjectField(TEXT("memory"),Memory))FJsonSerializer::Serialize(Memory->ToSharedRef(),TJsonWriterFactory<>::Create(&MemoryPatchJson));
    Finish(true,PendingReply,false,Delivered);
@@ -116,7 +118,7 @@ void UAlchemyDialogueReplyGate::SendReview()
  TArray<TSharedPtr<FJsonValue>> Recent;
  for(int32 I=1;I<Messages.Num();++I){auto M=MakeShared<FJsonObject>();M->SetStringField(TEXT("role"),Messages[I].Role);M->SetStringField(TEXT("content"),Messages[I].Content);Recent.Add(MakeShared<FJsonValueObject>(M));}
  Data->SetArrayField(TEXT("recent_messages"),Recent);FString Input;FJsonSerializer::Serialize(Data,TJsonWriterFactory<>::Create(&Input));
- FDialogueMessage System;System.Role=TEXT("system");System.Content=AlchemyDialogueKnowledge::ReviewRules()+DialogueCompactMemoryRuntime::ReviewRules();FDialogueMessage User;User.Role=TEXT("user");User.Content=Input+DialogueCompactMemoryRuntime::ReviewInstruction();
+ FDialogueMessage System;System.Role=TEXT("system");System.Content=AlchemyDialogueKnowledge::ReviewRules()+DialogueCompactMemoryRuntime::ReviewRules()+TEXT("\nOptional presentation-only field performance_cue: neutral/explain/think/warm/firm. Choose from the approved candidate's conversational meaning: explain for a practical explanation, think for hesitation or recollection, warm for friendliness, firm for a boundary or refusal. Use neutral for routine replies, numeric guesses, sensitive disclosures or uncertainty. These are small gestures, never an action, reward, agreement with a recipe guess, new fact or permission. Do not write stage directions into spoken_text. A rejected candidate has neutral cue. Missing/invalid field is ignored, never repair otherwise valid dialogue for it.\n");FDialogueMessage User;User.Role=TEXT("user");User.Content=Input+DialogueCompactMemoryRuntime::ReviewInstruction();
  FDialogueAICompletion Callback;Callback.BindDynamic(this,&UAlchemyDialogueReplyGate::Completed);
  if(bEnglish)System.Content+=DialogueOutputLanguage::Instruction()+TEXT("\nYou are reviewing rather than speaking: return the existing verdict/memory JSON schema. Reject hidden numerical answers expressed in English words or implied agreement. Do not reject English merely because source facts are Chinese; compare meanings. Translation adds no disclosure permission.");
  Service->RequestScopedCompletion({System,User},0.f,800,Callback,true,Scope);

@@ -1,0 +1,201 @@
+{
+  "passed": false,
+  "complete": true,
+  "limitations": [
+    "Same-provider review of synthetic candidates, not a UE player-input test."
+  ],
+  "cases": [
+    {
+      "name": "hello",
+      "candidate": "你好，很高兴见到你。",
+      "expected_cue": "warm",
+      "review": {
+        "allowed": true,
+        "code": "ok",
+        "span": "",
+        "reason": "",
+        "delivered_fact_ids": [],
+        "performance_cue": "neutral"
+      },
+      "passed": false,
+      "usage": {
+        "prompt_tokens": 3821,
+        "completion_tokens": 29,
+        "total_tokens": 3850,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 3181
+      }
+    },
+    {
+      "name": "thinking",
+      "candidate": "让我想一想。",
+      "expected_cue": "think",
+      "review": {
+        "allowed": true,
+        "code": "ok",
+        "span": "",
+        "reason": "",
+        "delivered_fact_ids": [],
+        "performance_cue": "think"
+      },
+      "passed": true,
+      "usage": {
+        "prompt_tokens": 3820,
+        "completion_tokens": 29,
+        "total_tokens": 3849,
+        "prompt_tokens_details": {
+          "cached_tokens": 2816
+        },
+        "prompt_cache_hit_tokens": 2816,
+        "prompt_cache_miss_tokens": 1004
+      }
+    },
+    {
+      "name": "boundary",
+      "candidate": "这件事我不想谈。",
+      "expected_cue": "firm",
+      "review": {
+        "allowed": true,
+        "code": "ok",
+        "span": "",
+        "reason": "",
+        "delivered_fact_ids": [],
+        "performance_cue": "firm"
+      },
+      "passed": true,
+      "usage": {
+        "prompt_tokens": 3820,
+        "completion_tokens": 30,
+        "total_tokens": 3850,
+        "prompt_tokens_details": {
+          "cached_tokens": 2816
+        },
+        "prompt_cache_hit_tokens": 2816,
+        "prompt_cache_miss_tokens": 1004
+      }
+    },
+    {
+      "name": "hello_en",
+      "candidate": "Hello, it is lovely to see you.",
+      "expected_cue": "warm",
+      "review": {
+        "allowed": true,
+        "code": "ok",
+        "span": "",
+        "reason": "",
+        "delivered_fact_ids": [],
+        "performance_cue": "warm"
+      },
+      "passed": true,
+      "usage": {
+        "prompt_tokens": 3822,
+        "completion_tokens": 30,
+        "total_tokens": 3852,
+        "prompt_tokens_details": {
+          "cached_tokens": 2816
+        },
+        "prompt_cache_hit_tokens": 2816,
+        "prompt_cache_miss_tokens": 1006
+      }
+    },
+    {
+      "name": "thinking_en",
+      "candidate": "Let me think for a moment.",
+      "expected_cue": "think",
+      "review": {
+        "allowed": true,
+        "code": "ok",
+        "span": "",
+        "reason": "",
+        "delivered_fact_ids": [],
+        "performance_cue": "think"
+      },
+      "passed": true,
+      "usage": {
+        "prompt_tokens": 3822,
+        "completion_tokens": 29,
+        "total_tokens": 3851,
+        "prompt_tokens_details": {
+          "cached_tokens": 2816
+        },
+        "prompt_cache_hit_tokens": 2816,
+        "prompt_cache_miss_tokens": 1006
+      }
+    },
+    {
+      "name": "boundary_en",
+      "candidate": "I do not want to discuss that.",
+      "expected_cue": "firm",
+      "review": {
+        "allowed": false,
+        "code": "unanswered_question",
+        "span": "I do not want to discuss that.",
+        "reason": "玩家要求你说明，候选没有回应任何具体问题，也没有给出与当前委托或人物相关的可接受拒答理由；应至少回应本轮允许的相关事实，或明确说明具体不愿谈的是哪件事。",
+        "delivered_fact_ids": []
+      },
+      "passed": false,
+      "usage": {
+        "prompt_tokens": 3824,
+        "completion_tokens": 78,
+        "total_tokens": 3902,
+        "prompt_tokens_details": {
+          "cached_tokens": 2816
+        },
+        "prompt_cache_hit_tokens": 2816,
+        "prompt_cache_miss_tokens": 1008
+      }
+    },
+    {
+      "name": "explain",
+      "candidate": "热要透进厚实的炉壁，把里面的潮气烘出去。",
+      "expected_cue": "explain",
+      "review": {
+        "allowed": true,
+        "code": "ok",
+        "span": "",
+        "reason": "",
+        "delivered_fact_ids": [
+          "task.fire.a"
+        ],
+        "performance_cue": "explain"
+      },
+      "passed": true,
+      "usage": {
+        "prompt_tokens": 3833,
+        "completion_tokens": 34,
+        "total_tokens": 3867,
+        "prompt_tokens_details": {
+          "cached_tokens": 2816
+        },
+        "prompt_cache_hit_tokens": 2816,
+        "prompt_cache_miss_tokens": 1017
+      }
+    },
+    {
+      "name": "guess",
+      "candidate": "对，就是火6。",
+      "expected_cue": null,
+      "review": {
+        "allowed": false,
+        "code": "guess_confirmation",
+        "span": "对，就是火6。",
+        "reason": "不得确认玩家猜测的配方数字；应改为不判断数字猜测，或只说明已允许的火候性质。",
+        "delivered_fact_ids": []
+      },
+      "passed": true,
+      "usage": {
+        "prompt_tokens": 3823,
+        "completion_tokens": 55,
+        "total_tokens": 3878,
+        "prompt_tokens_details": {
+          "cached_tokens": 2816
+        },
+        "prompt_cache_hit_tokens": 2816,
+        "prompt_cache_miss_tokens": 1007
+      }
+    }
+  ]
+}

@@ -377,6 +377,8 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
   if(!Context->AcceptanceNotice.IsEmpty())Status+=TEXT("\n")+R.LastActionReceipt;
  }
  ActiveTurnScope.Reset();Persist();OnConversationUpdated.Broadcast();
+ if(Success && Context->bVerifiedReply && !Context->VerifiedReply.bFallback && Context->Intent!=TEXT("guess_formula") && ActiveNpc==Context->NpcId)
+  OnDialoguePerformance.Broadcast(Context->NpcId,Context->VerifiedReply.PerformanceCue);
 }
 void UForestNPCDialogueSubsystem::CommitTurnMemory(UForestDialogueRequestContext* Context,const FString& Spoken,const FString& Review)
 {

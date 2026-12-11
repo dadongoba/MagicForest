@@ -1,0 +1,68 @@
+{
+  "baseline": "db55661",
+  "date": "2026-12-11",
+  "implementation": [
+    "Three exact original skeletons, eighteen new 1.6-second gestures generated from each authored idle pose; head/upper-body only, no navigation/root displacement.",
+    "Greeting on actual conversation begin; inspect on accepted item-presentation request; optional explain/think/warm/firm selected by existing reply reviewer without a new HTTP call.",
+    "Only committed, successful, reviewed non-fallback current-NPC replies emit a cue. guess_formula intent suppressed locally. Whitelist never includes reward, movement, facts or arbitrary assets.",
+    "One pending cue, short cooldown, repeated cue suppressed for 8 seconds; no per-token movement. Closing, unpossessing, moving or destruction clears playback/queue; authored animation mode restored.",
+    "Optional cue is not persisted as character memory and cannot change task or affinity."
+  ],
+  "validation": {
+    "compile": "UE5.8 Mac succeeded; final authoring/render compile 21.29 seconds; last runtime/road guards compile 34.94 seconds.",
+    "native": {
+      "passed": true,
+      "checks": 36,
+      "scope": "Actual character blueprints, eighteen exact skeleton clips, nonzero motion, fixed root/pelvis/feet, playback/timer restoration, close/unknown/queue behavior in isolated world."
+    },
+    "render": {
+      "passed": true,
+      "frames": 45,
+      "scope": "Headless Metal offscreen actual characters with authored gestures; isolated lighting, not map gameplay. First preview used incorrect animation preview mode; corrected before final captures."
+    },
+    "knowledge_regression": "Five existing groups passed; approved task values/personas/facts unchanged.",
+    "live": "Two bounded eight-candidate bilingual DeepSeek review runs; preserve both raw reports. Latest strict expected-label test 7/8; the remaining candidate was rejected as an unanswered question, so it cannot emit a cue. Six approved candidates all returned an acceptable cue. Original run also returned neutral instead of warm for one greeting, an acceptable restrained presentation; no reroll of production dialogue to force a preferred mood."
+  },
+  "limitations": [
+    "No visible UE editor opened or actual map playthrough performed.",
+    "Small head/arm animations, not facial morph expressions, lip sync, prop hand IK or bespoke work-at-anvil/writing animations.",
+    "Animation switches temporarily to single-node presentation while stationary, then restores authored locomotion; no upper-body additive slot dependency.",
+    "Gesture choice is optional: absent/invalid metadata or rejected/fallback dialogue remains still."
+  ],
+  "application": "Merge listed source/plugin files and all eighteen Content/Characters/Dialogue assets into full Air project and recompile. Original character skeletons/blueprints and idle assets remain dependencies; no map edits or save reset. Assets have constructor hard references for cooking. Authoring tool is new-assets-only and is not needed for installation.",
+  "sha256": {
+    "Source/demo3_UE58/ForestNPCPerformance.h": "433093ccf2302360d70dbfa2d17f50d8a59cfafde63f4c655e5cc6961ee07c73",
+    "Source/demo3_UE58/ForestNPCPerformance.cpp": "0803229426aaffd99e1ead2d6ae3ffb20c9acc8e73bd5290bb7668c572b2a9c9",
+    "Source/demo3_UE58/ForestNPCPerformanceAuthoring.cpp": "ae3a4e38058b5c2022433139645599a6ef354b5bc5bf204a1f94fd682f7ca073",
+    "Source/demo3_UE58/ForestNPCDialogueSubsystem.h": "b8db4ee7d690cf6947474a94374bd1274104b2aa000cf02a0fa63b59a0da9644",
+    "Source/demo3_UE58/ForestNPCDialogueSubsystem.cpp": "ca46c1eb02a45c09f676f38d5dd8a593dc7e31bebafd933dd20d1222d4668009",
+    "Source/demo3_UE58/ForestNPCInteraction.h": "e5d2dba103c3ee6f07f32ce5a690eb0e04eed86b6237b5488a0d68379746fe7b",
+    "Source/demo3_UE58/ForestNPCInteraction.cpp": "929c9a04739d82332cb839f87031a46a2631911a192a5281e3c0e546d71a5aa2",
+    "Source/demo3_UE58/ForestRoadAIController.cpp": "b1ceff0855db7638f0a2cee17775d3491bc17446f55e09bbe2fc81b9e5c17b7c",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Public/AlchemyDialogueTurn.h": "bca844067b00c8b704c2340046dd7e87bef891f583ae87f10c4c14090625894d",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Public/AlchemyDialogueReplyGate.h": "b494a259eb626565407a9a2bd6233e2303cd88b46e387a6fba5c0f8663649228",
+    "Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/AlchemyDialogueReplyGate.cpp": "d3241beed258a7b525df1362f2736e0b155bbc7b828e0356ffa3fa2e0cecd1b0",
+    "Tools/Editor/build_npc_performance.py": "0d5db619a0fb4221ceb578a4d1cc389895b5140c921ea228550bf8d53cda2239",
+    "Tools/Editor/check_npc_performance.py": "fe2309f6957db8dbc5873bb53ac7b014cca478e0f2006ee5cd43d0e5593ac957",
+    "Tools/Editor/render_npc_performance.py": "1157d15d92167d21af848ce43581a25e1a924fba78bff9f1118d842444bf98f4",
+    "Tools/Tests/run_npc_performance_live.py": "24db3365aedaf4825a02c36a9d6811418923f883a685a5f964cf4dd486dff4ee",
+    "Content/Characters/Dialogue/Morganna/AS_inspect.uasset": "8a1dcff4699e22e44724bb27a1e7b0db0e7efa5dd37e371bbbfd60b3e47d0ee5",
+    "Content/Characters/Dialogue/Morganna/AS_greet.uasset": "6224786114f69a39735e7e3cc24b8e3ee339e5711f3a117aa01c42352a890b1e",
+    "Content/Characters/Dialogue/Morganna/AS_think.uasset": "dd968144d8d9a2667c69e7432decd8090f86d7b73ff3d1082a85e365aee7bd6c",
+    "Content/Characters/Dialogue/Morganna/AS_explain.uasset": "fd8d262598fa9a5007e831fdb7fc85c9d71b4377ece3b3c207c2e93477c05264",
+    "Content/Characters/Dialogue/Morganna/AS_firm.uasset": "37dad567744ed74bad21002f017167816775f95a91fe8ac9d861d09066ed3522",
+    "Content/Characters/Dialogue/Morganna/AS_warm.uasset": "f69d5f4cc3692909ac6ed8a089af98aa1bf7fa4f37bd94888aef29484b3b32df",
+    "Content/Characters/Dialogue/Fawnia/AS_inspect.uasset": "6bbfb137276d88541e5b4cde06fb73a426568d2e08654809adb9cd48b7e7c767",
+    "Content/Characters/Dialogue/Fawnia/AS_greet.uasset": "704a970d1210b8280dc1901dd1774790467f6128e372307c459310988b0fdb42",
+    "Content/Characters/Dialogue/Fawnia/AS_think.uasset": "bb70fe93d2088d6fa66684d04662c1c3b18e579f1d8ea029e5a51e59084cb9a9",
+    "Content/Characters/Dialogue/Fawnia/AS_explain.uasset": "1fbdf42c678680046aec011ac188dc649a5a9a1342b646c9f1e47febf9e1f362",
+    "Content/Characters/Dialogue/Fawnia/AS_firm.uasset": "52d51aebd82fd0e0c8d15b0285ac0dabecfce4551fc1e9a6d31aa2d6d2f749d5",
+    "Content/Characters/Dialogue/Fawnia/AS_warm.uasset": "5411074d17bb03abe5a7cc5f36cb227fc110f54fb6453a72e18ae923852d6f23",
+    "Content/Characters/Dialogue/Natta/AS_inspect.uasset": "e33c400a41e1e40b2e0c76ebb4933fde01aa8aa97ac68103cde60ce7a2c079b1",
+    "Content/Characters/Dialogue/Natta/AS_greet.uasset": "cf5aedc4c5860aceeee9088b5129c051b5719163ca61c62b63c6edb10a2d6e9e",
+    "Content/Characters/Dialogue/Natta/AS_think.uasset": "83d7f9595cb60f441705d810c3a18336b163b8f33cd35f1087bded16c218c39e",
+    "Content/Characters/Dialogue/Natta/AS_explain.uasset": "8aa57aab1f100885fd11bfce4c77c65364104ee94d82d89b7ad5e7fb41accaaf",
+    "Content/Characters/Dialogue/Natta/AS_firm.uasset": "8846591f9b9f198e3d756a21c96156b4bc3cfcf288419c694efbac8ad462d733",
+    "Content/Characters/Dialogue/Natta/AS_warm.uasset": "303466367fc08779abe64c656eb24d956dac43ed3d5dc944ef5b0ed208e079b7"
+  }
+}

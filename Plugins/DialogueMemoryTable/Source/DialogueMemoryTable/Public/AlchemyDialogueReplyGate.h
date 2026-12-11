@@ -14,6 +14,7 @@ public:
  FAlchemyNpcReplyCompletion Result;
  TArray<FDialogueMessage> Messages;
  FName PersonaId;
+ FName PerformanceCue;
  FString PlayerText;
  FString PendingReply;
  FString MemoryPatchJson;

@@ -129,6 +129,7 @@ private:
  void RequestTravelNarrative(const FString& ConsumedItem,ACharacter* Target);
  UFUNCTION() void HandleTravelNarrative(const FForestTravelNarrativeResult& Result);
  UFUNCTION() void RefreshConversation();
+ UFUNCTION() void HandleDialoguePerformance(FName NpcId,FName Cue);
  UFUNCTION() void InteractNearby();
 };
 

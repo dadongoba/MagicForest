@@ -1,0 +1,95 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "asset": "/Game/Characters/Dialogue/Morganna/AS_greet",
+      "saved": true,
+      "skeleton": "/Game/KindWitch/Mesh/UE4_Mannequin_Skeleton.UE4_Mannequin_Skeleton"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Morganna/AS_explain",
+      "saved": true,
+      "skeleton": "/Game/KindWitch/Mesh/UE4_Mannequin_Skeleton.UE4_Mannequin_Skeleton"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Morganna/AS_think",
+      "saved": true,
+      "skeleton": "/Game/KindWitch/Mesh/UE4_Mannequin_Skeleton.UE4_Mannequin_Skeleton"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Morganna/AS_inspect",
+      "saved": true,
+      "skeleton": "/Game/KindWitch/Mesh/UE4_Mannequin_Skeleton.UE4_Mannequin_Skeleton"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Morganna/AS_warm",
+      "saved": true,
+      "skeleton": "/Game/KindWitch/Mesh/UE4_Mannequin_Skeleton.UE4_Mannequin_Skeleton"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Morganna/AS_firm",
+      "saved": true,
+      "skeleton": "/Game/KindWitch/Mesh/UE4_Mannequin_Skeleton.UE4_Mannequin_Skeleton"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Natta/AS_greet",
+      "saved": true,
+      "skeleton": "/Game/Natta/Mesh/SKEL_Natta.SKEL_Natta"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Natta/AS_explain",
+      "saved": true,
+      "skeleton": "/Game/Natta/Mesh/SKEL_Natta.SKEL_Natta"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Natta/AS_think",
+      "saved": true,
+      "skeleton": "/Game/Natta/Mesh/SKEL_Natta.SKEL_Natta"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Natta/AS_inspect",
+      "saved": true,
+      "skeleton": "/Game/Natta/Mesh/SKEL_Natta.SKEL_Natta"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Natta/AS_warm",
+      "saved": true,
+      "skeleton": "/Game/Natta/Mesh/SKEL_Natta.SKEL_Natta"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Natta/AS_firm",
+      "saved": true,
+      "skeleton": "/Game/Natta/Mesh/SKEL_Natta.SKEL_Natta"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Fawnia/AS_greet",
+      "saved": true,
+      "skeleton": "/Game/Fawnia/Mesh/SK_DRYAD_Skeleton.SK_DRYAD_Skeleton"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Fawnia/AS_explain",
+      "saved": true,
+      "skeleton": "/Game/Fawnia/Mesh/SK_DRYAD_Skeleton.SK_DRYAD_Skeleton"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Fawnia/AS_think",
+      "saved": true,
+      "skeleton": "/Game/Fawnia/Mesh/SK_DRYAD_Skeleton.SK_DRYAD_Skeleton"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Fawnia/AS_inspect",
+      "saved": true,
+      "skeleton": "/Game/Fawnia/Mesh/SK_DRYAD_Skeleton.SK_DRYAD_Skeleton"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Fawnia/AS_warm",
+      "saved": true,
+      "skeleton": "/Game/Fawnia/Mesh/SK_DRYAD_Skeleton.SK_DRYAD_Skeleton"
+    },
+    {
+      "asset": "/Game/Characters/Dialogue/Fawnia/AS_firm",
+      "saved": true,
+      "skeleton": "/Game/Fawnia/Mesh/SK_DRYAD_Skeleton.SK_DRYAD_Skeleton"
+    }
+  ]
+}

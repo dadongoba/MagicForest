@@ -1,6 +1,7 @@
 #include "ForestRoadAIController.h"
 #include "ForestCrouchNavigation.h"
 #include "ForestNPCInteraction.h"
+#include "ForestNPCPerformance.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -165,7 +166,7 @@ bool AForestRoadAIController::BeginInteraction(AActor* Interactor)
 }
 void AForestRoadAIController::EndInteraction()
 {
- if(!bInteracting)return;auto* Partner=InteractionPartner.Get();bInteracting=false;InteractionPartner.Reset();NextDecision=GetWorld()->GetTimeSeconds()+0.3;StatusNote=TEXT("Resume road roaming");OnInteractionChanged.Broadcast(Partner,false);
+ if(!bInteracting)return;if(auto* Performance=GetPawn()?GetPawn()->FindComponentByClass<UForestNPCPerformance>():nullptr)Performance->EndConversation();auto* Partner=InteractionPartner.Get();bInteracting=false;InteractionPartner.Reset();NextDecision=GetWorld()->GetTimeSeconds()+0.3;StatusNote=TEXT("Resume road roaming");OnInteractionChanged.Broadcast(Partner,false);
  UE_LOG(LogForestRoadAI,Log,TEXT("%s: INTERACTION_END"),*GetNameSafe(GetPawn()));
 }
 void AForestRoadAIController::RestartPatrol()

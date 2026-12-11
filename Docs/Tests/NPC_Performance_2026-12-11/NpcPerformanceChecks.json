@@ -1,0 +1,149 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "Morganna: greeting plays on actual skeleton",
+      "passed": true
+    },
+    {
+      "check": "Morganna: presentation queues without cutting greeting",
+      "passed": true
+    },
+    {
+      "check": "Morganna: close clears queue and restores animation mode",
+      "passed": true
+    },
+    {
+      "check": "Morganna: closed session cannot animate",
+      "passed": true
+    },
+    {
+      "check": "Morganna: unknown cue ignored",
+      "passed": true
+    },
+    {
+      "check": "Morganna: greet compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Morganna: explain compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Morganna: think compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Morganna: inspect compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Morganna: warm compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Morganna: firm compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Morganna: actor transform unchanged",
+      "passed": true
+    },
+    {
+      "check": "Natta: greeting plays on actual skeleton",
+      "passed": true
+    },
+    {
+      "check": "Natta: presentation queues without cutting greeting",
+      "passed": true
+    },
+    {
+      "check": "Natta: close clears queue and restores animation mode",
+      "passed": true
+    },
+    {
+      "check": "Natta: closed session cannot animate",
+      "passed": true
+    },
+    {
+      "check": "Natta: unknown cue ignored",
+      "passed": true
+    },
+    {
+      "check": "Natta: greet compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Natta: explain compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Natta: think compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Natta: inspect compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Natta: warm compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Natta: firm compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Natta: actor transform unchanged",
+      "passed": true
+    },
+    {
+      "check": "Fawnia: greeting plays on actual skeleton",
+      "passed": true
+    },
+    {
+      "check": "Fawnia: presentation queues without cutting greeting",
+      "passed": true
+    },
+    {
+      "check": "Fawnia: close clears queue and restores animation mode",
+      "passed": true
+    },
+    {
+      "check": "Fawnia: closed session cannot animate",
+      "passed": true
+    },
+    {
+      "check": "Fawnia: unknown cue ignored",
+      "passed": true
+    },
+    {
+      "check": "Fawnia: greet compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Fawnia: explain compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Fawnia: think compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Fawnia: inspect compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Fawnia: warm compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Fawnia: firm compatible, feet/root fixed, timer restores",
+      "passed": true
+    },
+    {
+      "check": "Fawnia: actor transform unchanged",
+      "passed": true
+    }
+  ]
+}

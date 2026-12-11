@@ -44,6 +44,7 @@ public:
  UPROPERTY() bool bFirstDayMessengerTutorialDelivered=false;
 };
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FForestConversationUpdated);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FForestDialoguePerformance,FName,NpcId,FName,Cue);
 UCLASS()
 class DEMO3_UE58_API UForestDialogueRequestContext : public UObject
 {
@@ -82,6 +83,7 @@ public:
  virtual void Initialize(FSubsystemCollectionBase& Collection) override;
  virtual void Deinitialize() override;
  UPROPERTY(BlueprintAssignable) FForestConversationUpdated OnConversationUpdated;
+ UPROPERTY(BlueprintAssignable,Category="NPC Dialogue") FForestDialoguePerformance OnDialoguePerformance;
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") bool BeginConversation(FName NpcId);
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") bool BeginFirstDayMessengerTutorial();
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") bool IsFirstDayMessengerTutorialPending() const;

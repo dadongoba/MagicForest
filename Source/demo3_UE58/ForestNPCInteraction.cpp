@@ -1,5 +1,6 @@
 #include "ForestNPCInteraction.h"
 #include "ForestLanguage.h"
+#include "ForestNPCPerformance.h"
 #include "ForestNPCPortraits.h"
 #include "ForestAlchemy.h"
 #include "ForestElementCodex.h"
@@ -406,7 +407,7 @@ bool AForestNPCInteraction::OpenInteraction(ACharacter* C,const bool bFirstDayTu
  if(!PC || Active.IsValid() || !AI || !Dialogue || PersonaId(C).IsNone() || !CanReach(C))return false;
  if(RoadAI){if(!RoadAI->BeginInteraction(PC->GetPawn()))return false;}else AI->StopMovement();
  Dialogue->SetOfflineTestMode(bOfflineTestMode);const bool Began=bFirstDayTutorial?Dialogue->BeginFirstDayMessengerTutorial():Dialogue->BeginConversation(PersonaId(C));if(!Began){if(RoadAI)RoadAI->EndInteraction();return false;}
- Active=AI;PC->SetIgnoreMoveInput(true);PC->SetIgnoreLookInput(true);bLockedMovement=true;bPreviousMouse=PC->bShowMouseCursor;PC->bShowMouseCursor=true;
+ Active=AI;if(auto* Performance=UForestNPCPerformance::Ensure(C))Performance->BeginConversation();PC->SetIgnoreMoveInput(true);PC->SetIgnoreLookInput(true);bLockedMovement=true;bPreviousMouse=PC->bShowMouseCursor;PC->bShowMouseCursor=true;
  RefreshConversation();FInputModeUIOnly Mode;Mode.SetWidgetToFocus(Widget->TakeWidget());Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);PC->SetInputMode(Mode);Widget->FocusInput();return true;
 }
 void AForestNPCInteraction::UpdateFirstDayTutorial()
@@ -424,18 +425,24 @@ void AForestNPCInteraction::UpdateFirstDayTutorial()
 }
 bool AForestNPCInteraction::SubmitDialogueText(const FString& Text){return Active.IsValid() && Dialogue && Dialogue->SendPlayerMessage(Text);}
 FString AForestNPCInteraction::GetDialogueStatus() const{return Dialogue?Dialogue->GetStatus():ForestLanguage::Translate(TEXT("对话系统尚未初始化"));}
+void AForestNPCInteraction::HandleDialoguePerformance(FName NpcId,FName Cue)
+{
+ auto* C=Active.IsValid()?Cast<ACharacter>(Active->GetPawn()):nullptr;
+ if(!C || !Dialogue || PersonaId(C)!=NpcId)return;
+ if(auto* Performance=UForestNPCPerformance::Ensure(C))Performance->Cue(Cue);
+}
 void AForestNPCInteraction::RefreshConversation(){if(Widget && Dialogue && Active.IsValid()){Widget->ShowConversation(CharacterName(Cast<ACharacter>(Active->GetPawn())),Dialogue->GetTranscript(),Dialogue->GetStatus(),Dialogue->IsWaiting());if(Dialogue->IsWaiting())Widget->SetKeyboardFocus();else Widget->FocusInput();}}
 void AForestNPCInteraction::InteractNearby(){if(!bSuppressInteractUntilRelease && Nearby.IsValid() && !Active.IsValid())TryInteractWith(Nearby.Get());}
 void AForestNPCInteraction::FinishInteraction()
 {
- bItemPresentationOpen=false;PendingFeeItem.Reset();if(Dialogue && Active.IsValid())Dialogue->EndConversation();if(auto* AI=Cast<AForestRoadAIController>(Active.Get()))AI->EndInteraction();Active.Reset();bSuppressInteractUntilRelease=true;
+ bItemPresentationOpen=false;PendingFeeItem.Reset();if(Dialogue && Active.IsValid())Dialogue->EndConversation();if(Active.IsValid())if(auto* Performance=Active->GetPawn()?Active->GetPawn()->FindComponentByClass<UForestNPCPerformance>():nullptr)Performance->EndConversation();if(auto* AI=Cast<AForestRoadAIController>(Active.Get()))AI->EndInteraction();Active.Reset();bSuppressInteractUntilRelease=true;
  if(bLockedMovement){if(auto* PC=Player.Get()){PC->SetIgnoreMoveInput(false);PC->SetIgnoreLookInput(false);PC->bShowMouseCursor=bPreviousMouse;PC->SetInputMode(FInputModeGameOnly());}bLockedMovement=false;}
  if(Widget)Widget->ShowMessage(TEXT(""),TEXT(""),ForestLanguage::Translate(TEXT("C：寻找 NPC")));
 }
 void AForestNPCInteraction::Tick(float DT)
 {
  Super::Tick(DT);auto* PC=Player.Get();if(!PC){PC=UGameplayStatics::GetPlayerController(this,0);Player=PC;}if(!PC || !PC->GetPawn())return;
- if(!Dialogue){Dialogue=GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>();if(Dialogue)Dialogue->OnConversationUpdated.AddDynamic(this,&AForestNPCInteraction::RefreshConversation);}
+ if(!Dialogue){Dialogue=GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>();if(Dialogue){Dialogue->OnConversationUpdated.AddDynamic(this,&AForestNPCInteraction::RefreshConversation);Dialogue->OnDialoguePerformance.AddDynamic(this,&AForestNPCInteraction::HandleDialoguePerformance);}}
  if(!Widget){Widget=CreateWidget<UForestNPCInteractionWidget>(PC);if(Widget){Widget->Manager=this;Widget->AddToViewport(20);Widget->ShowMessage(TEXT(""),TEXT(""),ForestLanguage::Translate(TEXT("C：寻找 NPC")));}}if(!Widget)return;
  EnableInput(PC);if(InputComponent && !bInputBound){auto& InteractBinding=InputComponent->BindKey(EKeys::E,IE_Pressed,this,&AForestNPCInteraction::InteractNearby);InteractBinding.bConsumeInput=false;auto& FinderBinding=InputComponent->BindKey(EKeys::C,IE_Pressed,this,&AForestNPCInteraction::ToggleNpcFinder);FinderBinding.bConsumeInput=true;bInputBound=true;}
  if(FinderStage==EFinderStage::Travelling){UpdateNpcFinder();UpdateNpcFinderFacing(DT);return;}
@@ -450,7 +457,7 @@ void AForestNPCInteraction::Tick(float DT)
  Widget->ShowMessage(TEXT(""),TEXT(""),Nearest?FString::Format(ForestLanguage::Translate(TEXT("E：与 {0} 交谈　C：寻找 NPC")),{*CharacterName(Nearest)}):ForestLanguage::Translate(TEXT("C：寻找 NPC")));
 }
 void AForestNPCInteraction::EndPlay(const EEndPlayReason::Type Reason)
-{if(auto* Messenger=TutorialMessenger.Get())if(auto* AI=Cast<AForestRoadAIController>(Messenger->GetController()))AI->CancelPlayerApproach();if(FinderStage==EFinderStage::Travelling)StopNpcFinder(TEXT(""),false);else if(FinderStage!=EFinderStage::Closed){FinderStage=EFinderStage::Closed;CloseNpcFinderMenu();}FinishInteraction();if(Dialogue)Dialogue->OnConversationUpdated.RemoveDynamic(this,&AForestNPCInteraction::RefreshConversation);if(Widget)Widget->RemoveFromParent();Super::EndPlay(Reason);}
+{if(auto* Messenger=TutorialMessenger.Get())if(auto* AI=Cast<AForestRoadAIController>(Messenger->GetController()))AI->CancelPlayerApproach();if(FinderStage==EFinderStage::Travelling)StopNpcFinder(TEXT(""),false);else if(FinderStage!=EFinderStage::Closed){FinderStage=EFinderStage::Closed;CloseNpcFinderMenu();}FinishInteraction();if(Dialogue){Dialogue->OnConversationUpdated.RemoveDynamic(this,&AForestNPCInteraction::RefreshConversation);Dialogue->OnDialoguePerformance.RemoveDynamic(this,&AForestNPCInteraction::HandleDialoguePerformance);}if(Widget)Widget->RemoveFromParent();Super::EndPlay(Reason);}
 
 void UForestNPCInteractionWorldSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
@@ -524,5 +531,5 @@ void AForestNPCInteraction::ConfirmItemPresentation()
  // shared gateway. No inventory write, reward, quest or world-state mutation.
  const FString PresentedKey=PendingFeeItem;auto* Npc=Cast<ACharacter>(Active->GetPawn());
  bItemPresentationOpen=false;PendingFeeItem.Reset();
- if(Active.IsValid() && Dialogue && Dialogue->SendPresentedItem(Text))OnItemPresented.Broadcast(Npc,PresentedKey);else RefreshConversation();
+ if(Active.IsValid() && Dialogue && Dialogue->SendPresentedItem(Text)){if(auto* Performance=UForestNPCPerformance::Ensure(Npc))Performance->Cue(TEXT("inspect"));OnItemPresented.Broadcast(Npc,PresentedKey);}else RefreshConversation();
 }

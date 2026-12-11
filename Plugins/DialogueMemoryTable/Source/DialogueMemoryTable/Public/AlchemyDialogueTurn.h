@@ -25,6 +25,8 @@ struct DIALOGUEMEMORYTABLE_API FAlchemyDialogueTurnResult
  UPROPERTY() FString ReviewCode;
  UPROPERTY() TArray<FName> DeliveredFacts;
  UPROPERTY() FString MemoryPatchJson;
+ // Optional presentation metadata; never a fact or a gameplay action.
+ UPROPERTY() FName PerformanceCue;
 };
 DECLARE_DYNAMIC_DELEGATE_OneParam(FAlchemyNpcReplyCompletion,const FAlchemyDialogueTurnResult&,Reply);
 
