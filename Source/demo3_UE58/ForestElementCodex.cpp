@@ -51,6 +51,16 @@ namespace ElementBook
  {return SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(S))).Font(ForestTheme::Font(Size,Bold)).ColorAndOpacity(ForestTheme::Ink).AutoWrapText(true);}
  TSharedRef<SWidget> Button(const FString& S,FOnClicked Click,bool Selected=false)
  {return SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(12,7)).ButtonColorAndOpacity(Selected?ForestTheme::SelectedPaper:FLinearColor::White).OnClicked(Click)[Text(S,16)];}
+
+ TSharedRef<SWidget> FortuneButton(const FString& Label, FOnClicked Click, bool Selected=false)
+ {
+  return SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton())
+   .ContentPadding(FMargin(8,4)).HAlign(HAlign_Center).VAlign(VAlign_Center)
+   .ButtonColorAndOpacity(Selected?ForestTheme::SelectedPaper:FLinearColor::White)
+   .OnClicked(Click)
+   [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Label)))
+    .Font(ForestTheme::Font(14)).ColorAndOpacity(ForestTheme::Ink)];
+ }
 }
 UForestElementCodex::UForestElementCodex()
 {
@@ -216,8 +226,9 @@ TSharedRef<SWidget> UForestElementCodexWidget::RebuildWidget()
 void UForestElementCodexWidget::NativeTick(const FGeometry& G,float DT)
 {
  Super::NativeTick(G,DT);if(!Frame)return;const auto Size=G.GetLocalSize();if(Size.X<=0 || Size.Y<=0)return;
- const float W=FMath::Max(1.f,FMath::Min(1160.f,static_cast<float>(Size.X)-24.f));
- Frame->SetWidthOverride(W);Frame->SetHeightOverride(FMath::Max(1.f,FMath::Min(760.f,static_cast<float>(Size.Y)-24.f)));
+ const bool bFortunes=Owner.IsValid() && Owner->bDailyMajors;
+ const float W=FMath::Max(1.f,FMath::Min(bFortunes?1480.f:1160.f,static_cast<float>(Size.X)-24.f));
+ Frame->SetWidthOverride(W);Frame->SetHeightOverride(FMath::Max(1.f,FMath::Min(bFortunes?940.f:760.f,static_cast<float>(Size.Y)-24.f)));
  const bool Single=W<860;if(Single!=bSinglePage){bSinglePage=Single;Refresh();}
 }
 void UForestElementCodexWidget::Refresh()
@@ -230,12 +241,12 @@ void UForestElementCodexWidget::Refresh()
  auto MakeMajorTile=[this,A](const FAlchemyCardDefinition& D)->TSharedRef<SWidget>
  {
   const auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>();const bool Unlocked=Alchemy && Alchemy->HasDiscoveredMajor(D.Id);
-  return SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(5,6))
+  return SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(4,4))
    .ButtonColorAndOpacity(A->SelectedMajor==D.Id?ForestTheme::SelectedPaper:FLinearColor::White)
    .OnClicked_Lambda([this,Id=D.Id](){if(Owner.IsValid())Owner->SelectMajor(Id);return FReply::Handled();})
    [SNew(SVerticalBox)
     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-     [SNew(SBox).WidthOverride(39).HeightOverride(140)
+     [SNew(SBox).WidthOverride(30).HeightOverride(108)
       [SNew(SOverlay)+SOverlay::Slot()[SNew(SImage).Image(ForestMajorArt::BrushFor(D.Id))]
        +SOverlay::Slot()[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(Unlocked?FLinearColor(0,0,0,0):FLinearColor(0,0,0,.83f))]]]
     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,4,0,0)
@@ -271,7 +282,7 @@ void UForestElementCodexWidget::Refresh()
    auto Feature=SNew(SHorizontalBox);
    if(const FSlateBrush* Art=ForestMajorArt::BrushFor(D->Id))
     Feature->AddSlot().AutoWidth().Padding(0,0,24,0)
-     [SNew(SBox).WidthOverride(bSinglePage?84:112).HeightOverride(bSinglePage?303:404)
+     [SNew(SBox).WidthOverride(bSinglePage?70:92).HeightOverride(bSinglePage?252:331)
       [SNew(SOverlay)+SOverlay::Slot()[SNew(SImage).Image(Art)]
        +SOverlay::Slot()[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(bUnlocked?FLinearColor(0,0,0,0):FLinearColor(0,0,0,.82f))]]];
    Feature->AddSlot().FillWidth(1)[Summary];
@@ -316,18 +327,44 @@ void UForestElementCodexWidget::Refresh()
  }
  auto Right=SNew(SVerticalBox);
  auto Sections=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,4));
- Sections->AddSlot()[ElementBook::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("元素效果")),TEXT("Element effects")),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->ShowDailyMajors(false);return FReply::Handled();}),!A->bDailyMajors)];
- Sections->AddSlot()[ElementBook::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("日运牌图鉴")),TEXT("Fortune collection")),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->ShowDailyMajors(true);return FReply::Handled();}),A->bDailyMajors)];
+ const auto ShowElements=FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->ShowDailyMajors(false);return FReply::Handled();});
+ const auto ShowFortunes=FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->ShowDailyMajors(true);return FReply::Handled();});
+ if(A->bDailyMajors)
+ {
+  Sections->AddSlot()[ElementBook::FortuneButton(ForestLanguage::Pick(TEXT("元素"),TEXT("Elements")),ShowElements)];
+  Sections->AddSlot()[ElementBook::FortuneButton(ForestLanguage::Pick(TEXT("日运图鉴"),TEXT("Fortunes")),ShowFortunes,true)];
+ }
+ else
+ {
+  Sections->AddSlot()[ElementBook::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("元素效果")),TEXT("Element effects")),ShowElements,true)];
+  Sections->AddSlot()[ElementBook::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("日运牌图鉴")),TEXT("Fortune collection")),ShowFortunes)];
+ }
  Right->AddSlot().AutoHeight().Padding(0,0,0,8)[Sections];
  Right->AddSlot().FillHeight(1)[SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()[Detail]];
  auto PageNavigation=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5,5));
- PageNavigation->AddSlot()[ElementBook::Button(ForestLanguage::Translate(TEXT("← 前页")),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->TurnPage(-1);return FReply::Handled();}))];
- PageNavigation->AddSlot()[ElementBook::Button(ForestLanguage::Translate(TEXT("后页 →")),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->TurnPage(1);return FReply::Handled();}))];
- PageNavigation->AddSlot()[ElementBook::Button(GetWorld()->GetSubsystem<UForestAlchemy>()->IsWorkbenchGuideSuspended()?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("回到调配 · J / Esc")),TEXT("Return to brewing · J / Esc")):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("合上书 · J / Esc")),TEXT("Close book · J / Esc")),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->Close();return FReply::Handled();}))];
- Right->AddSlot().AutoHeight().Padding(0,12)[PageNavigation];
- const int32 MajorPage=Cards.IndexOfByPredicate([A](const auto& C){return C.Id==A->SelectedMajor;})+1;
- const FString Page=A->bDailyMajors?FString::Printf(TEXT("— %d / %d —"),MajorPage,Cards.Num()):FString::Printf(TEXT("— %d —"),A->SelectedElement*10+A->SelectedStrength);
- Right->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,10,0,0)[ElementBook::Text(Page,16)];
+ const auto Prev=FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->TurnPage(-1);return FReply::Handled();});
+ const auto Next=FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->TurnPage(1);return FReply::Handled();});
+ const auto Close=FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->Close();return FReply::Handled();});
+ const auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>();
+ const bool bBrewing=Alchemy && Alchemy->IsWorkbenchGuideSuspended();
+ if(A->bDailyMajors)
+ {
+  const int32 MajorPage=Cards.IndexOfByPredicate([A](const auto& C){return C.Id==A->SelectedMajor;})+1;
+  PageNavigation->AddSlot()[ElementBook::FortuneButton(ForestLanguage::Pick(TEXT("← 前页"),TEXT("← Prev")),Prev)];
+  PageNavigation->AddSlot().VAlign(VAlign_Center)[ElementBook::Text(FString::Printf(TEXT("%d / %d"),MajorPage,Cards.Num()),14)];
+  PageNavigation->AddSlot()[ElementBook::FortuneButton(ForestLanguage::Pick(TEXT("后页 →"),TEXT("Next →")),Next)];
+  PageNavigation->AddSlot()[ElementBook::FortuneButton(bBrewing?ForestLanguage::Pick(TEXT("回到调配"),TEXT("Back to brew")):ForestLanguage::Pick(TEXT("合上书"),TEXT("Close book")),Close)];
+  Right->AddSlot().AutoHeight().Padding(0,8,0,0)[PageNavigation];
+ }
+ else
+ {
+  PageNavigation->AddSlot()[ElementBook::Button(ForestLanguage::Translate(TEXT("← 前页")),Prev)];
+  PageNavigation->AddSlot()[ElementBook::Button(ForestLanguage::Translate(TEXT("后页 →")),Next)];
+  PageNavigation->AddSlot()[ElementBook::Button(bBrewing?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("回到调配 · J / Esc")),TEXT("Return to brewing · J / Esc")):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("合上书 · J / Esc")),TEXT("Close book · J / Esc")),Close)];
+  Right->AddSlot().AutoHeight().Padding(0,12)[PageNavigation];
+  const FString Page=FString::Printf(TEXT("— %d —"),A->SelectedElement*10+A->SelectedStrength);
+  Right->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,10,0,0)[ElementBook::Text(Page,16)];
+ }
  auto Spread=SNew(SHorizontalBox);
  if(!bSinglePage)
  {
@@ -338,14 +375,17 @@ void UForestElementCodexWidget::Refresh()
   if(!A->bDailyMajors)for(const auto& E:A->Entries)if(E.Element==ElementBook::Keys[A->SelectedElement])
   {const int32 Strength=E.Strength;Index->AddSlot().AutoHeight().Padding(0,3)[ElementBook::Button(FString::Printf(TEXT("%d   %s"),Strength,*E.Title),FOnClicked::CreateLambda([this,Strength](){if(Owner.IsValid())Owner->Select(Owner->SelectedElement,Strength);return FReply::Handled();}),Strength==A->SelectedStrength)];}
   Index->AddSlot().AutoHeight().Padding(0,22,0,0)[ElementBook::Text(Notes,16)];
-  Spread->AddSlot().FillWidth(.43f)[SNew(SBorder).BorderImage(ElementBook::PagePaper()).Padding(FMargin(34,32,28,24))[SNew(SScrollBox)+SScrollBox::Slot()[Index]]];
+  Spread->AddSlot().FillWidth(A->bDailyMajors?.34f:.43f)[SNew(SBorder).BorderImage(ElementBook::PagePaper()).Padding(FMargin(34,32,28,24))[SNew(SScrollBox)+SScrollBox::Slot()[Index]]];
   // A dark fold and lighter inner edges give the two paper surfaces a visible binding.
   auto Fold=SNew(SHorizontalBox);
   const FLinearColor Shades[]={FLinearColor(.53f,.43f,.29f),FLinearColor(.32f,.23f,.14f),ElementBook::Spine,FLinearColor(.32f,.23f,.14f),FLinearColor(.53f,.43f,.29f)};
   for(const auto& Shade:Shades)Fold->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(4)[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(Shade)]];
   Spread->AddSlot().AutoWidth()[Fold];
  }
- Spread->AddSlot().FillWidth(.57f)[SNew(SBorder).BorderImage(ElementBook::PagePaper()).Padding(bSinglePage?FMargin(22,28,22,22):FMargin(30,32,34,24))[Right]];
+ const FMargin RightPadding=A->bDailyMajors?FMargin(20,18,20,16):
+  bSinglePage?FMargin(22,28,22,22):FMargin(30,32,34,24);
+ Spread->AddSlot().FillWidth(A->bDailyMajors?.66f:.57f)
+  [SNew(SBorder).BorderImage(ElementBook::PagePaper()).Padding(RightPadding)[Right]];
  Body->AddSlot().FillHeight(1)[Spread];
 }
 FReply UForestElementCodexWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E)

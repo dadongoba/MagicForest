@@ -13,7 +13,7 @@ int main()
  S.DrawCount=2;assert(Next(S)==ENote::None); // no repeated reminder or premature exit
  S.DrawCount=3;S.RevealOpen=true;assert(Next(S)==ENote::None);
  S.RevealOpen=false;assert(Next(S)==ENote::Leave);S.LeaveNote=true;assert(Next(S)==ENote::None);
- S={};S.Awake=true;S.Inside=true;S.DrawCount=3;assert(Next(S)==ENote::Leave); // no forced reading/door lock
+ S={};S.Awake=true;S.Inside=true;S.DrawCount=3;assert(Next(S)==ENote::Leave); // no forced reading
  S.DrawGoal=2;S.DrawCount=2;assert(Next(S)==ENote::Leave); // follows configured quota
  S.DrawGoal=0;assert(Next(S)!=ENote::Leave);S.DrawCount=3;assert(Next(S)==ENote::Leave);
  int Cases=0;
@@ -21,6 +21,7 @@ int main()
  {
   FState R;R.FirstDay=Bits&1;R.Awake=Bits&2;R.Inside=Bits&4;R.RevealOpen=Bits&8;R.GuideOpen=Bits&16;R.GuideViewed=Bits&32;R.DrawNote=Bits&64;R.RemainingNote=Bits&128;R.LeaveNote=Bits&256;R.DrawCount=Draws;
   const auto Step=Next(R);++Cases;
+  assert(ShouldCloseCabinDoor(R)==(R.FirstDay&&(Draws<3||R.RevealOpen)));
   if(!R.FirstDay||!R.Awake||!R.Inside||R.RevealOpen||R.GuideOpen)assert(Step==ENote::None);
   if(Step==ENote::Draw)assert(Draws==0&&!R.DrawNote);
   if(Step==ENote::Remaining)assert(Draws>0&&Draws<3&&R.GuideViewed&&!R.RemainingNote);

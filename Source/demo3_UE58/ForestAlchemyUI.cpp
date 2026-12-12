@@ -147,13 +147,13 @@ void UForestBrewWidget::Refresh()
    +SHorizontalBox::Slot().FillWidth(.48f).Padding(0,0,24,0)[SNew(SScrollBox)+SScrollBox::Slot()[Scores]]
    +SHorizontalBox::Slot().FillWidth(.52f)[SNew(SScrollBox)+SScrollBox::Slot()[Story]]];
   Body->AddSlot().AutoHeight().Padding(0,14)[BrewUI::Text(A->Status,10)];
-  auto Navigation=SNew(SHorizontalBox);
-  if(SettlementPageIndex>0)Navigation->AddSlot().AutoWidth().Padding(0,0,12,0)
+  auto SettlementNavigation=SNew(SHorizontalBox);
+  if(SettlementPageIndex>0)SettlementNavigation->AddSlot().AutoWidth().Padding(0,0,12,0)
    [BrewUI::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("上一份")),TEXT("Previous commission")),FOnClicked::CreateLambda([this](){--SettlementPageIndex;bShowSettlementDetails=false;Refresh();return FReply::Handled();}))];
-  Navigation->AddSlot().FillWidth(1)[SNew(SBox)];
-  Navigation->AddSlot().AutoWidth()
+  SettlementNavigation->AddSlot().FillWidth(1)[SNew(SBox)];
+  SettlementNavigation->AddSlot().AutoWidth()
    [BrewUI::Button(SettlementPageIndex<Pages.Num()-1?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("下一份")),TEXT("Next commission")):(R->Day==3||A->AllLinesDisconnectedAfter(R->Day))?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("已看完 · 查看结局")),TEXT("Continue to the ending")):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("已看完 · 开始下一天")),TEXT("Begin the next day")),FOnClicked::CreateLambda([this,PageCount=Pages.Num()](){if(SettlementPageIndex+1<PageCount){++SettlementPageIndex;bShowSettlementDetails=false;Refresh();}else if(Owner.IsValid())Owner->FinishResult();return FReply::Handled();}),true)];
-  Body->AddSlot().AutoHeight()[Navigation];
+  Body->AddSlot().AutoHeight()[SettlementNavigation];
   return;
  }
  if(bEndingPreview || A->IsCampaignCompleted())

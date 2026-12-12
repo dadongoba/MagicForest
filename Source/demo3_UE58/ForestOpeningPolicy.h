@@ -9,12 +9,19 @@ namespace ForestOpening
   bool DrawNote=false,RemainingNote=false,LeaveNote=false;
   int DrawCount=0,DrawGoal=3;
  };
+ inline bool FortuneQuotaMet(int DrawCount,int DrawGoal)
+ {
+  return DrawCount >= (DrawGoal > 0 ? DrawGoal : 3);
+ }
+ inline bool ShouldCloseCabinDoor(const FState& S)
+ {
+  return S.FirstDay && (!FortuneQuotaMet(S.DrawCount,S.DrawGoal) || S.RevealOpen);
+ }
  inline ENote Next(const FState& S)
  {
   if(!S.FirstDay || !S.Awake || !S.Inside || S.RevealOpen || S.GuideOpen)return ENote::None;
   if(S.DrawCount<=0)return S.DrawNote?ENote::None:ENote::Draw;
-  const int Goal=S.DrawGoal>0?S.DrawGoal:3;
-  if(S.DrawCount>=Goal)return S.LeaveNote?ENote::None:ENote::Leave;
+  if(FortuneQuotaMet(S.DrawCount,S.DrawGoal))return S.LeaveNote?ENote::None:ENote::Leave;
   if(S.GuideViewed && !S.RemainingNote)return ENote::Remaining;
   return ENote::None;
  }

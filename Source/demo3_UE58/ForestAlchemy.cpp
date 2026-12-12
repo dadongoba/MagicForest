@@ -109,7 +109,10 @@ bool UForestAlchemy::SyncDay()
  Save->Day=GetDay();Save->Seed=static_cast<int32>(FCrc::StrCrc32(*FGuid::NewGuid().ToString()));Save->Majors.Reset();Save->ClaimedBottles.Reset();
  if(!Persist()){Save->Day=OldDay;Save->Seed=OldSeed;Save->Majors=OldCards;Save->ClaimedBottles=OldClaims;Tell(TEXT("今日大牌记录保存失败，暂不能抽取。"));return false;}
  for(auto& B:Bottles)ApplyBottleState(B,false);
- if(IsWorkbenchOpen())CloseWorkbench();CommissionId=0;bNeedsCabinSpawn=true;ClearSequence();return true;
+ if(IsWorkbenchOpen())CloseWorkbench();CommissionId=0;bNeedsCabinSpawn=true;
+ bCabinSpawnReady=false;
+ CabinPresence=-1;
+ ClearSequence();return true;
 }
 void UForestAlchemy::Discover()
 {

@@ -31,11 +31,19 @@ public:
  virtual void Tick(float) override;
  virtual TStatId GetStatId() const override;
  virtual bool IsTickable() const override{return !IsTemplate() && GetWorld() && GetWorld()->IsGameWorld();}
+ virtual bool IsTickableWhenPaused() const override{return true;}
  virtual UWorld* GetTickableGameObjectWorld() const override{return GetWorld();}
  virtual void Deinitialize() override;
  UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString RunChecks();
  UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString CaptureChecks();
 private:
+ void UpdateCabinDoor(const class UForestAlchemy& Alchemy);
+ void RestoreCabinDoor();
+ TWeakObjectPtr<AActor> CabinDoor;
+ FRotator CabinDoorOpenRotation = FRotator::ZeroRotator;
+ EComponentMobility::Type CabinDoorOriginalMobility = EComponentMobility::Static;
+ double NextCabinDoorSearch = 0;
+
  UPROPERTY() TObjectPtr<UForestTutorialWidget> Widget;
  TSet<FName> Dismissed;
  FName Current;

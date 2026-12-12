@@ -9,8 +9,11 @@
 #include "ForestElementCodex.h"
 #include "ForestAlchemy.h"
 #include "Kismet/GameplayStatics.h"
+#include "Components/SceneComponent.h"
 #include "EngineUtils.h"
 #include "Engine/GameInstance.h"
+#include "Engine/Level.h"
+#include "Engine/StaticMeshActor.h"
 #include "InputCoreTypes.h"
 #include "GameFramework/PlayerController.h"
 #include "Widgets/SOverlay.h"
@@ -22,6 +25,7 @@
 #include "Widgets/Input/SButton.h"
 namespace
 {
+ DEFINE_LOG_CATEGORY_STATIC(LogForestTutorial, Log, All);
  struct FNote{FString Title,Body,Next,Action;};
  FNote Note(FName Id,int32 Remaining=2)
  {
@@ -52,11 +56,75 @@ TSharedRef<SWidget> UForestTutorialWidget::RebuildWidget()
 void UForestTutorialWidget::NativeTick(const FGeometry& G,float DT){Super::NativeTick(G,DT);const auto S=G.GetLocalSize();if(Frame&&S.X>0&&S.Y>0){const float W=FMath::Max(1.f,FMath::Min(1000.f,float(S.X)-48));Frame->SetWidthOverride(W);Frame->SetHeightOverride(FMath::Max(1.f,FMath::Min(Heading.IsEmpty()?(W<700?340.f:260.f):(W<700?660.f:580.f),float(S.Y)-48)));}}
 FReply UForestTutorialWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(E.GetKey()==EKeys::Enter || E.GetKey()==EKeys::Escape){if(Owner.IsValid())Owner->Dismiss(E.GetKey()!=EKeys::Escape);return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}
 bool UForestTutorial::Blocking(const UObject* Context){auto* S=Context&&Context->GetWorld()?Context->GetWorld()->GetSubsystem<UForestTutorial>():nullptr;return S&&S->Widget;}
+void UForestTutorial::UpdateCabinDoor(const UForestAlchemy& Alchemy)
+{
+ ForestOpening::FState State;
+ State.FirstDay = Alchemy.GetDay() == 1 && !Alchemy.IsCampaignCompleted();
+ State.DrawCount = Alchemy.GetTodayDrawCount();
+ State.DrawGoal = Alchemy.GetMaxDailyDraws();
+ State.RevealOpen = Alchemy.IsMajorDrawRevealOpen();
+ if (!ForestOpening::ShouldCloseCabinDoor(State))
+ {
+  RestoreCabinDoor();
+  return;
+ }
+
+ const double Now = GetWorld()->GetRealTimeSeconds();
+ if (CabinDoor.IsValid() || Now < NextCabinDoorSearch)
+ {
+  return;
+ }
+ NextCabinDoorSearch = Now + 0.25;
+
+ // EntranceAreas_Plane_042 is an editor label. The serialized actor name also exists in cooked levels.
+ static const FName DoorName(TEXT("StaticMeshActor_UAID_8045DDF8299B98F001_1241089410"));
+ static const FName CabinWorldName(TEXT("Witch_House"));
+ for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It)
+ {
+  AStaticMeshActor* Door = *It;
+  if (Door->GetFName() != DoorName ||
+      Door->GetLevel()->GetOuter()->GetFName() != CabinWorldName)
+  {
+   continue;
+  }
+
+  USceneComponent* Root = Door->GetRootComponent();
+  CabinDoorOpenRotation = Door->GetActorRotation();
+  CabinDoorOriginalMobility = Root->Mobility;
+  Root->SetMobility(EComponentMobility::Movable);
+  FRotator ClosedRotation = CabinDoorOpenRotation;
+  ClosedRotation.Yaw = -38.460242;
+  if (Door->SetActorRotation(ClosedRotation, ETeleportType::TeleportPhysics))
+  {
+   CabinDoor = Door;
+   UE_LOG(LogForestTutorial, Display, TEXT("Closing tutorial cabin door at yaw %.6f"), Door->GetActorRotation().Yaw);
+  }
+  else
+  {
+   Root->SetMobility(CabinDoorOriginalMobility);
+  }
+  return;
+ }
+}
+
+void UForestTutorial::RestoreCabinDoor()
+{
+ if (AActor* Door = CabinDoor.Get())
+ {
+  Door->SetActorRotation(CabinDoorOpenRotation, ETeleportType::TeleportPhysics);
+  Door->GetRootComponent()->SetMobility(CabinDoorOriginalMobility);
+  UE_LOG(LogForestTutorial, Display, TEXT("Restoring tutorial cabin door at yaw %.6f"), Door->GetActorRotation().Yaw);
+ }
+ CabinDoor.Reset();
+}
+
 void UForestTutorial::Tick(float)
 {
- if(!UForestFrontEnd::Playing(this))return;
+ auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();
+ if(A && GetWorld()->HasBegunPlay())UpdateCabinDoor(*A);
+ if(GetWorld()->IsPaused() || !UForestFrontEnd::Playing(this))return;
  if(Widget || GetWorld()->GetTimeSeconds()<ReadyAt || ForestLanguage::NeedsInitialChoice() || ForestLanguage::IsChoosing())return;
- auto* PC=UGameplayStatics::GetPlayerController(this,0);auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();if(!PC||!PC->GetPawn()||!A||A->GetDay()!=1||A->IsCampaignCompleted()||A->GetCabinPresence()!=1)return;
+ auto* PC=UGameplayStatics::GetPlayerController(this,0);if(!PC||!PC->GetPawn()||!A||A->GetDay()!=1||A->IsCampaignCompleted()||A->GetCabinPresence()!=1)return;
  auto* B=GetWorld()->GetSubsystem<UForestElementCodex>();auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>();
  if(B&&B->IsOpen()&&B->bDailyMajors&&A->GetTodayDrawCount()>0 && A->HasDiscoveredMajor(B->SelectedMajor))
  {if(GuideVisibleSince<0)GuideVisibleSince=GetWorld()->GetTimeSeconds();if(GetWorld()->GetTimeSeconds()-GuideVisibleSince>.75)A->SaveOpeningProgress(TEXT("viewed"));}else GuideVisibleSince=-1;

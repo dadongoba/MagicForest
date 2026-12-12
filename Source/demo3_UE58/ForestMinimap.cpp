@@ -1,4 +1,5 @@
 #include "ForestMinimap.h"
+#include "ForestDayCycle.h"
 #include "ForestLanguage.h"
 #include "ForestUITheme.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -28,7 +29,7 @@ namespace
    const auto* Map=Owner.Get();if(!Map)return Layer;
    const FVector2D Screen=G.GetLocalSize();
    const double Side=Map->bOverview?FMath::Max(120.,FMath::Min3(Screen.Y-140.,Screen.X-100.,680.)):FMath::Clamp(Screen.Y*.32,150.,260.);
-   const FVector2D PanelSize(Side+24,Side+108);
+   const FVector2D PanelSize(Side+24,Side+138);
    const FVector2D Panel=Map->bOverview?(Screen-PanelSize)*.5:FVector2D(Screen.X-PanelSize.X-22,22);
    const FVector2D Origin=Panel+FVector2D(12,38);
    const FSlateBrush* White=FCoreStyle::Get().GetBrush("WhiteBrush");
@@ -89,7 +90,61 @@ namespace
    const FString Home=Map->bHasHome?FString::Printf(TEXT("距小屋 %.0fm"),FVector::Dist2D(Map->PlayerLocation,Map->HomeLocation)/100.):TEXT("跟随主角 · 北向固定");
    Text(Home,Footer+FVector2D(0,17),9,Gold,Layer+16);
    Text(Map->bOverview?TEXT("M 收起全图   ▲ 你  ◆ 小屋  ■ NPC"):TEXT("M 查看全图   ▲ 你  ◆ 小屋  ■ NPC"),Footer+FVector2D(0,34),9,Cream,Layer+16);
-   return Layer+16;
+   const auto* Cycle = Map->GetWorld()->GetSubsystem<UForestDayCycle>();
+   if (!Cycle) return Layer+16;
+   const double DisplayedSeconds = Cycle->GetDisplayedSeconds();
+   using namespace ForestDay;
+   const EPhase Phase = PhaseAt(DisplayedSeconds);
+   const bool Moon = Phase == EPhase::Moonlight || Phase == EPhase::DeepNight;
+   const bool Sunset = Phase == EPhase::Dusk;
+   const FLinearColor Tint = Moon ? FLinearColor(.63f,.72f,1.f) :
+    Sunset ? FLinearColor(1.f,.44f,.18f) : Gold;
+   const FVector2f CenterIcon(Footer + FVector2D(10,65));
+   auto Arc = [&](FVector2f CenterPoint, float Radius, float Start, float End)
+   {
+    TArray<FVector2f> Points;
+    for (int32 I=0; I<=24; ++I)
+    {
+     const float Angle = FMath::Lerp(Start,End,I/24.f);
+     Points.Add(CenterPoint + Radius*FVector2f(FMath::Cos(Angle),FMath::Sin(Angle)));
+    }
+    Line(Points,Tint,1.6f,Layer+17);
+   };
+   if (Moon)
+   {
+    Arc(CenterIcon,8.f,PI/4,7*PI/4);
+    Arc(CenterIcon+FVector2f(8,0),6.12f,1.96f,4.32f);
+   }
+   else
+   {
+    Arc(CenterIcon,5.f,Sunset ? PI : 0.f,2*PI);
+    for (int32 I=0; I<8; ++I)
+    {
+     const float Angle = I*PI/4;
+     const FVector2f Ray(FMath::Cos(Angle),FMath::Sin(Angle));
+     if (!Sunset || Ray.Y<-.1f) Line({CenterIcon+7.f*Ray,CenterIcon+9.f*Ray},Tint,1.5f,Layer+17);
+    }
+    if (Sunset)
+    {
+     Line({CenterIcon-FVector2f(9,0),CenterIcon+FVector2f(9,0)},Tint,1.5f,Layer+17);
+     Line({CenterIcon+FVector2f(-5,4),CenterIcon+FVector2f(5,4)},Tint,1.5f,Layer+17);
+    }
+   }
+   const bool English = ForestLanguage::IsEnglish();
+   const TCHAR* Label = English ? TEXT("Day") : TEXT("白天");
+   if (Sunset) Label = English ? TEXT("Dusk") : TEXT("黄昏");
+   if (Phase == EPhase::Moonlight) Label = English ? TEXT("Night") : TEXT("夜晚");
+   if (Phase == EPhase::DeepNight) Label = English ? TEXT("Late night") : TEXT("深夜");
+   Text(Label,Footer+FVector2D(26,55),10,Tint,Layer+17);
+   const double TrackStart = English ? 96 : 64;
+   const double TrackWidth = Side - TrackStart;
+   const FVector2D Track = Footer + FVector2D(TrackStart,63);
+   Box(Track,FVector2D(TrackWidth,4),FLinearColor(.12f,.21f,.18f),Layer+17);
+   const double Filled = TrackWidth * FMath::Clamp(DisplayedSeconds/DeepNight,0.,1.);
+   if (Filled > 0) Box(Track,FVector2D(Filled,4),Tint,Layer+18);
+   for (double At : {Dusk,Moonlight})
+    Box(Track+FVector2D(TrackWidth*At/DeepNight,-2),FVector2D(1,8),Cream,Layer+19);
+   return Layer+19;
   }
  private:
   TWeakObjectPtr<UForestMinimapWidget> Owner;

@@ -2,6 +2,16 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-12-04：小屋教程门、昼夜系统与日运图鉴布局
+
+- **基线与依赖**：基于 `b6992a8` 和 2026-12-12-03，适用于 UE 5.8 完整工程及现有 Dreamscape DemoMap 和 Witch_House 关卡。
+- **用途**：第一天抽满日运后开启小屋门。每日第一次出门启动昼夜计时，结算推进日期时恢复白天。新增小地图昼夜进度和开发版预览命令。放大图鉴，缩小英文导航按钮。修复两处 Windows 编译命名冲突。
+- **新增**：`Source/demo3_UE58/ForestDayClock.h`、`ForestDayCycle.h/.cpp`、`Tools/Tests/ForestDayClockTests.cpp` 和[应用说明](Docs/Day_Cycle_and_Fortune_Codex_2026-12-12.md)。
+- **修改**：`Source/demo3_UE58/ForestAlchemy.cpp`、`ForestAlchemyUI.cpp`、`ForestEndingArchive.cpp`、`ForestElementCodex.cpp`、`ForestMinimap.cpp`、`ForestOpeningPolicy.h`、`ForestTutorial.h/.cpp`、`Tools/Tests/ForestOpeningPolicyTests.cpp` 和本记录。
+- **应用**：按工程相对路径应用文件并重新构建 Win64 Development Editor，无需替换地图。预览命令及各阶段时间见应用说明。
+- **本次验证**：UE 5.8 Win64 编译通过。教程门和计时策略测试、UE 灯光自动化测试通过。PIE 日志记录了门关闭、恢复原角度和出门启动计时。五条昼夜预览命令已在无界面运行中执行。已确认新版图鉴所在的游戏预览成功启动。
+- **未验证**：完整 30 分钟的游戏画面及新版英文图鉴布局未逐项目视验收。
+
 ## 2026-12-12-03：封面主菜单、通关结局收藏、会话内 AI 配置与退出清除
 
 - **基线 / 前置**：fdb2357，2026-12-12-02。按用户明确要求，本局进度和精简记忆仅在未退出游戏时可用，不再跨启动续玩；正式结束的四篇结局才可永久存档。
