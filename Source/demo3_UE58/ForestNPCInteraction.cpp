@@ -1,4 +1,5 @@
 #include "ForestNPCInteraction.h"
+#include "ForestFrontEnd.h"
 #include "ForestLanguage.h"
 #include "ForestTutorial.h"
 #include "ForestOpeningPolicy.h"
@@ -446,7 +447,7 @@ void AForestNPCInteraction::FinishInteraction()
 }
 void AForestNPCInteraction::Tick(float DT)
 {
- Super::Tick(DT);if(UForestTutorial::Blocking(this)){UpdateFirstDayTutorial();return;}auto* PC=Player.Get();if(!PC){PC=UGameplayStatics::GetPlayerController(this,0);Player=PC;}if(!PC || !PC->GetPawn())return;
+ Super::Tick(DT);if(!UForestFrontEnd::Playing(this))return;if(UForestTutorial::Blocking(this)){UpdateFirstDayTutorial();return;}auto* PC=Player.Get();if(!PC){PC=UGameplayStatics::GetPlayerController(this,0);Player=PC;}if(!PC || !PC->GetPawn())return;
  if(!Dialogue){Dialogue=GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>();if(Dialogue){Dialogue->OnConversationUpdated.AddDynamic(this,&AForestNPCInteraction::RefreshConversation);Dialogue->OnDialoguePerformance.AddDynamic(this,&AForestNPCInteraction::HandleDialoguePerformance);}}
  if(!Widget){Widget=CreateWidget<UForestNPCInteractionWidget>(PC);if(Widget){Widget->Manager=this;Widget->AddToViewport(20);Widget->ShowMessage(TEXT(""),TEXT(""),ForestLanguage::Translate(TEXT("C：寻找 NPC")));}}if(!Widget)return;
  EnableInput(PC);if(InputComponent && !bInputBound){auto& InteractBinding=InputComponent->BindKey(EKeys::E,IE_Pressed,this,&AForestNPCInteraction::InteractNearby);InteractBinding.bConsumeInput=false;auto& FinderBinding=InputComponent->BindKey(EKeys::C,IE_Pressed,this,&AForestNPCInteraction::ToggleNpcFinder);FinderBinding.bConsumeInput=true;bInputBound=true;}

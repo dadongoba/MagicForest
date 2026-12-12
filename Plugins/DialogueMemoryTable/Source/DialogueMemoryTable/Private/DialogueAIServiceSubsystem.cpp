@@ -16,6 +16,9 @@ void UDialogueAIServiceSubsystem::Initialize(FSubsystemCollectionBase& Collectio
     GatewayBaseUrl = TEXT("https://api.deepseek.com/v1");
     GatewayModel = TEXT("deepseek-chat");
     ApiKey.Reset();
+    FString Url=FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_DIALOGUE_BASE_URL"));if(Url.IsEmpty())Url=TEXT("https://api.deepseek.com/v1");
+    FString Model=FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_DIALOGUE_MODEL"));
+    SetGatewayConfig(Url,FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_DIALOGUE_API_KEY")),Model);
 }
 
 void UDialogueAIServiceSubsystem::SetGatewayConfig(
@@ -23,8 +26,7 @@ void UDialogueAIServiceSubsystem::SetGatewayConfig(
     const FString& InApiKey,
     const FString& InModel)
 {
-    GatewayBaseUrl = InBaseUrl.TrimStartAndEnd();
-    GatewayBaseUrl.RemoveFromEnd(TEXT("/"));
+    GatewayBaseUrl = NormalizeBaseUrl(InBaseUrl);
     ApiKey = InApiKey.TrimStartAndEnd();
     GatewayModel = InModel.TrimStartAndEnd().IsEmpty() ? TEXT("deepseek-chat") : InModel.TrimStartAndEnd();
 }
@@ -49,7 +51,7 @@ void UDialogueAIServiceSubsystem::RequestScopedCompletion(const TArray<FDialogue
     if(Scope && Scope->Calls++>=Scope->MaxCalls){Callback.ExecuteIfBound(false,TEXT("turn_request_budget"));return;}
     if (ApiKey.IsEmpty())
     {
-        Callback.ExecuteIfBound(false, TEXT("请先配置 DeepSeek API Key。"));
+        Callback.ExecuteIfBound(false, TEXT("请先配置 AI 接口密钥。"));
         return;
     }
 
@@ -83,7 +85,9 @@ void UDialogueAIServiceSubsystem::RequestScopedCompletion(const TArray<FDialogue
         return;
     }
 
+    const int32 Epoch=GatewayEpoch;
     const TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+    ActiveHttp.Add(Request);
     Request->SetURL(GatewayBaseUrl + TEXT("/chat/completions"));
     Request->SetVerb(TEXT("POST"));
     Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
@@ -94,11 +98,13 @@ void UDialogueAIServiceSubsystem::RequestScopedCompletion(const TArray<FDialogue
     const TWeakPtr<FDialogueRequestScope> WeakScope=Scope;const bool HasScope=Scope.IsValid();
     const TWeakObjectPtr<UDialogueAIServiceSubsystem> WeakThis(this);
     Request->OnProcessRequestComplete().BindLambda(
-        [Callback, WeakThis, WeakScope, HasScope](
+        [Callback, WeakThis, WeakScope, HasScope, Epoch](
             FHttpRequestPtr Completed,
             FHttpResponsePtr Response,
             const bool bWasSuccessful)
         {
+            if(!WeakThis.IsValid() || WeakThis->GatewayEpoch!=Epoch)return;
+            WeakThis->ActiveHttp.Remove(Completed);
             if(HasScope)
             {
                 const auto Active=WeakScope.Pin();if(!Active)return;Active->Requests.Remove(Completed);
@@ -106,7 +112,7 @@ void UDialogueAIServiceSubsystem::RequestScopedCompletion(const TArray<FDialogue
             }
             if(WeakThis.IsValid())WeakThis->CompleteRequest(Response, bWasSuccessful, Callback);
         });
-    if(!Request->ProcessRequest())Callback.ExecuteIfBound(false,TEXT("无法启动 AI 请求。"));
+    if(!Request->ProcessRequest()){ActiveHttp.Remove(Request);Callback.ExecuteIfBound(false,TEXT("无法启动 AI 请求。"));}
 }
 
 void UDialogueAIServiceSubsystem::RequestNpcDialogue(
@@ -263,3 +269,15 @@ void UDialogueAIServiceSubsystem::CompleteRequest(
     Content.TrimStartAndEndInline();if(Content.IsEmpty()){Callback.ExecuteIfBound(false,TEXT("response_empty"));return;}
     Callback.ExecuteIfBound(true, Content);
 }
+
+void UDialogueAIServiceSubsystem::CancelAllRequests()
+{
+ ++GatewayEpoch;NpcReplyGates.Reset();const auto Pending=ActiveHttp;ActiveHttp.Reset();for(const auto& R:Pending)if(R)R->CancelRequest();
+}
+void UDialogueAIServiceSubsystem::Deinitialize(){CancelAllRequests();ApiKey.Reset();Super::Deinitialize();}
+
+void UDialogueAIServiceSubsystem::ConfigureForSession(const FString& Url,const FString& Model,const FString& ReplacementKey)
+{const FString Key=ReplacementKey.TrimStartAndEnd().IsEmpty()?(NormalizeBaseUrl(Url)==GatewayBaseUrl?ApiKey:FString()):ReplacementKey;SetGatewayConfig(Url,Key,Model);}
+
+FString UDialogueAIServiceSubsystem::NormalizeBaseUrl(const FString& Url)
+{FString Out=Url.TrimStartAndEnd();while(Out.RemoveFromEnd(TEXT("/"))){}Out.RemoveFromEnd(TEXT("/chat/completions"));while(Out.RemoveFromEnd(TEXT("/"))){}return Out;}

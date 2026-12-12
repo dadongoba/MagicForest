@@ -15,6 +15,10 @@ class DIALOGUEMEMORYTABLE_API UDialogueAIServiceSubsystem : public UGameInstance
 
 public:
     virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+    virtual void Deinitialize()override;
+    void CancelAllRequests();
+    static FString NormalizeBaseUrl(const FString& Url);
+    void ConfigureForSession(const FString& Url,const FString& Model,const FString& ReplacementKey);
 
     UFUNCTION(BlueprintCallable, Category = "Dialogue AI|Gateway")
     void SetGatewayConfig(const FString& InBaseUrl, const FString& InApiKey, const FString& InModel);
@@ -58,6 +62,8 @@ public:
         FDialogueAICompletion Callback);
 
 private:
+    int32 GatewayEpoch=0;
+    TArray<TSharedPtr<IHttpRequest,ESPMode::ThreadSafe>> ActiveHttp;
     friend class UAlchemyDialogueReplyGate;
     UPROPERTY(Transient) TArray<TObjectPtr<class UAlchemyDialogueReplyGate>> NpcReplyGates;
     void ReleaseNpcReplyGate(class UAlchemyDialogueReplyGate* Gate);

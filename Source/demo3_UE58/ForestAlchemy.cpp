@@ -1,4 +1,7 @@
 #include "ForestAlchemy.h"
+#include "ForestEndingArchive.h"
+#include "ForestFrontEnd.h"
+#include "DialogueSessionStorage.h"
 #include "ForestTutorial.h"
 #include "ForestNarrativePrompt.h"
 #include "ForestLanguage.h"
@@ -49,7 +52,7 @@ bool UForestAlchemy::IsCampaignCompleted() const
  auto* GI=GetWorld()?GetWorld()->GetGameInstance():nullptr;auto* D=GI?GI->GetSubsystem<UDailyMushroomSubsystem>():nullptr;return D && D->IsCampaignCompleted();
 }
 void UForestAlchemy::ExitJourney(){if(IsCampaignCompleted() && !PendingResult())UKismetSystemLibrary::QuitGame(this,Player.Get(),EQuitPreference::Quit,false);}
-bool UForestAlchemy::Persist(){return Save && UGameplayStatics::SaveGameToSlot(Save,TEXT("ForestDailyArcana"),0);}
+bool UForestAlchemy::Persist(){return Save && UDialogueSessionStorage::Save(this,Save,TEXT("ForestDailyArcana"),0);}
 TArray<FForestDailyMajor> UForestAlchemy::GetTodayMajors() const{return Save && !IsCampaignCompleted() && Save->Day==GetDay()?Save->Majors:TArray<FForestDailyMajor>();}
 bool UForestAlchemy::HasDiscoveredMajor(FName Id) const
 {
@@ -67,7 +70,7 @@ bool UForestAlchemy::GetMajorDefinition(FName Id,FAlchemyCardDefinition& Out) co
 void UForestAlchemy::Setup()
 {
  auto* PC=UGameplayStatics::GetPlayerController(this,0);if(!PC || !PC->GetPawn())return;Player=PC;
- if(!Save){Save=Cast<UForestAlchemySave>(UGameplayStatics::LoadGameFromSlot(TEXT("ForestDailyArcana"),0));if(!Save)Save=Cast<UForestAlchemySave>(UGameplayStatics::CreateSaveGameObject(UForestAlchemySave::StaticClass()));}
+ if(!Save){Save=Cast<UForestAlchemySave>(UDialogueSessionStorage::Load(this,TEXT("ForestDailyArcana"),0));if(!Save)Save=Cast<UForestAlchemySave>(UGameplayStatics::CreateSaveGameObject(UForestAlchemySave::StaticClass()));}
  if(!Save){Status=TEXT("大牌记录无法创建。");return;}
  if(auto* Daily=GetWorld()->GetGameInstance()->GetSubsystem<UDailyMushroomSubsystem>())Daily->DayCompletionGate.BindWeakLambda(this,[this](int32 Day){return Save && Save->PendingAdvanceFromDay==Day && IsDayResolved(Day);});
  // Legacy unbounded calendars may have a pending day-four receipt. Keep it in
@@ -240,6 +243,7 @@ void UForestAlchemy::CloseMajorDrawReveal()
 }
 void UForestAlchemy::Tick(float DT)
 {
+ if(!UForestFrontEnd::Playing(this))return;
  if(!GetWorld() || !GetWorld()->IsGameWorld())return;if(!bReady){Setup();return;}if(!Player.IsValid() || !Player->GetPawn())return;
  if(bNarrativePending && GetWorld()->GetTimeSeconds()-ConsequenceStarted>45)HandleConsequence(ConsequenceRequest,false,TEXT("timeout"));
  if(PendingResult()){if(!IsWorkbenchOpen())OpenWorkbench();return;}
@@ -379,7 +383,7 @@ void UForestAlchemy::OpenWorkbench()
  if(!Workbench){Workbench=CreateWidget<UForestBrewWidget>(Player.Get());if(!Workbench)return;Workbench->Owner=this;}ClearSequence();CommissionId=0;Status=Commissions().IsEmpty()?TEXT("没有已接取且待合成的委托。请先与 NPC 交谈并接取；K 委托手札可查记录。"):TEXT("请选择已接取的委托。这里调配并封瓶即可完成交付，无需把原料拿给 NPC。");bOldCursor=Player->bShowMouseCursor;Workbench->AddToViewport(110);Workbench->Refresh();FInputModeUIOnly Mode;Mode.SetWidgetToFocus(Workbench->TakeWidget());Player->SetInputMode(Mode);Player->bShowMouseCursor=true;
 }
 void UForestAlchemy::CloseWorkbench(){if(bGuideSuspended){if(auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();Book && Book->IsOpen())Book->Close();bGuideSuspended=false;}if(IsCampaignCompleted() || PendingResult())return;if(Workbench)Workbench->RemoveFromParent();Sequence.Reset();SelectedSlot=INDEX_NONE;bConfirming=false;if(Player.IsValid()){Player->SetInputMode(FInputModeGameOnly());Player->bShowMouseCursor=bOldCursor;}}
-void UForestAlchemy::RefreshUI(){if(IsWorkbenchOpen())Workbench->Refresh();}
+void UForestAlchemy::RefreshUI(){if(auto* Archive=GetWorld()->GetGameInstance()->GetSubsystem<UForestEndingArchive>())Archive->Capture(this);if(IsWorkbenchOpen())Workbench->Refresh();}
 void UForestAlchemy::ConfirmBrew()
 {
  if(IsCampaignCompleted() || !IsWorkbenchOpen() || PendingResult())return;
@@ -596,4 +600,9 @@ int32 UForestAlchemy::GetCabinPresence() const
  if(!GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,20),Point-FVector(0,0,600),ECC_Visibility,Query))return CabinPresence; // airborne/unknown trace never proves the player left
  auto* M=Cast<UStaticMeshComponent>(Hit.GetComponent());const bool Indoor=(Hit.GetActor()&&Hit.GetActor()->ActorHasTag(TEXT("Forest.CabinInterior")))||(M&&M->GetStaticMesh()&&M->GetStaticMesh()->GetPathName().Contains(TEXT("Witch_House")));
  CabinPresence=Indoor?1:0;return CabinPresence;
+}
+
+TArray<FString> UForestAlchemy::CompletedEpilogues(bool English) const
+{
+ if(!Save)return {};const auto& P=Save->EpiloguesFor(English);if(P.Num()!=4||P.ContainsByPredicate([](const auto& S){return S.TrimStartAndEnd().IsEmpty();}))return {};return {P[3],P[0],P[1],P[2]};
 }

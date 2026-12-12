@@ -1,4 +1,7 @@
 #include "ForestAlchemy.h"
+#include "ForestEndingArchive.h"
+#include "ForestFrontEnd.h"
+#include "Engine/GameInstance.h"
 #include "ForestLanguage.h"
 #include "ForestEnding.h"
 #include "ForestReadingPages.h"
@@ -157,6 +160,11 @@ void UForestBrewWidget::Refresh()
  {
   const auto Records=bEndingPreview?PreviewRecords:A->GetBrewRecords();
   const auto Ending=ForestEnding::Calculate(Records,bEndingPreview?3:A->GetDay());
+  if(!bEndingPreview){auto* Archive=GetWorld()->GetGameInstance()->GetSubsystem<UForestEndingArchive>();
+   Body->AddSlot().AutoHeight().Padding(0,6)[BrewUI::Text(Archive->Status,13)];
+   auto Links=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,8));
+   Links->AddSlot()[BrewUI::Button(ForestLanguage::Pick(TEXT("保存结局快照"),TEXT("Save ending snapshot")),FOnClicked::CreateLambda([this](){if(Owner.IsValid()){auto* Archive=GetWorld()->GetGameInstance()->GetSubsystem<UForestEndingArchive>();if(!Archive->Capture(Owner.Get(),true)&&Archive->Status.IsEmpty())Archive->Status=(ForestLanguage::Pick(TEXT("完整结束本局并生成四篇后日谈后，才能保存结局快照。"),TEXT("Conclude the run and finish all four epilogues before saving an ending snapshot.")));Owner->RefreshUI();}return FReply::Handled();}))];
+   Links->AddSlot()[BrewUI::Button(ForestLanguage::Pick(TEXT("返回主菜单"),TEXT("Main menu")),FOnClicked::CreateLambda([this](){UForestFrontEnd::Open(this);return FReply::Handled();}))];Body->AddSlot().AutoHeight()[Links];}
   EndingPageIndex=FMath::Clamp(EndingPageIndex,0,3);
   Body->AddSlot().AutoHeight()[BrewUI::Text(Ending.Early?FString::Format(ForestLanguage::Translate(TEXT("旅程止于第 {0} 天")),{Ending.LastDay}):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("三日旅程 · 尾声")),TEXT("Three days · Epilogue")),23)];
   Body->AddSlot().AutoHeight().Padding(0,8,0,12)[BrewUI::Text(FString::Printf(TEXT("%d / 4 · %s"),EndingPageIndex+1,bEndingPreview?(EndingPageIndex<3?*Ending.People[EndingPageIndex].Name:ForestLanguage::Translate(TEXT("森林与你"))):(EndingPageIndex==0?ForestLanguage::Translate(TEXT("森林与你")):*Ending.People[EndingPageIndex-1].Name)),13)];

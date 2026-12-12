@@ -1,0 +1,118 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "run state stores only in RAM",
+      "passed": true
+    },
+    {
+      "check": "same-session day/memory-format records survive reread",
+      "passed": true
+    },
+    {
+      "check": "game instances and user indices are isolated",
+      "passed": true
+    },
+    {
+      "check": "new run clears old slots and changes archive identity",
+      "passed": true
+    },
+    {
+      "check": "exit clears slots and rejects late writes",
+      "passed": true
+    },
+    {
+      "check": "ending gate 0",
+      "passed": true
+    },
+    {
+      "check": "ending gate 1",
+      "passed": true
+    },
+    {
+      "check": "ending gate 2",
+      "passed": true
+    },
+    {
+      "check": "ending gate 3",
+      "passed": true
+    },
+    {
+      "check": "ending gate 4",
+      "passed": true
+    },
+    {
+      "check": "ending gate 5",
+      "passed": true
+    },
+    {
+      "check": "ending gate 6",
+      "passed": true
+    },
+    {
+      "check": "ending gate 7",
+      "passed": true
+    },
+    {
+      "check": "ending gate 8",
+      "passed": true
+    },
+    {
+      "check": "ending gate 9",
+      "passed": true
+    },
+    {
+      "check": "ending gate 10",
+      "passed": true
+    },
+    {
+      "check": "ending gate 11",
+      "passed": true
+    },
+    {
+      "check": "ending gate 12",
+      "passed": true
+    },
+    {
+      "check": "ending gate 13",
+      "passed": true
+    },
+    {
+      "check": "ending gate 14",
+      "passed": true
+    },
+    {
+      "check": "ending gate 15",
+      "passed": true
+    },
+    {
+      "check": "ending snapshot roundtrip retains four immutable chapters",
+      "passed": true
+    },
+    {
+      "check": "archive schema excludes prompts, chat, memories, inputs, keys and process state",
+      "passed": true
+    },
+    {
+      "check": "shared runtime uses selected model and normalizes endpoint",
+      "passed": true
+    },
+    {
+      "check": "same endpoint can change model without exposing key",
+      "passed": true
+    },
+    {
+      "check": "switching providers never silently reuses a secret",
+      "passed": true
+    },
+    {
+      "check": "actual HTTP JSON request reaches mock configured provider",
+      "passed": true
+    },
+    {
+      "check": "abandoned request cannot commit into a new run",
+      "passed": true
+    }
+  ],
+  "mock_http_exercised": true
+}

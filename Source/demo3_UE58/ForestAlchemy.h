@@ -171,6 +171,7 @@ public:
  UFUNCTION(BlueprintPure,Category="Alchemy|Daily") bool HasDiscoveredMajor(FName Id) const;
  UFUNCTION(BlueprintPure,Category="Alchemy|Daily") int32 GetDay() const;
  UFUNCTION(BlueprintPure,Category="Alchemy|Brews") TArray<FForestBrewRecord> GetBrewRecords() const;
+ TArray<FString> CompletedEpilogues(bool English) const;
  UFUNCTION(BlueprintCallable,Category="Alchemy|Daily") bool TakeBottle(AActor* Bottle);
  UFUNCTION(BlueprintCallable,Category="Alchemy|Night") void OpenWorkbench();
  UFUNCTION(BlueprintCallable,Category="Alchemy|Night") void CloseWorkbench();

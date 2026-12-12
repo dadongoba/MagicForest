@@ -1,4 +1,5 @@
 #include "ForestWorldZones.h"
+#include "DialogueSessionStorage.h"
 #include "ForestZonePolicy.h"
 #include "ForestGroundPattern.h"
 #include "ForestZoneEnvironment.h"
@@ -76,7 +77,7 @@ bool UForestWorldZones::ReloadLayout()
  ClearVisuals();
  NewLayout.ProtectedResourcesPerProductionRegion=FMath::Max(1,NewLayout.ProtectedResourcesPerProductionRegion);
  Layout=MoveTemp(NewLayout);
- if(!Save){Save=Cast<UForestWorldZoneSave>(UGameplayStatics::LoadGameFromSlot(ZoneSlot,0));if(!Save)Save=NewObject<UForestWorldZoneSave>(this);}
+ if(!Save){Save=Cast<UForestWorldZoneSave>(UDialogueSessionStorage::Load(this,ZoneSlot,0));if(!Save)Save=NewObject<UForestWorldZoneSave>(this);}
  bLoaded=true;DiscoverZones();ReassignResources();
  ApplyControls();return true;
 }
@@ -155,7 +156,7 @@ bool UForestWorldZones::SetZoneState(FName Id,const FForestZoneState& State,int3
  if(Save->Controls.ContainsByPredicate([&](const auto& R){return R.ZoneId==Id && R.TargetDay==Day && R.bEnabled && SameState(R.State,Normalized);}))return true;
  const auto Before=Save->Controls;Save->Controls.RemoveAll([&](const auto& R){return R.ZoneId==Id && R.TargetDay==Day;});
  FForestZoneControlRow Row;Row.ZoneId=Id;Row.TargetDay=Day;Row.bEnabled=true;Row.State=State;Row.State.ResourceAvailabilityScale=FMath::Clamp(State.ResourceAvailabilityScale,0.f,1.f);Row.State.MaxAvailableResources=FMath::Max(-1,State.MaxAvailableResources);Save->Controls.Add(Row);
- if(!UGameplayStatics::SaveGameToSlot(Save,ZoneSlot,0)){Save->Controls=Before;return false;}
+ if(!UDialogueSessionStorage::Save(this,Save,ZoneSlot,0)){Save->Controls=Before;return false;}
  if(Day==CurrentDay()){ApplyControls();OnZoneStateChanged.Broadcast(Id,GetZoneState(Id));}return true;
 }
 bool UForestWorldZones::ResetZone(FName Id,int32 Day){return SetZoneState(Id,FForestZoneState(),Day);}

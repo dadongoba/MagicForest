@@ -1,4 +1,6 @@
 #include "ForestHarvestMagic.h"
+#include "ForestFrontEnd.h"
+#include "DialogueSessionStorage.h"
 #include "ForestLanguage.h"
 #include "ForestElementCodex.h"
 #include "ForestItemIdentity.h"
@@ -193,7 +195,7 @@ void UForestHarvestMagic::RefreshFieldUI()
  if(auto* Pawn=BagOwner.Get();Pawn && Pawn->FindComponentByClass<UForestIsometricPlayer>())
  {
   Context.Reset();
-  Action=ForestLanguage::Pick(TEXT("WASD 移动\n左键 选中采集 · E 交互/采集\nF 攀爬/松手\nB 背包 · J 魔法书 · K 委托手札\nC 找人 · V 视角 · M 地图\nF10 语言"),TEXT("WASD Move\nLeft click Select · E Interact / Gather\nF Climb / Let go\nB Inventory · J Spellbook · K Commissions\nC Find someone · V Camera · M Map\nF10 Language"));
+  Action=ForestLanguage::Pick(TEXT("WASD 移动\n左键 选中采集 · E 交互/采集\nF 攀爬/松手\nB 背包 · J 魔法书 · K 委托手札\nC 找人 · V 视角 · M 地图\nF9 主菜单 · F10 语言"),TEXT("WASD Move\nLeft click Select · E Interact / Gather\nF Climb / Let go\nB Inventory · J Spellbook · K Commissions\nC Find someone · V Camera · M Map\nF9 Main menu · F10 Language"));
   if(auto* Regions=GetWorld()->GetSubsystem<UForestElementRegions>();Regions && Regions->IsRegionalWorld())
   {
    const auto* View=Pawn->FindComponentByClass<UForestIsometricPlayer>();
@@ -437,7 +439,7 @@ bool UForestHarvestMagic::GrantRegionalMaterial(EAlchemyElement Element,int32 Pi
  // One immutable inventory identity per harvest. A late name never moves bag
  // quantities or invalidates an item already selected for a commission/finder.
  Ledger->Items.Add(Item);Adjust(Item.InventoryKey,1);
- if(!UGameplayStatics::SaveGameToSlot(Ledger,HarvestMagic::Slot,0))
+ if(!UDialogueSessionStorage::Save(this,Ledger,HarvestMagic::Slot,0))
  {Adjust(Item.InventoryKey,-1);Ledger->Items.Pop();return false;}
  if(auto* Last=FindFProperty<FStrProperty>(BagOwner->GetClass(),TEXT("LastPicked")))Last->SetPropertyValue_InContainer(BagOwner.Get(),Item.InventoryKey);
  Previous=ReadBag();RefreshLegacyHUD();ShowResult(Item);
@@ -446,7 +448,7 @@ bool UForestHarvestMagic::GrantRegionalMaterial(EAlchemyElement Element,int32 Pi
  UE_LOG(LogTemp,Log,TEXT("Regional source refined; authoritative daily value, naming requested."));
  return true;
 }
-void UForestHarvestMagic::Persist(){if(Ledger)UGameplayStatics::SaveGameToSlot(Ledger,HarvestMagic::Slot,0);}
+void UForestHarvestMagic::Persist(){if(Ledger)UDialogueSessionStorage::Save(this,Ledger,HarvestMagic::Slot,0);}
 void UForestHarvestMagic::ConfigureMushroomCollision(UStaticMeshComponent* Mesh)
 {
  if(!Mesh || !Mesh->GetStaticMesh() || !Mesh->GetStaticMesh()->GetName().StartsWith(TEXT("SM_Env_Mushroom")))return;
@@ -460,7 +462,7 @@ void UForestHarvestMagic::ConfigureMushroomCollision(UStaticMeshComponent* Mesh)
 void UForestHarvestMagic::Setup()
 {
  auto* PC=UGameplayStatics::GetPlayerController(GetWorld(),0);if(!PC || !PC->GetPawn())return;Player=PC;BagOwner=PC->GetPawn();if(!FindFProperty<FMapProperty>(BagOwner->GetClass(),TEXT("Backpack")))return;
- Ledger=Cast<UForestMagicItemSave>(UGameplayStatics::LoadGameFromSlot(HarvestMagic::Slot,0));if(!Ledger)Ledger=NewObject<UForestMagicItemSave>(this);
+ Ledger=Cast<UForestMagicItemSave>(UDialogueSessionStorage::Load(this,HarvestMagic::Slot,0));if(!Ledger)Ledger=NewObject<UForestMagicItemSave>(this);
  Input=NewObject<UInputComponent>(PC);Input->RegisterComponent();Input->Priority=50;Input->BindKey(EKeys::B,IE_Pressed,this,&UForestHarvestMagic::ToggleInventory);PC->PushInputComponent(Input);Previous=ReadBag();bReady=true;
  FieldHUD=CreateWidget<UForestFieldHUDWidget>(PC);if(FieldHUD){FieldHUD->AddToViewport(10);FieldHUD->SetVisibility(ESlateVisibility::HitTestInvisible);}
  for(TActorIterator<AActor> It(GetWorld());It;++It)if(auto* M=It->FindComponentByClass<UStaticMeshComponent>(); M && M->GetStaticMesh() && M->GetStaticMesh()->GetName().StartsWith(TEXT("SM_Env_Mushroom"))){ConfigureMushroomCollision(M);MushroomVisibility.Add(M,It->IsHidden());}
@@ -528,7 +530,7 @@ void UForestHarvestMagic::RequestItemName(const FString& ItemId,bool TranslateEx
  const bool OriginalPending=Item->bNamingPending,OriginalTranslation=Item->bEnglishTranslationPending;
  const bool Translation=TranslateExisting || Item->bEnglishTranslationPending || (Item->bGeneratedByAI && Item->EnglishName.IsEmpty());
  Item->bNamingPending=true;Item->bEnglishTranslationPending=Translation;
- if(!UGameplayStatics::SaveGameToSlot(Ledger,HarvestMagic::Slot,0)){Item->bNamingPending=OriginalPending;Item->bEnglishTranslationPending=OriginalTranslation;return;}
+ if(!UDialogueSessionStorage::Save(this,Ledger,HarvestMagic::Slot,0)){Item->bNamingPending=OriginalPending;Item->bEnglishTranslationPending=OriginalTranslation;return;}
  auto* Request=NewObject<UForestHarvestRequest>(this);Request->Owner=this;Request->ItemId=ItemId;Request->bTranslateExisting=Translation;Request->OriginalName=Item->Name;Request->OriginalDescription=Item->Description;
  Request->Scope=MakeShared<FDialogueRequestScope>();Request->Scope->Deadline=FPlatformTime::Seconds()+45.;Request->Scope->MaxCalls=2;
  Requests.Add(Request);SendItemNameRequest(Request);
@@ -596,7 +598,7 @@ void UForestHarvestMagic::HandleResponse(UForestHarvestRequest* Request,bool Suc
  const FString OldEnglishName=Item->EnglishName,OldEnglishDescription=Item->EnglishDescription;
  if(Valid && Owned){Item->EnglishName=EnglishName;Item->EnglishDescription=EnglishDescription;}
  const bool Saved=ForestItemNarrativePolicy::Apply(*Item,Name,Description,Valid,Owned,
-  [this](){return UGameplayStatics::SaveGameToSlot(Ledger,HarvestMagic::Slot,0);});
+  [this](){return UDialogueSessionStorage::Save(this,Ledger,HarvestMagic::Slot,0);});
  if(!Saved){Item->bEnglishTranslationPending=OldTranslationPending;Item->EnglishName=OldEnglishName;Item->EnglishDescription=OldEnglishDescription;UE_LOG(LogTemp,Warning,TEXT("Harvest naming could not be saved; keeping previous item text for retry on load."));}
  else if(!Valid){UE_LOG(LogTemp,Warning,TEXT("Harvest naming failed or invalid; keeping local item description."));}
  const FForestMagicItem Updated=*Item;RefreshItemViews(Updated);
@@ -623,6 +625,7 @@ void UForestHarvestMagic::UpdateVisuals(float DT)
 }
 void UForestHarvestMagic::Tick(float DT)
 {
+ if(!UForestFrontEnd::Playing(this))return;
  if(!GetWorld() || !GetWorld()->IsGameWorld())return;if(!bReady){Setup();return;}UpdateVisuals(DT);if(NoticeWidget && GetWorld()->GetTimeSeconds()>NoticeUntil)NoticeWidget->SetVisibility(ESlateVisibility::Collapsed);if(!BagOwner.IsValid())return;
  FieldUITime+=DT;if(FieldUITime>=.25f){FieldUITime=0;RefreshFieldUI();}
  // The regional collector resolves daily rows and grants materials directly. Old

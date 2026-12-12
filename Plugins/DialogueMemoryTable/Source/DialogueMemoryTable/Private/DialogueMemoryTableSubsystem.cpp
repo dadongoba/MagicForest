@@ -1,4 +1,5 @@
 #include "DialogueMemoryTableSubsystem.h"
+#include "DialogueSessionStorage.h"
 #include "AlchemyGameplaySubsystem.h"
 #include "DialogueCompactMemory.h"
 
@@ -534,6 +535,7 @@ namespace DialogueMemoryTable
 void UDialogueMemoryTableSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
+    Collection.InitializeDependency<UDialogueSessionStorage>();
 
     FString IgnoredError;
     LoadLedger(IgnoredError);
@@ -562,9 +564,9 @@ bool UDialogueMemoryTableSubsystem::LoadLedger(FString& OutError)
     OutError.Reset();
     PendingCompactUpdates.Reset();
 
-    if (UGameplayStatics::DoesSaveGameExist(SaveSlotName, SaveUserIndex))
+    if (UDialogueSessionStorage::Exists(this,SaveSlotName, SaveUserIndex))
     {
-        USaveGame* Loaded = UGameplayStatics::LoadGameFromSlot(SaveSlotName, SaveUserIndex);
+        USaveGame* Loaded = UDialogueSessionStorage::Load(this,SaveSlotName, SaveUserIndex);
         Ledger = Cast<UDialogueMemorySaveGame>(Loaded);
         if (!Ledger)
         {
@@ -590,7 +592,7 @@ bool UDialogueMemoryTableSubsystem::SaveLedger(FString& OutError)
     OutError.Reset();
     EnsureLedger();
 
-    if (!Ledger || !UGameplayStatics::SaveGameToSlot(Ledger, SaveSlotName, SaveUserIndex))
+    if (!Ledger || !UDialogueSessionStorage::Save(this,Ledger, SaveSlotName, SaveUserIndex))
     {
         OutError = TEXT("SaveGameToSlot failed.");
         return false;

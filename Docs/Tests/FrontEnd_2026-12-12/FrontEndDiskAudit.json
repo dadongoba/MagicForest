@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "disk_save_apis": [
+    {
+      "path": "Source/demo3_UE58/ForestEndingArchive.cpp",
+      "line": 13
+    },
+    {
+      "path": "Source/demo3_UE58/ForestEndingArchive.cpp",
+      "line": 14
+    },
+    {
+      "path": "Source/demo3_UE58/ForestEndingArchive.cpp",
+      "line": 30
+    }
+  ],
+  "scope": "Native runtime save/load APIs. Legacy save files are neither loaded nor deleted; authoring CSV export is not called by gameplay."
+}

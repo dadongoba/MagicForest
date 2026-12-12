@@ -1,4 +1,5 @@
 #include "ForestTutorial.h"
+#include "ForestFrontEnd.h"
 #include "ForestOpeningPolicy.h"
 #include "ForestNarrativePanel.h"
 #include "ForestUITheme.h"
@@ -53,6 +54,7 @@ FReply UForestTutorialWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FK
 bool UForestTutorial::Blocking(const UObject* Context){auto* S=Context&&Context->GetWorld()?Context->GetWorld()->GetSubsystem<UForestTutorial>():nullptr;return S&&S->Widget;}
 void UForestTutorial::Tick(float)
 {
+ if(!UForestFrontEnd::Playing(this))return;
  if(Widget || GetWorld()->GetTimeSeconds()<ReadyAt || ForestLanguage::NeedsInitialChoice() || ForestLanguage::IsChoosing())return;
  auto* PC=UGameplayStatics::GetPlayerController(this,0);auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();if(!PC||!PC->GetPawn()||!A||A->GetDay()!=1||A->IsCampaignCompleted()||A->GetCabinPresence()!=1)return;
  auto* B=GetWorld()->GetSubsystem<UForestElementCodex>();auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>();

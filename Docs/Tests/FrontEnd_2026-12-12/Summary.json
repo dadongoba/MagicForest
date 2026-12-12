@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "build": "UE5.8 Mac Development Editor: compile/link succeeded, 23.85 seconds final incremental run",
+  "native_checks": 28,
+  "slate_frames": 20,
+  "languages": [
+    "zh-Hans",
+    "en"
+  ],
+  "viewports": [
+    [
+      1280,
+      800
+    ],
+    [
+      720,
+      900
+    ]
+  ],
+  "scope": "Native policies, RAM storage, loopback HTTP, actual offscreen Slate; no visible editor, no player gallery writes, no real API key or external provider calls",
+  "not_verified": [
+    "main-map mouse and keyboard playthrough",
+    "full three-day run",
+    "cross-process actual gallery save/load",
+    "standalone application packaging"
+  ]
+}

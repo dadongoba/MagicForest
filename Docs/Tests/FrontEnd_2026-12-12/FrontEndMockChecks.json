@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "requests": [
+    {
+      "configured_model_and_dummy_key_and_json": true
+    }
+  ],
+  "scope": "Loopback only; dummy key; no external provider requests"
+}

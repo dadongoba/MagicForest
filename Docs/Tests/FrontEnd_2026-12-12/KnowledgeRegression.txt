@@ -1,0 +1,5 @@
+PASS: explicit-recipe guard and ordinary-language minimal pairs
+PASS: production reducer, fallback-only delivery, promotion, freshness and acceptance evidence
+PASS: nine approved narratives/targets unchanged; fact sources, codex references and layer restrictions: 272 facts
+PASS: typed memory projection preserves normal quantities and excludes target/state fields
+PASS: integration guards for actual delivery, retained player evidence, receipts, cancellation and JSON transport

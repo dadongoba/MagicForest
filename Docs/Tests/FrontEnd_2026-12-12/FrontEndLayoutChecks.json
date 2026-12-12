@@ -1,0 +1,146 @@
+{
+  "passed": true,
+  "frames": [
+    {
+      "file": "zh-Hans_page0_1280_800.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "zh-Hans_page1_1280_800.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "zh-Hans_page2_1280_800.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "zh-Hans_page3_1280_800.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "zh-Hans_page4_1280_800.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "zh-Hans_page0_720_900.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "zh-Hans_page1_720_900.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "zh-Hans_page2_720_900.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "zh-Hans_page3_720_900.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "zh-Hans_page4_720_900.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "en_page0_1280_800.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "en_page1_1280_800.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "en_page2_1280_800.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "en_page3_1280_800.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "en_page4_1280_800.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "en_page0_720_900.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "en_page1_720_900.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "en_page2_720_900.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "en_page3_720_900.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    },
+    {
+      "file": "en_page4_720_900.png",
+      "rendered": true,
+      "fixed_footer_visible": true,
+      "prose_within_paper": true,
+      "pagination_controls_visible": true
+    }
+  ],
+  "scope": "Actual Slate widgets, synthetic ending data, no disk save or player input"
+}

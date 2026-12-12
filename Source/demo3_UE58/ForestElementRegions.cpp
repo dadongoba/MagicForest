@@ -1,4 +1,5 @@
 #include "ForestElementRegions.h"
+#include "DialogueSessionStorage.h"
 #include "ForestWorldZones.h"
 #include "ForestZonePolicy.h"
 #include "ForestHarvestMagic.h"
@@ -177,7 +178,7 @@ bool UForestElementRegions::Discover()
   if(!bReportedMissingDependencies)UE_LOG(LogTemp,Warning,TEXT("Element regions waiting: fire=%d water=%d wind=%d water surfaces=%d mushroom meshes=%d shell meshes=%d"),HasFire,HasWater,HasWind,WaterSurfaces.Num(),FireMushroom && WindMushroom,ShellMeshes.Num());
   bReportedMissingDependencies=true;return false;
  }
- HarvestSave=Cast<UForestRegionHarvestSave>(UGameplayStatics::LoadGameFromSlot(HarvestSlot,0));
+ HarvestSave=Cast<UForestRegionHarvestSave>(UDialogueSessionStorage::Load(this,HarvestSlot,0));
  if(!HarvestSave)HarvestSave=NewObject<UForestRegionHarvestSave>(this);
  UE_LOG(LogTemp,Log,TEXT("Element regions ready: %d anchors, %d swim surfaces, fire %.0fm / wind %.0fm / water %.0fm"),Regions.Num(),WaterSurfaces.Num(),FireRadius/100,WindRadius/100,WaterRadius/100);
  return true;
@@ -328,10 +329,10 @@ bool UForestElementRegions::CollectResource(ACharacter* Character,bool Swimming,
  const FString Key=CollectionKey(Resource);
  if(HarvestSave->Collected.Contains(Key))return false;
  HarvestSave->Collected.Add(Key);
- if(!UGameplayStatics::SaveGameToSlot(HarvestSave,HarvestSlot,0)){HarvestSave->Collected.Remove(Key);return false;}
+ if(!UDialogueSessionStorage::Save(this,HarvestSave,HarvestSlot,0)){HarvestSave->Collected.Remove(Key);return false;}
  auto* Harvest=GetWorld()->GetSubsystem<UForestHarvestMagic>();
  if(!Harvest || !Harvest->GrantRegionalMaterial(DailyRow.Element,DailyRow.PipValue,Resource->Mesh))
- {HarvestSave->Collected.Remove(Key);UGameplayStatics::SaveGameToSlot(HarvestSave,HarvestSlot,0);return false;}
+ {HarvestSave->Collected.Remove(Key);UDialogueSessionStorage::Save(this,HarvestSave,HarvestSlot,0);return false;}
  Resource->bCollected=true;Resource->SetActorHiddenInGame(true);Resource->SetActorEnableCollision(false);Resource->SetActorTickEnabled(false);
  return true;
 }

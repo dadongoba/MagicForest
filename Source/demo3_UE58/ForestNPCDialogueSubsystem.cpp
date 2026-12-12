@@ -1,4 +1,5 @@
 #include "ForestNPCDialogueSubsystem.h"
+#include "DialogueSessionStorage.h"
 #include "ForestAlchemy.h"
 #include "ForestLanguage.h"
 #include "DialogueOutputLanguage.h"
@@ -37,9 +38,6 @@ void UForestNPCDialogueSubsystem::Initialize(FSubsystemCollectionBase& Collectio
  Collection.InitializeDependency<UDialogueMemoryTableSubsystem>();Collection.InitializeDependency<UAlchemyGameplaySubsystem>();Collection.InitializeDependency<UDialogueAIServiceSubsystem>();Collection.InitializeDependency<UDailyMushroomSubsystem>();
  RegisterForestPersonas();ConfigurePersistence(Slot,TEXT("DialogueMemoryLedger"));
  auto* AI=GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();
- FString Url=FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_DIALOGUE_BASE_URL"));if(Url.IsEmpty())Url=TEXT("https://api.deepseek.com/v1");
- FString Model=FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_DIALOGUE_MODEL"));if(Model.IsEmpty())Model=TEXT("deepseek-chat");
- AI->SetGatewayConfig(Url,FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_DIALOGUE_API_KEY")),Model);
  Status=AI->HasApiKey()?TEXT("可以交谈"):TEXT("未配置 AI Key；可启用离线联调");
 }
 void UForestNPCDialogueSubsystem::RegisterForestPersonas()
@@ -61,7 +59,7 @@ bool UForestNPCDialogueSubsystem::ConfigurePersistence(const FString& Conversati
 {
  if(!ActiveNpc.IsNone() || !Requests.IsEmpty() || ConversationSlot.IsEmpty() || MemorySlot.IsEmpty())return false;
  Slot=ConversationSlot;Save=nullptr;
- if(UGameplayStatics::DoesSaveGameExist(Slot,0))Save=Cast<UForestConversationSave>(UGameplayStatics::LoadGameFromSlot(Slot,0));
+ if(UDialogueSessionStorage::Exists(this,Slot,0))Save=Cast<UForestConversationSave>(UDialogueSessionStorage::Load(this,Slot,0));
  else Save=Cast<UForestConversationSave>(UGameplayStatics::CreateSaveGameObject(UForestConversationSave::StaticClass()));
  auto* Memory=GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>();Memory->ConfigureSaveSlot(MemorySlot,0);FString Error;
  if(Save)for(auto& R:Save->Rows){R.History.Reset();R.ArchivedKnowledgeHistory.Reset();R.ArchivedPersonaHistory.Reset();R.PendingTranscript.Reset();R.PendingSession=0;R.OfferText.Reset();}
@@ -74,7 +72,7 @@ FForestConversationRow& UForestNPCDialogueSubsystem::Row(FName Id)
  FForestConversationRow New;New.NpcId=Id;Save->Rows.Add(New);return Save->Rows.Last();
 }
 bool UForestNPCDialogueSubsystem::Persist()
-{FString MemoryError;GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>()->RetryCompactSaves(MemoryError);const bool Ok=Save && UGameplayStatics::SaveGameToSlot(Save,Slot,0);if(!Ok)Status=TEXT("会话存档失败；本次记录仍在内存中");return Ok;}
+{FString MemoryError;GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>()->RetryCompactSaves(MemoryError);const bool Ok=Save && UDialogueSessionStorage::Save(this,Save,Slot,0);if(!Ok)Status=TEXT("会话存档失败；本次记录仍在内存中");return Ok;}
 bool UForestNPCDialogueSubsystem::BeginConversation(FName Id)
 {
  if(!bPersistenceReady || !ActiveNpc.IsNone())return false;
@@ -154,7 +152,7 @@ bool UForestNPCDialogueSubsystem::SendPlayerMessageInternal(const FString& Raw,b
  if(const auto* D=GetGameInstance()->GetSubsystem<UDailyMushroomSubsystem>();D && D->IsCampaignCompleted())return false;
  const FString Text=Raw.TrimStartAndEnd();if(ActiveNpc.IsNone() || bWaiting || Text.IsEmpty() || Text.Len()>500)return false;
  auto* AI=GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();
- if(!bOfflineTest && !AI->HasApiKey()){Status=TEXT("未配置 FOREST_DIALOGUE_API_KEY。设置后重新启动 UE；或在场景管理器启用离线联调。");OnConversationUpdated.Broadcast();return false;}
+ if(!bOfflineTest && !AI->HasApiKey()){Status=ForestLanguage::Pick(TEXT("请在主菜单的 AI 设置中配置接口和密钥，再开始交谈。"),TEXT("Configure your provider and API key in the main menu’s AI settings before starting a conversation."));OnConversationUpdated.Broadcast();return false;}
  auto* Gameplay=GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>();
  const int32 WorldDay=GetGameInstance()->GetSubsystem<UDailyMushroomSubsystem>()->GetCurrentDay();
  if(!Gameplay)return false;

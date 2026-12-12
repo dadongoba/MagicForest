@@ -1,4 +1,5 @@
 #include "ForestElementCodex.h"
+#include "ForestFrontEnd.h"
 #include "ForestUITheme.h"
 #include "ForestHarvestMagic.h"
 #include "ForestAlchemy.h"
@@ -179,6 +180,7 @@ void UForestElementCodex::PlayBook(bool bOpening)
 }
 void UForestElementCodex::Tick(float DT)
 {
+ if(!UForestFrontEnd::Playing(this))return;
  auto* World=GetWorld();if(!World || !World->IsGameWorld() || World->GetNetMode()==NM_DedicatedServer)return;
  if(!bReady){Setup();return;}if(IsOpen() && OpeningTime>0){OpeningTime=FMath::Max(0.f,OpeningTime-DT);Widget->SetRenderOpacity(FMath::Clamp(1-OpeningTime/.55f,0.f,1.f));}
 }

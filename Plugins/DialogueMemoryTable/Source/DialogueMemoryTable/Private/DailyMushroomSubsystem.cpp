@@ -1,4 +1,5 @@
 #include "DailyMushroomSubsystem.h"
+#include "DialogueSessionStorage.h"
 #include "AlchemyCampaignPolicy.h"
 #include "DailyResourceValuePolicy.h"
 #include "Dom/JsonObject.h"
@@ -11,6 +12,7 @@
 void UDailyMushroomSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
+    Collection.InitializeDependency<UDialogueSessionStorage>();
     ConfigureSaveSlot(SaveSlotName, SaveUserIndex);
     if(!LoadRegionalValueRules())UE_LOG(LogTemp,Error,TEXT("Daily regional resource value rules are missing or invalid; regional harvesting is unavailable."));
 }
@@ -76,9 +78,9 @@ bool UDailyMushroomSubsystem::ConfigureSaveSlot(const FString& InSlotName, const
     SaveUserIndex = FMath::Max(0, InUserIndex);
     Save = nullptr;
 
-    if (UGameplayStatics::DoesSaveGameExist(SaveSlotName, SaveUserIndex))
+    if (UDialogueSessionStorage::Exists(this,SaveSlotName, SaveUserIndex))
     {
-        Save = Cast<UDailyMushroomSaveGame>(UGameplayStatics::LoadGameFromSlot(SaveSlotName, SaveUserIndex));
+        Save = Cast<UDailyMushroomSaveGame>(UDialogueSessionStorage::Load(this,SaveSlotName, SaveUserIndex));
     }
 
     if (!Save)
@@ -105,7 +107,7 @@ bool UDailyMushroomSubsystem::Persist()
         return false;
     }
     Save->CurrentDay = CurrentDay;
-    return UGameplayStatics::SaveGameToSlot(Save, SaveSlotName, SaveUserIndex);
+    return UDialogueSessionStorage::Save(this,Save, SaveSlotName, SaveUserIndex);
 }
 
 int32 UDailyMushroomSubsystem::AdvanceDay()
