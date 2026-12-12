@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-12",
+  "baseline": "079dc63",
+  "scope": "Install the user-approved bilingual immersive text and revised three-draw timing.",
+  "flow": [
+    "Wake popup uses the exact revised Chinese cabin/witch-custom text and an English counterpart.",
+    "First draw shows the merged Major Arcana introduction beside the actual card. A fixed footer button or J opens the actual guide on that card; no second guide-introduction popup. First reveal hides the duplicated full effect/old tutorial paragraph; later draws retain their effect summaries.",
+    "After first actual fortune-guide viewing/close, if the quota is not filled, show only the approved remaining-draw sentence. The count comes from quota minus actual draws; RichText emphasises the count and item unit, with singular/plural English.",
+    "Reminder acknowledgement is saved once; a second draw does not repeat it. After quota is filled (three by current config) and reveal/guide is closed, show only the user-edited departure paragraphs. No premature leave invitation.",
+    "Guide retains a non-modal first-day margin note about one-day validity. Physical doors are not locked; NPC approach remains the existing outside-only route."
+  ],
+  "progress_compatibility": "Keep old progress entries. Use new more/leave_full flags so an old premature leave acknowledgement does not suppress the new quota-dependent departure note. No task, affinity, item or card reset.",
+  "verification": {
+    "build": "UE5.8 Mac succeeded; final build 11.21 seconds",
+    "policy": "Production header under ASan/UBSan: complete sequence, first-guide-close reminder, no second-draw repeat, quota-only departure, reveal/guide priority, resume/configurable quota, 2560 state/count combinations and outside-only messenger passed.",
+    "native": "Six bilingual note templates, English singular form, player preference isolation and in-memory SaveGame roundtrip passed. No user save slot written.",
+    "layout": "16 actual Slate frames: CN/EN x 1280x800/720x900 x wake/reminder/departure/first-card reveal. Fixed buttons within viewport; first reveal has no duplicated effect-marker text.",
+    "copy": "User Chinese wake, remaining-draw template and departure paragraphs checked verbatim against source; images inspected.",
+    "AI": "No model/API request; this is deterministic UI copy and game-state routing."
+  },
+  "not_verified": [
+    "Actual map doorway navigation and Fawnia arrival",
+    "Real player-input three-draw/guide sequence and restart in a player save",
+    "Packaged assets/cooking/Windows"
+  ],
+  "application": "Merge eight listed source/test files and recompile. Original art/assets and gameplay quota remain unchanged.",
+  "sha256": {
+    "Source/demo3_UE58/ForestOpeningPolicy.h": "25907fd7f93b28281c5b221d364d1684640eebb234607c02fe6a98561e2328f6",
+    "Source/demo3_UE58/ForestTutorial.h": "a9f151bdc194760ba6ecca511120ac035f2a04236a91dae9bfba39db61544691",
+    "Source/demo3_UE58/ForestTutorial.cpp": "6e886e57f8700fe746d5f7c46b87de6d203f473d4c93fc8014825b05ccc18147",
+    "Source/demo3_UE58/ForestAlchemy.cpp": "4fd312e04b1858f840d112b15615383def1ed72aab50a271c15d805b176f2ecb",
+    "Source/demo3_UE58/ForestMajorDrawWidget.h": "690663ac0523c609f82f2eec33466c023ffa0a184a770456f1e278a45379d195",
+    "Source/demo3_UE58/ForestMajorDrawWidget.cpp": "c6dd30fadc97e82334a1a102b85fe9c49744ca001aa0d1bedd598a85832f0a3f",
+    "Source/demo3_UE58/ForestElementCodex.cpp": "766c919c48b5cbb4f71212157859e81e9baf1d6ea51961225d18b19c69632e42",
+    "Tools/Tests/ForestOpeningPolicyTests.cpp": "feaa62d41d355186ec5919e5f014b6138ab400e37e051df2e44df22a1232cd0c"
+  }
+}

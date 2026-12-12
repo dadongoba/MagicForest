@@ -1,15 +1,22 @@
 #pragma once
-/** Read-only opening state machine. Viewing or closing a note is not an action. */
+/** Read-only opening state machine. Closing a note never counts as a draw. */
 namespace ForestOpening
 {
- enum class ENote{None,Draw,Guide,Leave};
- struct FState{bool FirstDay=true,Awake=false,Inside=false,Drawn=false,RevealOpen=false,GuideOpen=false,GuideViewed=false,DrawNote=false,GuideNote=false,LeaveNote=false;};
+ enum class ENote{None,Draw,Remaining,Leave};
+ struct FState
+ {
+  bool FirstDay=true,Awake=false,Inside=false,RevealOpen=false,GuideOpen=false,GuideViewed=false;
+  bool DrawNote=false,RemainingNote=false,LeaveNote=false;
+  int DrawCount=0,DrawGoal=3;
+ };
  inline ENote Next(const FState& S)
  {
   if(!S.FirstDay || !S.Awake || !S.Inside || S.RevealOpen || S.GuideOpen)return ENote::None;
-  if(!S.Drawn)return S.DrawNote?ENote::None:ENote::Draw;
-  if(S.GuideViewed)return S.LeaveNote?ENote::None:ENote::Leave;
-  return S.GuideNote?ENote::None:ENote::Guide;
+  if(S.DrawCount<=0)return S.DrawNote?ENote::None:ENote::Draw;
+  const int Goal=S.DrawGoal>0?S.DrawGoal:3;
+  if(S.DrawCount>=Goal)return S.LeaveNote?ENote::None:ENote::Leave;
+  if(S.GuideViewed && !S.RemainingNote)return ENote::Remaining;
+  return ENote::None;
  }
  inline bool MessengerCanApproach(int CabinPresence,bool Popup){return CabinPresence==0 && !Popup;}
 }

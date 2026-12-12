@@ -1,0 +1,70 @@
+{
+  "passed": true,
+  "scope": "Actual Slate note widgets, authoring fixtures; no player saves or map traversal",
+  "frames": [
+    {
+      "file": "zh-Hans_draw_1280_800.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "zh-Hans_more_1280_800.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "zh-Hans_leave_full_1280_800.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "zh-Hans_first_card_1280_800.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "zh-Hans_draw_720_900.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "zh-Hans_more_720_900.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "zh-Hans_leave_full_720_900.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "zh-Hans_first_card_720_900.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "en_draw_1280_800.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "en_more_1280_800.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "en_leave_full_1280_800.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "en_first_card_1280_800.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "en_draw_720_900.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "en_more_720_900.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "en_leave_full_720_900.png",
+      "rendered_and_button_visible": true
+    },
+    {
+      "file": "en_first_card_720_900.png",
+      "rendered_and_button_visible": true
+    }
+  ]
+}

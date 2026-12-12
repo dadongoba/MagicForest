@@ -581,7 +581,7 @@ bool UForestAlchemy::IsMajorDrawRevealOpen() const{return DrawReveal && DrawReve
 bool UForestAlchemy::HasOpeningProgress(FName Id) const{return Save && Save->OpeningTutorialProgress.Contains(Id);}
 bool UForestAlchemy::SaveOpeningProgress(FName Id)
 {
- if(!Save || (Id!=TEXT("draw")&&Id!=TEXT("guide")&&Id!=TEXT("viewed")&&Id!=TEXT("leave")))return false;
+ if(!Save || (Id!=TEXT("draw")&&Id!=TEXT("guide")&&Id!=TEXT("viewed")&&Id!=TEXT("leave")&&Id!=TEXT("more")&&Id!=TEXT("leave_full")))return false;
  if(HasOpeningProgress(Id))return true;Save->OpeningTutorialProgress.Add(Id);if(Persist())return true;Save->OpeningTutorialProgress.Remove(Id);return false;
 }
 int32 UForestAlchemy::GetCabinPresence() const

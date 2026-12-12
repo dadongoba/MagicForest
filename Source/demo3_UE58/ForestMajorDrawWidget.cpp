@@ -1,6 +1,8 @@
 #include "ForestMajorDrawWidget.h"
 
 #include "ForestAlchemy.h"
+#include "ForestElementCodex.h"
+#include "Engine/World.h"
 #include "ForestMajorArt.h"
 #include "ForestLanguage.h"
 #include "ForestUITheme.h"
@@ -10,6 +12,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Text/STextBlock.h"
@@ -69,13 +72,6 @@ void UForestMajorDrawWidget::Refresh()
     Body->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
         [DrawText(FString::Format(*ForestLanguage::Pick(TEXT("第 {0} 天 · 今天的日运"),TEXT("Day {0} · Today’s fortune")),{ShownDay}), 18, true, ForestTheme::Moss)];
 
-    if (bShowFirstDrawGuide)
-    {
-        Body->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 14.0f)
-            [DrawText(ForestLanguage::Pick(TEXT("你碰到瓶身，流动的颜色渐渐停了。一张牌在眼前显现，药瓶随即暗下去。"),TEXT("As you touch the bottle, its swirling colours settle. A card appears before you, and the bottle grows dim.")),
-                18, false, ForestTheme::Ink)];
-    }
-
     const float CardHeight = bCompact ? 340.0f : 450.0f;
     const float CardWidth = CardHeight * ForestMajorArt::AspectRatio;
     TSharedRef<SWidget> Card = ForestMajorArt::BrushFor(ShownCardId)
@@ -100,25 +96,27 @@ void UForestMajorDrawWidget::Refresh()
     CardMotion->SetRenderTransform(FSlateRenderTransform(
         FVector2D(0.0f, 26.0f * (1.0f - FMath::Clamp(RevealAge / 0.6f, 0.0f, 1.0f)))));
 
-    TSharedRef<SVerticalBox> Details = SNew(SVerticalBox)
-        + SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
-        [DrawText(ForestLanguage::Pick(TEXT("你抽到了 "),TEXT("You drew ")) + ShownCardId.ToString() + TEXT(" · ") + ShownName, 27, true)]
-        + SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 5.0f)
-        [DrawText(ForestLanguage::Pick(TEXT("这张牌的作用"),TEXT("What this card does")), 16, true, ForestTheme::Moss)]
-        + SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 16.0f)
-        [DrawText(ShownEffect.IsEmpty() ? ForestLanguage::Pick(TEXT("打开魔法书查看这张牌的具体作用。"),TEXT("Open the spellbook to read the full instructions for this card.")) : ShownEffect, 19)]
-        + SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
-        [DrawText(FString::Format(*ForestLanguage::Pick(TEXT("牌已放进背包「今日大牌」 · 今日已抽 {0} / {1} 张"),TEXT("Stored in Daily Fortunes · Drawn today: {0} / {1}")),{ShownDrawn,SafeLimit}), 17, true, ForestTheme::Moss)]
-        + SVerticalBox::Slot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 13.0f)
-        [DrawText(ForestLanguage::Pick(TEXT("今晚合成时，你可以选一份委托使用它。按 B 看牌图，按 J 查看完整用法。"),TEXT("Tonight, you can use this card in one commission recipe. Press B to see your cards, or J for the full guide.")), 16)];
-
-    if (bShowFirstDrawGuide)
+    TSharedRef<SVerticalBox> Details = SNew(SVerticalBox);
+    Details->AddSlot().AutoHeight().Padding(0,0,0,12)
+        [DrawText(bShowFirstDrawGuide
+          ? FString::Format(*ForestLanguage::Pick(TEXT("你获得了今日的「日运」——\n「{0}」。"),TEXT("You have drawn today's fortune:\n{0}.")),{ShownName})
+          : ForestLanguage::Pick(TEXT("你抽到了 "),TEXT("You drew "))+ShownCardId.ToString()+TEXT(" · ")+ShownName,27,true)];
+    if(bShowFirstDrawGuide)
     {
-        Details->AddSlot().AutoHeight().Padding(0.0f, 2.0f, 0.0f, 8.0f)
-            [DrawText(ForestLanguage::Pick(TEXT("白天从蘑菇中提炼出的物品提供火、风、水；夜里在合成台使用这张牌，可以改变元素入锅后的结果。牌不能代替元素物品，也不会告诉你委托需要多少。"),TEXT("Items refined from mushrooms provide Fire, Wind and Water. At night, cards change how those elements combine on the workbench. A card cannot replace elemental ingredients or tell you how much a commission needs.")), 17)];
-        Details->AddSlot().AutoHeight().Padding(0.0f, 2.0f, 0.0f, 8.0f)
-            [DrawText(ForestLanguage::Pick(TEXT("下一步：去和 NPC 交谈，弄清今天要调出什么效果。"),TEXT("Next: speak to the forest's residents to learn what effects they need today.")), 17, true, ForestTheme::Moss)];
+        Details->AddSlot().AutoHeight().Padding(0,0,0,16)
+            [DrawText(ForestLanguage::Pick(TEXT("二十二张大阿卡纳各有其力量。炼药时借用牌中的力量，可以改变材料的合成结果。\n\n先翻开魔法书，看看今天这张牌该怎样使用。"),TEXT("Each of the twenty-two Major Arcana has its own power. Drawing on a card's power when brewing can change how your ingredients combine.\n\nOpen the spellbook and see how to use the card you have drawn today.")),19)];
+        Details->AddSlot().AutoHeight().Padding(0,0,0,12)
+            [DrawText(ForestLanguage::Pick(TEXT("按 J 打开魔法书，选择「日运牌图鉴」，查看刚抽到的牌。"),TEXT("Press J to open the spellbook's Fortune collection and read about the card you just drew.")),16)];
+
     }
+    else
+    {
+        Details->AddSlot().AutoHeight().Padding(0,0,0,5)[DrawText(ForestLanguage::Pick(TEXT("这张牌的作用"),TEXT("What this card does")),16,true,ForestTheme::Moss)];
+        Details->AddSlot().AutoHeight().Padding(0,0,0,16)[DrawText(ShownEffect.IsEmpty()?ForestLanguage::Pick(TEXT("打开魔法书查看这张牌的具体作用。"),TEXT("Open the spellbook to read the full instructions for this card.")):ShownEffect,19)];
+    }
+    Details->AddSlot().AutoHeight().Padding(0,0,0,12)
+        [DrawText(FString::Format(*ForestLanguage::Pick(TEXT("牌已放进背包「今日大牌」 · 今日已抽 {0} / {1} 张"),TEXT("Stored in Daily Fortunes · Drawn today: {0} / {1}")),{ShownDrawn,SafeLimit}),17,true,ForestTheme::Moss)];
+    Details->AddSlot().AutoHeight()[DrawText(ForestLanguage::Pick(TEXT("收起后按 B，可查看已持有的日运。"),TEXT("After closing this panel, press B to view the fortunes in your bag.")),16)];
 
     TSharedRef<SWidget> Main = bCompact
         ? StaticCastSharedRef<SWidget>(SNew(SVerticalBox)
@@ -131,11 +129,14 @@ void UForestMajorDrawWidget::Refresh()
     Body->AddSlot().FillHeight(1.0f)
         [SNew(SScrollBox).ScrollBarAlwaysVisible(true)
             + SScrollBox::Slot()[Main]];
-    Body->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0.0f, 15.0f, 0.0f, 0.0f)
-        [SNew(SButton).ButtonStyle(&ForestTheme::PrimaryButton())
-            .ContentPadding(FMargin(22.0f, 10.0f))
-            .OnClicked_Lambda([this]() { CloseReveal(); return FReply::Handled(); })
-            [DrawText(ForestLanguage::Pick(TEXT("收下日运  ·  Esc 关闭"),TEXT("Keep this fortune · Esc to close")), 16, true, ForestTheme::OnMoss)]];
+    auto Actions=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(12,8));
+    if(bShowFirstDrawGuide)Actions->AddSlot()
+        [SNew(SButton).Tag(TEXT("FirstFortuneGuide")).ButtonStyle(&ForestTheme::PrimaryButton()).ContentPadding(FMargin(16,10)).OnClicked_Lambda([this](){OpenGuide();return FReply::Handled();})
+            [DrawText(ForestLanguage::Pick(TEXT("查看日运图鉴 · J"),TEXT("Open fortune guide · J")),16,true,ForestTheme::OnMoss)]];
+    Actions->AddSlot()[SNew(SButton).ButtonStyle(&ForestTheme::PrimaryButton()).ContentPadding(FMargin(22,10)).OnClicked_Lambda([this](){CloseReveal();return FReply::Handled();})
+        [DrawText(ForestLanguage::Pick(TEXT("收下日运 · Esc 关闭"),TEXT("Keep this fortune · Esc to close")),16,true,ForestTheme::OnMoss)]];
+    Body->AddSlot().AutoHeight().Padding(0,15,0,0)[Actions];
+
 }
 
 void UForestMajorDrawWidget::NativeTick(const FGeometry& Geometry, float DeltaTime)
@@ -169,6 +170,7 @@ void UForestMajorDrawWidget::NativeTick(const FGeometry& Geometry, float DeltaTi
 FReply UForestMajorDrawWidget::NativeOnPreviewKeyDown(const FGeometry& Geometry,
     const FKeyEvent& Event)
 {
+    if (Event.GetKey() == EKeys::J && bShowFirstDrawGuide){OpenGuide();return FReply::Handled();}
     if (Event.GetKey() == EKeys::Escape)
     {
         CloseReveal();
@@ -181,4 +183,11 @@ void UForestMajorDrawWidget::CloseReveal()
 {
     if (Owner.IsValid()) Owner->CloseMajorDrawReveal();
     else RemoveFromParent();
+}
+
+void UForestMajorDrawWidget::OpenGuide()
+{
+ auto* Book=GetWorld()?GetWorld()->GetSubsystem<UForestElementCodex>():nullptr;
+ if(!Book||!Owner.IsValid())return;const FName Card=ShownCardId;auto* Alchemy=Owner.Get();
+ Alchemy->CloseMajorDrawReveal();Book->SelectMajor(Card);Book->OpenTodayMajors();
 }

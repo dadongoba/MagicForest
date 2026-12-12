@@ -1,0 +1,10 @@
+[
+  "Source/demo3_UE58/ForestOpeningPolicy.h",
+  "Source/demo3_UE58/ForestTutorial.h",
+  "Source/demo3_UE58/ForestTutorial.cpp",
+  "Source/demo3_UE58/ForestAlchemy.cpp",
+  "Source/demo3_UE58/ForestMajorDrawWidget.h",
+  "Source/demo3_UE58/ForestMajorDrawWidget.cpp",
+  "Source/demo3_UE58/ForestElementCodex.cpp",
+  "Tools/Tests/ForestOpeningPolicyTests.cpp"
+]

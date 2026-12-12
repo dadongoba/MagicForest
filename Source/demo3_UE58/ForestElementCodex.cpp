@@ -263,6 +263,7 @@ void UForestElementCodexWidget::Refresh()
    {
     Summary->AddSlot().AutoHeight().Padding(0,0,0,8)[ElementBook::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("怎么使用")),TEXT("How to use")),20,true)];
     Summary->AddSlot().AutoHeight()[ElementBook::Text(bHasGuide?Guide.HowToUse:ForestLanguage::Translate(TEXT("详细书页暂时无法读取。原有运算说明：\n"))+D->Description,19)];
+    if(Alchemy&&Alchemy->GetDay()==1){Summary->AddSlot().AutoHeight().Padding(0,16,0,6)[ElementBook::Text(ForestLanguage::Pick(TEXT("关于魔法的时效"),TEXT("On the timing of magic")),18,true)];Summary->AddSlot().AutoHeight()[ElementBook::Text(ForestLanguage::Pick(TEXT("施术须留意时机。日运的效力仅维持一日，无论是否使用，次日醒来时都需重新占卜。"),TEXT("Timing matters in spellcasting. A fortune's power lasts for a single day. Used or unused, it fades by the next morning, when you must divine your fortunes anew.")),16)];}
    }
    else Summary->AddSlot().AutoHeight()[ElementBook::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("这张牌还没有从药瓶中出现过。")),TEXT("This fortune has not yet appeared from a bottle.")),19)];
    auto Feature=SNew(SHorizontalBox);

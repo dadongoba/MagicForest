@@ -11,7 +11,6 @@ class DEMO3_UE58_API UForestTutorialWidget : public UUserWidget
  GENERATED_BODY()
 public:
  friend class UForestTutorial;
- friend class UForestTutorial;
  TWeakObjectPtr<UForestTutorial> Owner;
  FString Heading,Prose,Next,Action;
 protected:
@@ -21,7 +20,7 @@ protected:
 private:
  TSharedPtr<class SBox> Frame;
 };
-/** Room-only opening: draw -> open the actual fortune guide -> leave. */
+/** Room opening: draw; after guide, remind remaining draws; leave after quota. */
 UCLASS()
 class DEMO3_UE58_API UForestTutorial : public UWorldSubsystem,public FTickableGameObject
 {

@@ -14,6 +14,7 @@ class DEMO3_UE58_API UForestMajorDrawWidget : public UUserWidget
 {
     GENERATED_BODY()
 public:
+    friend class UForestTutorial;
     TWeakObjectPtr<UForestAlchemy> Owner;
 
     void Configure(FName CardId, const FString& Name, const FString& ShortEffect,
@@ -27,6 +28,7 @@ protected:
 private:
     void Refresh();
     void CloseReveal();
+    void OpenGuide();
 
     TSharedPtr<SBox> Frame;
     TSharedPtr<SBox> CardMotion;
