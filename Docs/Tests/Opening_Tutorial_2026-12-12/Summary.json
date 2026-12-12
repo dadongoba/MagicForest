@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-12",
+  "baseline": "7bf359a",
+  "scope": "Only the room opening tutorial. The abandoned broad harvesting/crafting tutorial hooks were removed.",
+  "flow": [
+    "After the existing language choice and successful day-one cabin spawn, show a centred paper note explaining E at worktable bottles, fortunes versus ingredients, daily draw limits and next-day expiry.",
+    "After an actual draw and closing the card reveal, offer B for the bag and J -> Fortune collection, with a button opening the actual guide on a newly drawn card.",
+    "Only an open fortune guide on a discovered card, held beyond its opening animation, records guide viewing. After it closes, show the leave-cabin note. Dismissing a note never counts as drawing or viewing.",
+    "Existing Fawnia proactive approach is gated to proven outside-cabin ground; returning inside cancels the pending approach. No NPC tutorial popup was added and existing dialogue/persona/commission text was not rewritten."
+  ],
+  "integration": [
+    "Travel prose and tutorial use the same shared Slate content layout/font helper and existing paper artwork. Body scrolls, button remains in a separate fixed footer.",
+    "Chinese and English notes provided. Initial language UI has priority; F10 cannot overlay an open tutorial. Existing draw reveal, dialogue, finder and other modal screens take priority.",
+    "Tutorial acknowledgements/viewed state are stored as an optional set on the existing daily arcana save. Save failure removes the new flag; this session suppresses duplicate notes. Old task, item and NPC tutorial flags remain unchanged.",
+    "No new teleport, locked door, forced draw count, target disclosure or model call. Actual daily draw quota and card rules remain unchanged."
+  ],
+  "verification": {
+    "build": "UE5.8 Mac succeeded, final 20.92 seconds",
+    "policy": "Production header compiled with ASan/UBSan; full opening sequence, dismiss-is-not-action, resume, 1024 boolean combinations and messenger inside/unknown/popup constraints passed.",
+    "native": "Six localized note definitions and actual SaveGameToMemory/LoadGameFromMemory progress roundtrip passed; no user save slot written.",
+    "layout": "12 actual Slate tutorial fixtures and 16 existing NPC/finder fixtures passed; buttons in viewport, player locale unchanged.",
+    "manual_preview": "Viewed final Chinese draw and guide fixtures. Previews are offscreen widgets against an empty background, not screenshots in the game map."
+  },
+  "not_verified": [
+    "Actual player walking through the current map doorway and Fawnia reaching the player",
+    "Real input clicks and game restart with a player save",
+    "Packaged build/cooking and Windows"
+  ],
+  "cabin_detection": "Uses the existing successful cabin spawn, Witch_House floor/platform component footprints, then a downward floor trace; optional Forest.CabinInterior actor tag. Unknown/airborne traces retain last known presence rather than claiming exit. Future maps/material packs may need an explicit interior tag or revised detection.",
+  "application": "Merge listed source files and recompile. Existing paper art and magic-book/fortune resources are reused. No map, binary asset, key or gameplay table changes.",
+  "sha256": {
+    "Source/demo3_UE58/ForestOpeningPolicy.h": "2040b5fe9bc8509cb86eb29835a7fcf281a7411798dd9a8dbac8075e9cf552a5",
+    "Source/demo3_UE58/ForestTutorial.h": "fb583c38eb05d1c3c3a4ee28c327bce3747f90026955c1aefbd620bbcc179367",
+    "Source/demo3_UE58/ForestTutorial.cpp": "521bb6eea861d76a344f6c2552e04a89178e50d13153bade1988f9bb212a398c",
+    "Source/demo3_UE58/ForestNarrativePanel.h": "5c6b91b93943aca2542220eeb46189c7df15cf38ef3fd2f34d4813bc8c295b8f",
+    "Source/demo3_UE58/ForestAlchemy.h": "46d0eb5756b5109c3713a5399dda6bda046486e07ea485faef70f0152b417525",
+    "Source/demo3_UE58/ForestAlchemy.cpp": "e7482d391ece1b95e87d76fbc88ee7398f06053a1d1c592c934a5ba47afe4d35",
+    "Source/demo3_UE58/ForestNPCInteraction.cpp": "13e5c4887d654e926933be8744dc187b4851278202f8ede50d111ea30e8fa8f7",
+    "Source/demo3_UE58/ForestLanguageMenu.cpp": "7b2235b354e24847a0c9ff75b10af3b5f71f0d0a51cf7708634d5929dc7694f1",
+    "Tools/Editor/check_opening_tutorial.py": "9e43eaec5f2948fc50f368c38b92f4135d8db0353f81ebb0d5cd77c048f92310",
+    "Tools/Tests/ForestOpeningPolicyTests.cpp": "f3272e5ad1903e25b46686697f5d0ce4776dfa7f8f4249927d941501bfb96903"
+  }
+}

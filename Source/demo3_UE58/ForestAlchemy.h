@@ -72,6 +72,7 @@ public:
  UPROPERTY() TArray<FString> EpilogueSources;
  UPROPERTY() TMap<int32,FString> EpiloguePlans;
  UPROPERTY() TArray<int32> AcceptedCommissions;
+ UPROPERTY() TSet<FName> OpeningTutorialProgress;
  UPROPERTY() int32 PendingAdvanceFromDay=0;
  UPROPERTY() FString PendingResultId;
 };
@@ -178,6 +179,11 @@ public:
  bool IsWorkbenchOpen() const;
  void OpenMajorGuide();
  void CloseMajorDrawReveal();
+ bool IsMajorDrawRevealOpen() const;
+ bool IsCabinSpawnReady() const{return bCabinSpawnReady;}
+ int32 GetCabinPresence() const; // -1 unknown, 0 proven outside, 1 inside
+ bool HasOpeningProgress(FName Id) const;
+ bool SaveOpeningProgress(FName Id);
  void ResumeWorkbenchGuide();
  bool IsWorkbenchGuideSuspended() const{return bGuideSuspended;}
  bool PreviewDraft(FAlchemyVector& Out,int32& Cost) const;
@@ -219,6 +225,10 @@ public:
  void RefreshUI();
  void RefreshHarvestItem(const FForestMagicItem& Item);
  TArray<FForestBrewChoice> Sequence;
+ bool bCabinSpawnReady=false;
+ mutable double CabinProbeAfter=0;
+ mutable int32 CabinPresence=-1;
+ TArray<TWeakObjectPtr<UStaticMeshComponent>> CabinFloors;
  int32 SelectedSlot=INDEX_NONE;
  FString Status;
  bool bConfirming=false;

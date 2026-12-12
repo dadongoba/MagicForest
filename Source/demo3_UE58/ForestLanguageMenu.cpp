@@ -1,4 +1,5 @@
 #include "ForestLanguageMenu.h"
+#include "ForestTutorial.h"
 #include "ForestLanguage.h"
 #include "ForestUITheme.h"
 #include "ForestAlchemy.h"
@@ -37,7 +38,7 @@ void UForestLanguageMenuWidget::NativeTick(const FGeometry& G,float DT){Super::N
 FReply UForestLanguageMenuWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(E.GetKey()==EKeys::Escape){if(Owner.IsValid())Owner->Close();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}
 void UForestLanguageMenu::Tick(float)
 {
- auto* PC=UGameplayStatics::GetPlayerController(this,0);if(!PC || !PC->GetPawn() || Widget)return;
+ if(UForestTutorial::Blocking(this))return;auto* PC=UGameplayStatics::GetPlayerController(this,0);if(!PC || !PC->GetPawn() || Widget)return;
  if(!ForestLanguage::NeedsInitialChoice() && !PC->WasInputKeyJustPressed(EKeys::F10))return;
  if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->IsWorkbenchOpen())return;
  if(auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>();H && H->IsInventoryOpen())return;

@@ -1,5 +1,8 @@
 #include "ForestNPCInteraction.h"
 #include "ForestLanguage.h"
+#include "ForestTutorial.h"
+#include "ForestOpeningPolicy.h"
+#include "ForestNarrativePanel.h"
 #include "ForestNPCPerformance.h"
 #include "ForestNPCPortraits.h"
 #include "ForestAlchemy.h"
@@ -41,7 +44,7 @@ namespace ForestUI
 {
  using ForestTheme::Ink;using ForestTheme::Muted;using ForestTheme::Moss;
  using ForestTheme::Font;using ForestTheme::Fill;
- FSlateFontInfo FinderFont(int32 Size){return Font(FMath::Max(16,Size+4));}
+ FSlateFontInfo FinderFont(int32 Size){return ForestNarrativePanel::Font(Size);}
 
  struct FItemView
  {
@@ -142,17 +145,16 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
     +SWrapBox::Slot()[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).OnClicked(Cancel).ContentPadding(FMargin(16,10))[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(ForestLanguage::Display(bPresentingItem?ForestLanguage::Translate(TEXT("返回交谈")):ForestLanguage::Translate(TEXT("返回选人"))));}).Font(ForestUI::FinderFont(12)).ColorAndOpacity(ForestUI::Ink)]]
     +SWrapBox::Slot()[SAssignNew(FinderConfirm,SButton).Tag(TEXT("NpcFinderConfirm")).ButtonStyle(&ForestTheme::PrimaryButton()).ContentPadding(FMargin(16,10)).OnClicked_Lambda([this](){FinderConfirmClicked();return FReply::Handled();})
      [SNew(STextBlock).Text_Lambda([this](){return FText::FromString(ForestLanguage::Display(bPresentingItem?ForestLanguage::Translate(TEXT("展示给对方")):ForestLanguage::Translate(TEXT("交付 1 个并启程"))));}).Font(ForestUI::FinderFont(12)).ColorAndOpacity(ForestTheme::OnMoss).AutoWrapText(true)]]];
- TSharedRef<SWidget> Travel=SNew(SVerticalBox)
-  +SVerticalBox::Slot().AutoHeight()
-   [SNew(SHorizontalBox)
-    +SHorizontalBox::Slot().AutoWidth().Padding(0,0,14,0)[ForestUI::Portrait(TAttribute<FName>::CreateLambda([this](){return DisplayPortraitPersona;}),52,60)]
-    +SHorizontalBox::Slot().FillWidth(1)[SNew(SVerticalBox)
-     +SVerticalBox::Slot().AutoHeight()[Text(ForestLanguage::Translate(TEXT("小物正在为你带路")),10)]
-     +SVerticalBox::Slot().AutoHeight().Padding(0,5)[SAssignNew(TravelTarget,STextBlock).Font(ForestUI::FinderFont(19)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]]]
-  +SVerticalBox::Slot().FillHeight(1).Padding(0,14)
-   [SNew(SScrollBox)+SScrollBox::Slot()[SAssignNew(TravelStory,STextBlock).Font(ForestUI::FinderFont(22)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]]
+ auto TravelHeader=SNew(SHorizontalBox)
+  +SHorizontalBox::Slot().AutoWidth().Padding(0,0,14,0)[ForestUI::Portrait(TAttribute<FName>::CreateLambda([this](){return DisplayPortraitPersona;}),52,60)]
+  +SHorizontalBox::Slot().FillWidth(1)[SNew(SVerticalBox)
+   +SVerticalBox::Slot().AutoHeight()[Text(ForestLanguage::Translate(TEXT("小物正在为你带路")),10)]
+   +SVerticalBox::Slot().AutoHeight().Padding(0,5)[SAssignNew(TravelTarget,STextBlock).Font(ForestUI::FinderFont(19)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]];
+ auto TravelProse=SAssignNew(TravelStory,STextBlock).Font(ForestUI::FinderFont(22)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true);
+ auto TravelFooter=SNew(SVerticalBox)
   +SVerticalBox::Slot().AutoHeight()[SAssignNew(TravelFee,STextBlock).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true)]
   +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[Text(ForestLanguage::Translate(TEXT("WASD / Esc　停止跟随")),10)];
+ TSharedRef<SWidget> Travel=ForestNarrativePanel::Content(TravelHeader,TravelProse,TravelFooter);
  TSharedRef<SWidget> DialoguePanel=SNew(SVerticalBox)
   +SVerticalBox::Slot().FillHeight(1).Padding(0,12,0,10)
    [SAssignNew(Scroll,SScrollBox)+SScrollBox::Slot()[SAssignNew(Message,STextBlock).Font(ForestUI::Font(15)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]]
@@ -413,6 +415,9 @@ bool AForestNPCInteraction::OpenInteraction(ACharacter* C,const bool bFirstDayTu
 void AForestNPCInteraction::UpdateFirstDayTutorial()
 {
  if(ForestLanguage::NeedsInitialChoice() || ForestLanguage::IsChoosing())return;
+ const auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>();
+ if(!Alchemy || !ForestOpening::MessengerCanApproach(Alchemy->GetCabinPresence(),UForestTutorial::Blocking(this)))
+ {if(auto* Messenger=TutorialMessenger.Get())if(auto* AI=Cast<AForestRoadAIController>(Messenger->GetController()))AI->CancelPlayerApproach();TutorialMessenger.Reset();bTutorialSearchIssued=false;return;}
  auto* PC=Player.Get();if(!PC || !PC->GetPawn() || !Dialogue || Active.IsValid() || !Dialogue->IsFirstDayMessengerTutorialPending())return;
  const double Now=GetWorld()->GetTimeSeconds();if(TutorialSearchAfter<=0)TutorialSearchAfter=Now+1.5;if(Now<TutorialSearchAfter)return;
  if(!TutorialMessenger.IsValid())
@@ -441,7 +446,7 @@ void AForestNPCInteraction::FinishInteraction()
 }
 void AForestNPCInteraction::Tick(float DT)
 {
- Super::Tick(DT);auto* PC=Player.Get();if(!PC){PC=UGameplayStatics::GetPlayerController(this,0);Player=PC;}if(!PC || !PC->GetPawn())return;
+ Super::Tick(DT);if(UForestTutorial::Blocking(this)){UpdateFirstDayTutorial();return;}auto* PC=Player.Get();if(!PC){PC=UGameplayStatics::GetPlayerController(this,0);Player=PC;}if(!PC || !PC->GetPawn())return;
  if(!Dialogue){Dialogue=GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>();if(Dialogue){Dialogue->OnConversationUpdated.AddDynamic(this,&AForestNPCInteraction::RefreshConversation);Dialogue->OnDialoguePerformance.AddDynamic(this,&AForestNPCInteraction::HandleDialoguePerformance);}}
  if(!Widget){Widget=CreateWidget<UForestNPCInteractionWidget>(PC);if(Widget){Widget->Manager=this;Widget->AddToViewport(20);Widget->ShowMessage(TEXT(""),TEXT(""),ForestLanguage::Translate(TEXT("C：寻找 NPC")));}}if(!Widget)return;
  EnableInput(PC);if(InputComponent && !bInputBound){auto& InteractBinding=InputComponent->BindKey(EKeys::E,IE_Pressed,this,&AForestNPCInteraction::InteractNearby);InteractBinding.bConsumeInput=false;auto& FinderBinding=InputComponent->BindKey(EKeys::C,IE_Pressed,this,&AForestNPCInteraction::ToggleNpcFinder);FinderBinding.bConsumeInput=true;bInputBound=true;}

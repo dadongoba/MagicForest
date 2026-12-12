@@ -1,4 +1,5 @@
 #include "ForestAlchemy.h"
+#include "ForestTutorial.h"
 #include "ForestNarrativePrompt.h"
 #include "ForestLanguage.h"
 #include "DialogueOutputLanguage.h"
@@ -151,13 +152,17 @@ void UForestAlchemy::StartInCabin()
  if(!Start)return;const FRotator Facing(0,Start->GetActorRotation().Yaw,0);
  if(Pawn->TeleportTo(Start->GetActorLocation(),Facing,false,false))
  {
-  PC->StopMovement();PC->SetControlRotation(Facing);bNeedsCabinSpawn=false;
+  PC->StopMovement();PC->SetControlRotation(Facing);bNeedsCabinSpawn=false;bCabinSpawnReady=true;CabinPresence=1;CabinProbeAfter=GetWorld()->GetTimeSeconds()+.5;
+  CabinFloors.Reset();
+  for(TActorIterator<AActor> It(GetWorld());It;++It){TArray<UStaticMeshComponent*> Components;It->GetComponents(Components);for(auto* M:Components)if(M->GetStaticMesh())
+  {const FString Path=M->GetStaticMesh()->GetPathName();if(Path.Contains(TEXT("Witch_House")) && (Path.Contains(TEXT("Floor"),ESearchCase::IgnoreCase)||Path.Contains(TEXT("Platform"),ESearchCase::IgnoreCase)))CabinFloors.Add(M);}}
   const FString Draws=GetMaxDailyDraws()>0?FString::Printf(TEXT("已抽 %d/%d"),GetTodayDrawCount(),GetMaxDailyDraws()):FString::Printf(TEXT("已抽 %d 张"),GetTodayDrawCount());
   Tell(FString::Printf(TEXT("第 %d 天 · 在小屋醒来\n工作台药瓶能抽出今天的「日运牌」。夜里合成时，它可以改变火、风、水的效果。靠近药瓶按 E 抽取（%s）。"),GetDay(),*Draws));
  }
 }
 bool UForestAlchemy::OtherMenuOpen() const
 {
+ if(UForestTutorial::Blocking(this))return true;
  if(DrawReveal && DrawReveal->IsInViewport())return true;
  if(auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();Book && Book->IsOpen())return true;
  if(auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>();H && H->IsInventoryOpen())return true;
@@ -570,4 +575,25 @@ void UForestAlchemy::StartPlayerNotice(UForestConsequenceRequest* Context)
  FDialogueMessage Message;Message.Role=TEXT("user");Message.Content=ForestTerminationNotice::GeneratePrompt(R->WorldOutcome,R->Result);
  if(Context->bEnglishConsequence)Message.Content+=TEXT("\nWrite only natural English, 45–85 words, addressed to you. Explain the specific failure from the supplied facts and clearly state this person will offer no further commissions. No invented catastrophe or recovery promise. This overrides Chinese language and Han-character requirements.");
  FDialogueAICompletion Done;Done.BindDynamic(Context,&UForestConsequenceRequest::Completed);AI->RequestChatCompletion({Message},.7f,350,Done);
+}
+
+bool UForestAlchemy::IsMajorDrawRevealOpen() const{return DrawReveal && DrawReveal->IsInViewport();}
+bool UForestAlchemy::HasOpeningProgress(FName Id) const{return Save && Save->OpeningTutorialProgress.Contains(Id);}
+bool UForestAlchemy::SaveOpeningProgress(FName Id)
+{
+ if(!Save || (Id!=TEXT("draw")&&Id!=TEXT("guide")&&Id!=TEXT("viewed")&&Id!=TEXT("leave")))return false;
+ if(HasOpeningProgress(Id))return true;Save->OpeningTutorialProgress.Add(Id);if(Persist())return true;Save->OpeningTutorialProgress.Remove(Id);return false;
+}
+int32 UForestAlchemy::GetCabinPresence() const
+{
+ if(!bCabinSpawnReady || !Player.IsValid() || !Player->GetPawn())return -1;
+ const double Now=GetWorld()->GetTimeSeconds();if(Now<CabinProbeAfter)return CabinPresence;CabinProbeAfter=Now+.2;
+ APawn* Pawn=Player->GetPawn();const FVector Point=Pawn->GetActorLocation();
+ // Geometry footprint also works when an indoor floor does not block Visibility.
+ for(const auto& Weak:CabinFloors)if(auto* M=Weak.Get())
+ {const FBox Box=M->Bounds.GetBox().ExpandBy(FVector(8,8,0));if(Point.X>=Box.Min.X&&Point.X<=Box.Max.X&&Point.Y>=Box.Min.Y&&Point.Y<=Box.Max.Y&&Point.Z>=Box.Min.Z-30&&Point.Z<=Box.Max.Z+230){CabinPresence=1;return 1;}}
+ FCollisionQueryParams Query(SCENE_QUERY_STAT(OpeningCabinFloor),true);Query.AddIgnoredActor(Pawn);FHitResult Hit;
+ if(!GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,20),Point-FVector(0,0,600),ECC_Visibility,Query))return CabinPresence; // airborne/unknown trace never proves the player left
+ auto* M=Cast<UStaticMeshComponent>(Hit.GetComponent());const bool Indoor=(Hit.GetActor()&&Hit.GetActor()->ActorHasTag(TEXT("Forest.CabinInterior")))||(M&&M->GetStaticMesh()&&M->GetStaticMesh()->GetPathName().Contains(TEXT("Witch_House")));
+ CabinPresence=Indoor?1:0;return CabinPresence;
 }
