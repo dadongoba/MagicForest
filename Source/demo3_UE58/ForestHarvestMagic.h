@@ -72,7 +72,7 @@ protected:
 private:
  TSharedPtr<SBox> Frame;
  TSharedPtr<SImage> ElementImage;
- TSharedPtr<STextBlock> ItemName,Attribute,GenerationStatus;
+ TSharedPtr<STextBlock> ItemName,Attribute;
 };
 UCLASS()
 class DEMO3_UE58_API UForestFieldHUDWidget : public UUserWidget

@@ -19,6 +19,7 @@ public class demo3_UE58 : ModuleRules
 		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/WoodlandPaper.png", StagedFileType.NonUFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/ElementEmblems.png", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/Workbench/*.png", StagedFileType.NonUFS);
+        RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/DawnJournal/*.png", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/Title/*.png", StagedFileType.NonUFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/MajorArcana/*.png", StagedFileType.NonUFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/NPCPortraits/*.png", StagedFileType.NonUFS);
@@ -33,7 +34,7 @@ public class demo3_UE58 : ModuleRules
 		PublicDependencyModuleNames.Add("Niagara");
 		if (Target.bBuildEditor)
 		{
-			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "AnimGraph", "BlueprintGraph", "MaterialEditor", "SlateRHIRenderer", "HTTP" });
+			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "AnimGraph", "BlueprintGraph", "MaterialEditor", "SlateRHIRenderer", "SlateNullRenderer", "HTTP" });
 		}
 
 		// Uncomment if you are using Slate UI

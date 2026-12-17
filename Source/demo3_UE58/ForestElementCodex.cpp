@@ -123,10 +123,23 @@ void UForestElementCodex::Open()
  FInputModeUIOnly Mode;Mode.SetWidgetToFocus(Widget->TakeWidget());PC->SetInputMode(Mode);PC->bShowMouseCursor=true;
  if(auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>())H->DismissNotice();PlayBook(true);
 }
-void UForestElementCodex::Toggle(){if(IsOpen())Close();else Open();}
+void UForestElementCodex::Toggle()
+{
+ if(IsOpen()){Close();return;}
+ if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->GetDay()==1 && A->GetCabinPresence()==1 && !A->HasOpeningProgress(TEXT("viewed")))
+ {
+  const auto Drawn=A->GetTodayMajors();
+  if(!Drawn.IsEmpty())SelectMajor(Drawn.Last().CardId);
+ }
+ Open();
+}
 void UForestElementCodex::Close()
 {
- if(!IsOpen())return;Widget->RemoveFromParent();OpeningTime=0;PlayBook(false);
+ if(!IsOpen())return;
+ if(bDailyMajors && !bReturnToWorkbench)
+  if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->GetDay()==1 && A->GetTodayDrawCount()>0 && A->HasDiscoveredMajor(SelectedMajor))
+   A->SaveOpeningProgress(TEXT("viewed"));
+ Widget->RemoveFromParent();OpeningTime=0;PlayBook(false);
  if(bReturnToWorkbench)
  {
   bReturnToWorkbench=false;
@@ -202,14 +215,13 @@ TSharedRef<SWidget> UForestTaskJournalWidget::RebuildWidget()
 {
  SetIsFocusable(true);
  const auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();
- return SNew(SOverlay)+SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
- [SNew(SBox).WidthOverride(700).HeightOverride(610)
+ return SNew(SOverlay)+SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Center).Padding(24)
+ [SNew(SBox).WidthOverride(448).HeightOverride(580)
   [SNew(SBorder).BorderImage(ElementBook::PagePaper()).Padding(FMargin(42,36))
    [SNew(SVerticalBox)
     +SVerticalBox::Slot().AutoHeight()[ElementBook::Text(ForestLanguage::Translate(TEXT("委托手札")),28,true)]
-    +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,18)[ElementBook::Text(ForestLanguage::Translate(TEXT("与森林里的人谈妥的委托记在这里。晚上回小屋，在工作台交付药剂。")),16)]
-    +SVerticalBox::Slot().FillHeight(1)[SNew(SScrollBox)+SScrollBox::Slot()[ElementBook::Text(A?A->TaskJournal():ForestLanguage::Translate(TEXT("正在读取委托记录。")),19)]]
-    +SVerticalBox::Slot().AutoHeight().Padding(0,18,0,0)[ElementBook::Button(ForestLanguage::Translate(TEXT("合上手札 · K / Esc")),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->CloseTaskJournal();return FReply::Handled();}))]]]];
+    +SVerticalBox::Slot().FillHeight(1).Padding(0,20,0,0)[SNew(SScrollBox)+SScrollBox::Slot()[ElementBook::Text(A?A->TaskJournal():ForestLanguage::Translate(TEXT("正在读取委托记录。")),16)]]
+    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0,18,0,0)[ElementBook::Button(ForestLanguage::Pick(TEXT("合上 · K"),TEXT("Close · K")),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->CloseTaskJournal();return FReply::Handled();}))]]]];
 }
 FReply UForestTaskJournalWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E)
 {if((E.GetKey()==EKeys::K || E.GetKey()==EKeys::Escape) && Owner.IsValid()){Owner->CloseTaskJournal();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}

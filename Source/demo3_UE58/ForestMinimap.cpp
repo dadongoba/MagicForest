@@ -1,4 +1,6 @@
 #include "ForestMinimap.h"
+#include "ForestTutorial.h"
+#include "ForestAlchemy.h"
 #include "ForestDayCycle.h"
 #include "ForestLanguage.h"
 #include "ForestUITheme.h"
@@ -27,9 +29,14 @@ namespace
   virtual int32 OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRect&,FSlateWindowElementList& Out,int32 Layer,const FWidgetStyle&,bool) const override
   {
    const auto* Map=Owner.Get();if(!Map)return Layer;
+   if(const auto* W=Map->GetWorld())
+   {
+    if(const auto* A=W->GetSubsystem<UForestAlchemy>(); A && A->IsMajorDrawRevealOpen())return Layer;
+    if(const auto* Guide=W->GetSubsystem<UForestTutorial>(); Guide && Guide->HasFieldNote() && !Map->bOverview)return Layer;
+   }
    const FVector2D Screen=G.GetLocalSize();
    const double Side=Map->bOverview?FMath::Max(120.,FMath::Min3(Screen.Y-140.,Screen.X-100.,680.)):FMath::Clamp(Screen.Y*.32,150.,260.);
-   const FVector2D PanelSize(Side+24,Side+138);
+   const FVector2D PanelSize(Side+24,Side+(Map->bOverview?138:104));
    const FVector2D Panel=Map->bOverview?(Screen-PanelSize)*.5:FVector2D(Screen.X-PanelSize.X-22,22);
    const FVector2D Origin=Panel+FVector2D(12,38);
    const FSlateBrush* White=FCoreStyle::Get().GetBrush("WhiteBrush");
@@ -85,11 +92,17 @@ namespace
    Line({FVector2f(ScaleOrigin.X,ScaleOrigin.Y-4),FVector2f(ScaleOrigin),FVector2f(ScaleOrigin.X+Bar,ScaleOrigin.Y),FVector2f(ScaleOrigin.X+Bar,ScaleOrigin.Y-4)},Cream,2,Layer+15);
    Text(Map->bOverview?TEXT("200m"):TEXT("50m"),ScaleOrigin+FVector2D(0,-21),9,Cream,Layer+15);
    const FVector2D Footer=Origin+FVector2D(0,Side+8);
-   const FString Position=FString::Printf(TEXT("X %.0fm  ·  Y %.0fm"),Map->PlayerLocation.X/100.,Map->PlayerLocation.Y/100.);
-   Text(Position,Footer,10,Cream,Layer+16);
-   const FString Home=Map->bHasHome?FString::Printf(TEXT("距小屋 %.0fm"),FVector::Dist2D(Map->PlayerLocation,Map->HomeLocation)/100.):TEXT("跟随主角 · 北向固定");
-   Text(Home,Footer+FVector2D(0,17),9,Gold,Layer+16);
-   Text(Map->bOverview?TEXT("M 收起全图   ▲ 你  ◆ 小屋  ■ NPC"):TEXT("M 查看全图   ▲ 你  ◆ 小屋  ■ NPC"),Footer+FVector2D(0,34),9,Cream,Layer+16);
+   if(Map->bOverview)
+   {
+    Text(FString::Printf(TEXT("X %.0fm  ·  Y %.0fm"),Map->PlayerLocation.X/100.,Map->PlayerLocation.Y/100.),Footer,10,Cream,Layer+16);
+    Text(ForestLanguage::Pick(TEXT("▲ 你    ◆ 小屋    ■ NPC"),TEXT("▲ You    ◆ Cottage    ■ NPC")),Footer+FVector2D(0,34),10,Cream,Layer+16);
+   }
+   if(Map->bHasHome)
+   {
+    const FString Distance=FString::Printf(TEXT("%.0f m"),FVector::Dist2D(Map->PlayerLocation,Map->HomeLocation)/100.);
+    Text(ForestLanguage::Pick(TEXT("小屋  "),TEXT("Cottage  "))+Distance,Footer+FVector2D(0,Map->bOverview?17:0),10,Gold,Layer+16);
+   }
+   const double ClockY=Map->bOverview?65.:31.;
    const auto* Cycle = Map->GetWorld()->GetSubsystem<UForestDayCycle>();
    if (!Cycle) return Layer+16;
    const double DisplayedSeconds = Cycle->GetDisplayedSeconds();
@@ -99,7 +112,7 @@ namespace
    const bool Sunset = Phase == EPhase::Dusk;
    const FLinearColor Tint = Moon ? FLinearColor(.63f,.72f,1.f) :
     Sunset ? FLinearColor(1.f,.44f,.18f) : Gold;
-   const FVector2f CenterIcon(Footer + FVector2D(10,65));
+   const FVector2f CenterIcon(Footer + FVector2D(10,ClockY));
    auto Arc = [&](FVector2f CenterPoint, float Radius, float Start, float End)
    {
     TArray<FVector2f> Points;
@@ -135,10 +148,10 @@ namespace
    if (Sunset) Label = English ? TEXT("Dusk") : TEXT("黄昏");
    if (Phase == EPhase::Moonlight) Label = English ? TEXT("Night") : TEXT("夜晚");
    if (Phase == EPhase::DeepNight) Label = English ? TEXT("Late night") : TEXT("深夜");
-   Text(Label,Footer+FVector2D(26,55),10,Tint,Layer+17);
+   Text(Label,Footer+FVector2D(26,ClockY-10),10,Tint,Layer+17);
    const double TrackStart = English ? 96 : 64;
    const double TrackWidth = Side - TrackStart;
-   const FVector2D Track = Footer + FVector2D(TrackStart,63);
+   const FVector2D Track = Footer + FVector2D(TrackStart,ClockY-2);
    Box(Track,FVector2D(TrackWidth,4),FLinearColor(.12f,.21f,.18f),Layer+17);
    const double Filled = TrackWidth * FMath::Clamp(DisplayedSeconds/DeepNight,0.,1.);
    if (Filled > 0) Box(Track,FVector2D(Filled,4),Tint,Layer+18);

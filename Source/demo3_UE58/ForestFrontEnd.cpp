@@ -100,7 +100,6 @@ void UForestFrontEndWidget::Refresh()
  auto Content=SNew(SVerticalBox);TSharedPtr<SWidget> ReadingActions;
  if(Page==1)
  {
-  Content->AddSlot().AutoHeight()[Text(L(TEXT("选择界面、图鉴和 AI 叙事的语言，确认后生效。"),TEXT("Choose the language for the interface, guides and AI stories, then confirm.")))];
   auto Choices=SNew(SHorizontalBox);for(const FString Locale:{TEXT("zh-Hans"),TEXT("en")})Choices->AddSlot().FillWidth(1).Padding(0,14,12,14)[Button(Locale==TEXT("en")?TEXT("English"):TEXT("中文"),FOnClicked::CreateLambda([this,Locale](){PendingLanguage=Locale;Refresh();return FReply::Handled();}),PendingLanguage==Locale)];Content->AddSlot().AutoHeight()[Choices];
  }
  if(Page==2)
@@ -114,7 +113,7 @@ void UForestFrontEndWidget::Refresh()
  }
  if(Page==3)
  {
-  const auto& Rows=this->Rows();if(Rows.IsEmpty())Content->AddSlot().AutoHeight()[Text(L(TEXT("还没有结局快照。完整结束一局并生成全部四篇后日谈后，这里才会留下记录。中途退出不会产生结局。"),TEXT("No ending snapshots yet. Complete a run and all four epilogue chapters to leave a record here. Quitting midway does not create an ending.")))];
+  const auto& Rows=this->Rows();if(Rows.IsEmpty())Content->AddSlot().AutoHeight()[Text(L(TEXT("尚未留下结局。"),TEXT("No endings yet.")))];
   for(int I=Rows.Num()-1;I>=0;--I)Content->AddSlot().AutoHeight().Padding(0,5)[Button(FString::Printf(TEXT("%d · %s UTC"),I+1,*Rows[I].CompletedUtc.ToString(TEXT("%Y-%m-%d %H:%M"))),FOnClicked::CreateLambda([this,I](){EndingIndex=I;Chapter=0;TextPage=0;Page=4;Refresh();return FReply::Handled();}))];
  }
  if(Page==4)
@@ -141,7 +140,11 @@ void UForestFrontEndWidget::Refresh()
   Actions->AddSlot()[Button(L(TEXT("清除本次密钥"),TEXT("Clear session key")),FOnClicked::CreateLambda([this](){auto* A=GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();A->SetGatewayConfig(A->GetGatewayBaseUrl(),TEXT(""),A->GetGatewayModel());Message=L(TEXT("密钥已清除。"),TEXT("Session key cleared."));Refresh();return FReply::Handled();}))];
  }
  Actions->AddSlot()[Button(L(TEXT("返回"),TEXT("Back")),FOnClicked::CreateLambda([this](){Message.Reset();StartAfterLanguage=false;Page=Page==4?3:0;Refresh();return FReply::Handled();}))];Body->AddSlot().AutoHeight().Padding(0,14,0,0)[Actions];
- Root->AddSlot().FillHeight(1).HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(24)[SAssignNew(Frame,SBox).WidthOverride(FMath::Max(1.f,FMath::Min(1120.f,Width-48))).HeightOverride(FMath::Max(1.f,FMath::Min(780.f,Height-48)))[SNew(SForestPaperBorder).Padding(28)[Body]]];
+ // Keep the cover visible while configuring the game; full spreads are for reading.
+ const float PanelWidth=Page==1?468.f:Page==2?720.f:Page==3?640.f:1120.f;
+ const float PanelHeight=Page==1?298.f:Page==2?698.f:Page==3?536.f:780.f;
+ Root->AddSlot().FillHeight(1).HAlign(Page==4?HAlign_Center:HAlign_Left).VAlign(VAlign_Center).Padding(24)
+ [SAssignNew(Frame,SBox).WidthOverride(FMath::Max(1.f,FMath::Min(PanelWidth,Width-48))).HeightOverride(FMath::Max(1.f,FMath::Min(PanelHeight,Height-48)))[SNew(SForestSlip).Padding(28)[Body]]];
 }
 void UForestFrontEndWidget::Home()
 {

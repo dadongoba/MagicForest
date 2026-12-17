@@ -6,6 +6,11 @@
 #include "AlchemyDialogueTurn.h"
 #include "ForestNPCDialogueSubsystem.generated.h"
 class UForestNPCDialogueSubsystem;
+namespace ForestDialogue
+{
+ FString NpcName(FName Id);
+ FString FormatTranscript(FName Id,const TArray<FDialogueMessage>& History);
+}
 USTRUCT()
 struct FForestConversationRow
 {
@@ -103,7 +108,9 @@ public:
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") bool ConfigurePersistence(const FString& ConversationSlot,const FString& MemorySlot);
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") void RetryPendingSummaries();
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") int32 GetPendingSummaryCount() const;
- bool SendPresentedItem(const FString& Text);
+ bool SendPresentedItem(const FString& Text,const FString& ItemName);
+ FString CurrentLine() const;
+ FString Readback() const;
  void HandleResponse(UForestDialogueRequestContext* Context,bool Success,const FString& Text);
 private:
  UPROPERTY() TObjectPtr<UForestConversationSave> Save;
@@ -119,7 +126,10 @@ private:
  bool Persist();
  void RegisterForestPersonas();
  void CommitTurnMemory(UForestDialogueRequestContext* Context,const FString& Spoken,const FString& Review);
- bool SendPlayerMessageInternal(const FString& Text,bool bPresentation);
+ // UI-only, per run. Never part of a save, a memory patch or a model request.
+ TMap<FName,TArray<FDialogueMessage>> ReadbackByNpc;
+ void RecordLine(FForestConversationRow& R,const FDialogueMessage& Message,const FString& DisplayText=FString());
+ bool SendPlayerMessageInternal(const FString& Text,bool bPresentation,const FString& ItemName=FString());
  void RequestAcceptanceCheck(UForestDialogueRequestContext* Context);
  void RequestNpcReply(UForestDialogueRequestContext* Context);
  FString OfflineReply(const FString& Text) const;

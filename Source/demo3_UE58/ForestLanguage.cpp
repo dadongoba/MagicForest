@@ -1,4 +1,5 @@
 #include "ForestLanguage.h"
+#include "ForestNPCDialogueSubsystem.h"
 #include "ForestAlchemy.h"
 #include "DialogueOutputLanguage.h"
 #include "ForestAlchemyGuide.h"
@@ -156,6 +157,17 @@ FString UForestLanguageChecks::RunChecks()
  ForestLanguage::WithPreviewLanguage(TEXT("zh-Hans"),[&](){Codex->EnsureLanguage();Check(TEXT("same codex reloads Chinese after language switch"),Codex->Entries.Num()==30 && Codex->CurrentEntry() && Codex->CurrentEntry()->Title==TEXT("微温") && Codex->ReferenceFor(0,6).Contains(TEXT("新炉壁")));});
  TestWorld->DestroyWorld(false);
  }
+ for(const bool English:{false,true})ForestLanguage::WithPreviewLanguage(English?TEXT("en"):TEXT("zh-Hans"),[&](){
+  FDialogueMessage Player,Reply;
+  Player.Role=TEXT("user");Player.Content=TEXT("你 / 对方");
+  Reply.Role=TEXT("assistant");Reply.Content=TEXT("Hello. Come in.");
+  auto CheckName=[&](FName Id,const TCHAR* Name){
+   const FString Expected=FString(English?TEXT("You: 你 / 对方\n\n"):TEXT("你：你 / 对方\n\n"))+Name+(English?TEXT(": Hello. Come in."):TEXT("：Hello. Come in."));
+   return ForestDialogue::FormatTranscript(Id,{Player,Reply})==Expected;
+  };
+  Check(English?TEXT("English speakers and untouched dialogue"):TEXT("Chinese speakers and untouched dialogue"),
+   CheckName(TEXT("forest_witch"),TEXT("Morganna")) && CheckName(TEXT("natta"),TEXT("Natta")) && CheckName(TEXT("fawnia"),TEXT("Fawnia")));
+ });
  Check(TEXT("English dialogue prose excludes Chinese"),DialogueOutputLanguage::IsEnglishProse(TEXT("The furnace walls need drying.")) && !DialogueOutputLanguage::IsEnglishProse(TEXT("炉壁 need drying.")));
  Check(TEXT("English travel counts contractions and hyphenated words"),DialogueOutputLanguage::Words(TEXT("A traveller’s well-worn book."))==4);
  Check(TEXT("English NPC fallbacks contain no recipe digits"),DialogueOutputLanguage::IsEnglishProse(DialogueOutputLanguage::Fallback(TEXT("natta"))) && DialogueOutputLanguage::IsEnglishProse(DialogueOutputLanguage::Fallback(TEXT("fawnia"))) && DialogueOutputLanguage::IsEnglishProse(DialogueOutputLanguage::Fallback(TEXT("forest_witch"))));

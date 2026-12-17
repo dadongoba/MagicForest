@@ -21,6 +21,30 @@
 #include "Misc/Paths.h"
 namespace ForestDialogue
 {
+ FString NpcName(FName Id)
+ {
+  const FName Persona=AlchemyPersonaPolicy::CanonicalId(Id);
+  if(Persona==TEXT("novelist") || Id==TEXT("Morganna"))return TEXT("Morganna");
+  if(Persona==TEXT("blacksmith"))return TEXT("Natta");
+  if(Persona==TEXT("operator"))return TEXT("Fawnia");
+  return Id.IsNone()?FString():Id.ToString();
+ }
+ FString FormatTranscript(FName Id,const TArray<FDialogueMessage>& History)
+ {
+  const FString Name=NpcName(Id);
+  const FString Player=ForestLanguage::Pick(TEXT("你"),TEXT("You"));
+  const FString Separator=ForestLanguage::Pick(TEXT("："),TEXT(": "));
+  FString Out;
+  for(const auto& M:History)
+  {
+   if(!Out.IsEmpty())Out+=TEXT("\n\n");
+   Out+=(M.Role==TEXT("user")?Player:Name);
+   Out+=Separator;
+   // Only localize the UI labels. Neither the player's words nor generated prose are UI keys.
+   Out+=M.Content.TrimStartAndEnd();
+  }
+  return Out;
+ }
  FString Json(const TSharedRef<FJsonObject>& Object){FString Out;FJsonSerializer::Serialize(Object,TJsonWriterFactory<>::Create(&Out));return Out;}
  FDialogueMessage Message(const FString& Role,const FString& Text){FDialogueMessage M;M.Role=Role;M.Content=Text;return M;}
  FString CleanJson(FString Text)
@@ -45,20 +69,19 @@ void UForestNPCDialogueSubsystem::RegisterForestPersonas()
  auto* Gameplay=GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>();
  const TArray<FName> Ids={TEXT("forest_witch"),TEXT("natta"),TEXT("fawnia")};
  const TArray<FName> SourceIds={TEXT("novelist"),TEXT("blacksmith"),TEXT("operator")};
- const TArray<FString> Names={TEXT("Morganna"),TEXT("Natta"),TEXT("Fawnia")};
  for(int32 I=0;I<Ids.Num();++I)
  {
   FDialoguePersonaProfile Profile;
   if(!Gameplay->GetPersonaProfile(SourceIds[I],Profile))continue;
   // Keep the scene identity and separate memory while inheriting the complete authored persona.
-  Profile.PersonaId=Ids[I];Profile.Name=Names[I];
+  Profile.PersonaId=Ids[I];Profile.Name=ForestDialogue::NpcName(Ids[I]);
   Gameplay->RegisterPersonaProfile(Profile);
  }
 }
 bool UForestNPCDialogueSubsystem::ConfigurePersistence(const FString& ConversationSlot,const FString& MemorySlot)
 {
  if(!ActiveNpc.IsNone() || !Requests.IsEmpty() || ConversationSlot.IsEmpty() || MemorySlot.IsEmpty())return false;
- Slot=ConversationSlot;Save=nullptr;
+ ReadbackByNpc.Reset();Slot=ConversationSlot;Save=nullptr;
  if(UDialogueSessionStorage::Exists(this,Slot,0))Save=Cast<UForestConversationSave>(UDialogueSessionStorage::Load(this,Slot,0));
  else Save=Cast<UForestConversationSave>(UGameplayStatics::CreateSaveGameObject(UForestConversationSave::StaticClass()));
  auto* Memory=GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>();Memory->ConfigureSaveSlot(MemorySlot,0);FString Error;
@@ -110,18 +133,43 @@ bool UForestNPCDialogueSubsystem::IsFirstDayMessengerTutorialPending() const
 bool UForestNPCDialogueSubsystem::BeginFirstDayMessengerTutorial()
 {
  if(!IsFirstDayMessengerTutorialPending() || !BeginConversation(TEXT("fawnia")))return false;
- const FString Opening=TEXT("嗐，终于找到你了。新来的女巫，对吧？第一天先听我说清楚：林子里的蘑菇每天不一样，摘之前留意它带的是火、风还是水。接了委托，就拿当天能找到的材料去配；接到的委托会记在手札里，按 K 可以查阅。收齐材料后回小屋，在合成台选好委托、调配并封瓶，不用把原料拿给我们。当天还在托付你的同伴，他们的委托都结算完，才会迎来下一天。路和人我熟，下一步找不着就来问我。");
+ const FString Opening=ForestLanguage::Pick(
+  TEXT("可算找到你了！我是 Fawnia，给林子里的人送信。你是住进小屋的女巫吧？我正好有件事想求你。河对岸还等着这一袋信呢，可我的小船从早上就没挪过窝。能替我调一瓶让小船过河的药吗？"),
+  TEXT("There you are! I’m Fawnia. I carry the post around here. You’re the witch who moved into the cabin, right? I could use a hand. They’re waiting for these letters across the river, and my boat hasn’t moved an inch all morning. Could you brew me something to get the boat across?"));
  auto& R=Row(TEXT("fawnia"));const auto Message=ForestDialogue::Message(TEXT("assistant"),Opening);
- R.History.Add(Message);while(R.History.Num()>8)R.History.RemoveAt(0);
+ RecordLine(R,Message);
  Save->bFirstDayMessengerTutorialDelivered=true;Status=TEXT("Fawnia 找到了你。可以继续问她，或按 Esc 结束交谈。");
  Persist();OnConversationUpdated.Broadcast();return true;
 }
+void UForestNPCDialogueSubsystem::RecordLine(FForestConversationRow& R,const FDialogueMessage& M,const FString& DisplayText)
+{
+ R.History.Add(M);
+ while(R.History.Num()>8)R.History.RemoveAt(0);
+ FString Line=DisplayText.IsEmpty()?M.Content:DisplayText;
+ Line.ReplaceInline(TEXT("\r\n"),TEXT("\n"));
+ Line.ReplaceInline(TEXT("\r"),TEXT("\n"));
+ while(Line.Contains(TEXT("\n\n")))Line.ReplaceInline(TEXT("\n\n"),TEXT("\n"));
+ ReadbackByNpc.FindOrAdd(R.NpcId).Add(ForestDialogue::Message(M.Role,Line.TrimStartAndEnd()));
+}
+FString UForestNPCDialogueSubsystem::Readback() const
+{
+ const auto* Lines=ReadbackByNpc.Find(ActiveNpc);
+ return Lines?ForestDialogue::FormatTranscript(ActiveNpc,*Lines):FString();
+}
+FString UForestNPCDialogueSubsystem::CurrentLine() const
+{
+ const auto* Lines=ReadbackByNpc.Find(ActiveNpc);
+ if(!Lines || Lines->IsEmpty() || !Save)return FString();
+ const auto* R=Save->Rows.FindByPredicate([this](const auto& Row){return Row.NpcId==ActiveNpc;});
+ if(!R || R->History.IsEmpty())return FString();
+ const auto& M=Lines->Last();
+ return M.Role==TEXT("user")?ForestLanguage::Pick(TEXT("你："),TEXT("You: "))+M.Content:M.Content;
+}
 FString UForestNPCDialogueSubsystem::GetTranscript() const
 {
- if(!Save)return TEXT("");FString Out;
- for(const auto& R:Save->Rows)if(R.NpcId==ActiveNpc)
-  for(const auto& M:R.History)Out+=FString::Printf(TEXT("%s：%s\n\n"),M.Role==TEXT("user")?TEXT("你"):TEXT("对方"),*M.Content);
- return Out;
+ if(Save)for(const auto& R:Save->Rows)
+  if(R.NpcId==ActiveNpc)return ForestDialogue::FormatTranscript(ActiveNpc,R.History);
+ return FString();
 }
 FString UForestNPCDialogueSubsystem::GetCompactMemoryJson(FName Id) const
 {
@@ -146,8 +194,8 @@ FString UForestNPCDialogueSubsystem::GetRoundMemoryContext(FName Id) const
 void UForestNPCDialogueSubsystem::ClearRoundMemoryContext(FName Id)
 {RoundMemoryContexts.Remove(AlchemyPersonaPolicy::CanonicalId(Id));}
 bool UForestNPCDialogueSubsystem::SendPlayerMessage(const FString& Raw){return SendPlayerMessageInternal(Raw,false);}
-bool UForestNPCDialogueSubsystem::SendPresentedItem(const FString& Raw){return SendPlayerMessageInternal(Raw,true);}
-bool UForestNPCDialogueSubsystem::SendPlayerMessageInternal(const FString& Raw,bool bPresentation)
+bool UForestNPCDialogueSubsystem::SendPresentedItem(const FString& Raw,const FString& ItemName){return SendPlayerMessageInternal(Raw,true,ItemName);}
+bool UForestNPCDialogueSubsystem::SendPlayerMessageInternal(const FString& Raw,bool bPresentation,const FString& ItemName)
 {
  if(const auto* D=GetGameInstance()->GetSubsystem<UDailyMushroomSubsystem>();D && D->IsCampaignCompleted())return false;
  const FString Text=Raw.TrimStartAndEnd();if(ActiveNpc.IsNone() || bWaiting || Text.IsEmpty() || Text.Len()>500)return false;
@@ -159,7 +207,9 @@ bool UForestNPCDialogueSubsystem::SendPlayerMessageInternal(const FString& Raw,b
  // Online progression is proposed by semantic analysis, then validated below.
  if(bOfflineTest)
  {int32 L=1,T=0;FString E;if(!Gameplay->AdvancePersonaFromPlayerText(ActiveNpc,Text,0,WorldDay,true,L,T,E))return false;}
- auto& R=Row(ActiveNpc);const auto M=ForestDialogue::Message(TEXT("user"),Text);R.History.Add(M);while(R.History.Num()>8)R.History.RemoveAt(0);bWaiting=true;Status=TEXT("对方正在回答…");Persist();OnConversationUpdated.Broadcast();
+ auto& R=Row(ActiveNpc);const auto M=ForestDialogue::Message(TEXT("user"),Text);
+ const FString Shown=bPresentation?FString::Format(*ForestLanguage::Pick(TEXT("展示了「{0}」。"),TEXT("Showing {0}.")),{ItemName}):FString();
+ RecordLine(R,M,Shown);bWaiting=true;Status=TEXT("对方正在回答…");Persist();OnConversationUpdated.Broadcast();
  if(bOfflineTest)
  {auto* Context=NewObject<UForestDialogueRequestContext>(this);Context->Owner=this;Context->NpcId=ActiveNpc;Context->Generation=Generation;Context->Day=WorldDay;Requests.Add(Context);HandleResponse(Context,true,OfflineReply(Text));return true;}
  int32 Level=1;for(const auto& S:GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>()->GetLedgerSnapshot().NpcStates)if(S.NpcId==ActiveNpc)Level=S.Familiarity;
@@ -222,6 +272,13 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
  if(!Context->bLineDisconnected)Prompt+=AlchemyDialogueKnowledge::FactGuidance(C,Context->Familiarity,Context->AllowedFacts,Known);
  Prompt+=TEXT("\n【已发生的任务事实与当前委托线约束，优先于旧聊天】\n")+Context->OutcomeContext;
  Prompt+=DialogueCompactMemoryRuntime::ContextRules();
+ if(Context->Day==1 && Context->NpcId==TEXT("fawnia") && !Context->bPresentation && !Context->bLineDisconnected)
+ {
+  Prompt+=TEXT("\n【初次带路】你是送信的 Fawnia。对方刚住进小屋。用对方的语言，像带一位新邻居上手一样交谈。只回答她眼下问的事，必要时顺带给一个能马上做的动作。不要逐条念教程，不重复开场，不打断闲聊。")
+   TEXT("问你的船怎么了，按本轮获准的委托线索描述小船、帆和所需的风，让她自己对照魔法书，绝不说目标数字。问怎样帮忙，先说可以在交谈中答应帮忙，只有登记成功才说已接下。")
+   TEXT("刚接下时，告诉她去风符文石附近找风息蘑菇。问采集，走近后按 E，魔法书会把元素炼成小物，按 B 可以看。问哪里看委托，按 K 翻手札。问怎么判断药性，按 J 对照图鉴。")
+   TEXT("问交付或时间，等小地图旁出现月亮，再回小屋靠近锅按 E，选委托调药并封瓶，不必把原料递给你。问怎样过夜，要完成今天所有仍有效的委托。没有问就不抢着解释后面的步骤。以上是玩法常识，不新增委托事实。");
+ }
  Prompt+=TEXT("\n【本轮意图】\n")+Context->Intent;
  // Action receipts constrain what has happened; they are not dialogue to quote.
  auto Authority=MakeShared<FJsonObject>();
@@ -239,7 +296,9 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
  else if(Context->Intent==TEXT("backstory") || Context->Intent==TEXT("smalltalk") || Context->Intent==TEXT("show_item")){FallbackText=AlchemyPersonaPolicy::CleanReply(Context->NpcId,FString());Fallback=NAME_None;}
  else if(Context->Intent==TEXT("other")){FallbackText=TEXT("你想问委托的用途，还是调配步骤？要回小屋合成台调配并封瓶，不用把原料当面交给我。");Fallback=NAME_None;}
  if(Context->bPresentation){FallbackText=TEXT("东西我看到了。你想问它的性质，还是它和这份委托的关系？");Fallback=NAME_None;}
- if(!Context->AcceptanceNotice.IsEmpty())FallbackText=Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?TEXT("这份委托记下了。回小屋合成台调配并封瓶，接到的事可以按 K 在手札里查。"):TEXT("这次还没记下委托，稍后再确认。回小屋合成台调配，不用把原料交给我。");
+ if(!Context->AcceptanceNotice.IsEmpty())FallbackText=Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?
+  ForestLanguage::Pick(TEXT("说定了！要是忘了，翻翻手札就好。等天黑了回小屋调药，封好瓶口就行。"),TEXT("It’s settled! Check your journal if you forget. Brew it in your cabin after dark and seal the bottle.")):
+  ForestLanguage::Pick(TEXT("还没记下呢。你愿意接这份委托吗？"),TEXT("It isn’t in the journal yet. Will you take this on?"));
  if(!Context->AcceptanceNotice.IsEmpty())Fallback=NAME_None;
  FAlchemyNpcReplyCompletion Callback;Callback.BindDynamic(Context,&UForestDialogueRequestContext::ReplyCompleted);
  FString Catalog=Context->bLineDisconnected?TEXT("{\"facts\":[]}"):AlchemyDialogueKnowledge::Catalog(C,Context->Familiarity);
@@ -344,7 +403,7 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
    Context->AcceptanceNotice=Saved?TEXT("本轮对话已确认玩家承担委托且登记保存成功。自然回应玩家的答应，提醒回小屋合成；不报目标数值。"):TEXT("本轮登记保存失败，未接取。请告知尚未记下，让玩家稍后再次确认；不得声称任务已登记。");
   }
   else if(Context->bAllowAcceptance && (Accepted))Context->AcceptanceNotice=TEXT("本轮接取识别暂不可用，未登记。若玩家是在答应承担委托，请说明还需再次确认；不得声称已接取。");
-  if(!Context->AcceptanceNotice.IsEmpty()){R.LastActionReceipt=Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?TEXT("委托已接取，已记入委托手札。回小屋合成台调配并封瓶。"):TEXT("委托尚未登记，可继续交谈确认。");Persist();Status=Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?TEXT("委托已接取，已记入委托手札；对方正在回答…"):TEXT("本轮尚未登记委托；对方正在回答…");OnConversationUpdated.Broadcast();}
+  if(!Context->AcceptanceNotice.IsEmpty()){R.LastActionReceipt=Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?ForestLanguage::Pick(TEXT("委托已记入手札。入夜后回小屋调药，封瓶即交付。"),TEXT("Commission recorded. Brew in your cabin at night and seal the bottle to deliver it.")):TEXT("委托尚未登记，可继续交谈确认。");Persist();Status=Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?TEXT("委托已接取，已记入委托手札；对方正在回答…"):TEXT("本轮尚未登记委托；对方正在回答…");OnConversationUpdated.Broadcast();}
   RequestNpcReply(Context);return;
  }
  bWaiting=false;
@@ -358,7 +417,7 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
    AlchemyDialogueTurnPolicy::CommitDelivered(Context->AllowedFacts,Persona,R.DeliveredPersonaFacts,true);
    R.bLastReplyFallback=Context->VerifiedReply.bFallback;
   }
-  const auto M=ForestDialogue::Message(TEXT("assistant"),Text);R.History.Add(M);while(R.History.Num()>8)R.History.RemoveAt(0);
+  const auto M=ForestDialogue::Message(TEXT("assistant"),Text);RecordLine(R,M);
   if(Context->bVerifiedReply&&!Context->VerifiedReply.bFallback&&Context->bAllowAcceptance&&!Context->bPresentation)
   {TSharedPtr<FJsonObject> Mem;FString Quote;
    if(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Context->VerifiedReply.MemoryPatchJson),Mem)&&Mem&&Mem->TryGetStringField(TEXT("offer_quote"),Quote)&&Quote.Len()>=2&&Quote.Len()<=40&&Text.Contains(Quote)&&Context->VerifiedReply.DeliveredFacts.Contains(TEXT("task.purpose")))
@@ -397,7 +456,7 @@ void UForestNPCDialogueSubsystem::RetryPendingSummaries()
 int32 UForestNPCDialogueSubsystem::GetPendingSummaryCount() const
 {return 0;} // Compatibility: the end-of-session summarizer has been retired.
 void UForestNPCDialogueSubsystem::Deinitialize()
-{EndConversation();Persist();for(auto R:Requests)R->Owner.Reset();Requests.Reset();Super::Deinitialize();}
+{EndConversation();ReadbackByNpc.Reset();Persist();for(auto R:Requests)R->Owner.Reset();Requests.Reset();Super::Deinitialize();}
 
 FString UForestNPCDialogueSubsystem::GetEpilogueDisclosures(FName Id) const
 {

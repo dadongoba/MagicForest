@@ -15,7 +15,7 @@ class DEMO3_UE58_API UForestNPCInteractionWidget : public UUserWidget
 public:
  friend class UForestLanguageChecks;
  TWeakObjectPtr<AForestNPCInteraction> Manager;
- void ShowMessage(const FString& Name,const FString& Body,const FString& Hint);
+ void HidePanel(); void ShowFinderNotice(const FString& Hint);
  void ShowConversation(const FString& Name,const FString& Body,const FString& Status,bool Waiting);
  void ShowFinderSelection();
  void ShowFinderConfirmation(const FString& CharacterName,const TArray<FString>& Items);
@@ -24,6 +24,8 @@ public:
  void ShowTravel(const FString& CharacterName,const FString& FeeItem,const FString& Story);
  bool IsFinderVisible() const{return bFinderVisible;}
  void FocusInput();
+ void ShowHistory(const FString& Name,const FString& Body);
+ bool IsReadingHistory() const{return Panel==EPanel::History;}
 protected:
  virtual TSharedRef<SWidget> RebuildWidget() override;
  virtual void NativeTick(const FGeometry&,float) override;
@@ -36,7 +38,9 @@ private:
  TSharedPtr<SEditableTextBox> Input;
  TSharedPtr<SButton> Send;
  TSharedPtr<SScrollBox> Scroll;
- enum class EPanel:uint8 {Notice,Conversation,Selecting,Confirming,Travelling};
+ TSharedPtr<SScrollBox> HistoryScroll;
+ TSharedPtr<STextBlock> HistoryText;
+ enum class EPanel:uint8 {Notice,Conversation,Selecting,Confirming,Travelling,History};
  EPanel Panel=EPanel::Notice;
  void SetPanel(EPanel Mode);
  TSharedPtr<SBox> AdaptivePanel,PanelFrame;
@@ -67,6 +71,7 @@ class DEMO3_UE58_API AForestNPCInteraction : public AActor
  GENERATED_BODY()
 public:
  AForestNPCInteraction();
+ FString NearbyTalkHint() const;
  virtual void Tick(float DT) override;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="NPC Interaction") float InteractionRange=250;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="NPC Dialogue") bool bOfflineTestMode=false;
@@ -84,6 +89,7 @@ public:
  void SelectFeeItem(const FString& Item);
  void RefreshHarvestItemViews();
  UFUNCTION(BlueprintCallable,Category="NPC Interaction") void OpenItemPresentation();
+ void ToggleHistory();
  void ConfirmItemPresentation();
  void CancelItemPresentation();
  bool IsItemPresentationOpen() const{return bItemPresentationOpen;}

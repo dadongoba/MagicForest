@@ -1,4 +1,5 @@
 #include "ForestElementRegions.h"
+#include "ForestLanguage.h"
 #include "DialogueSessionStorage.h"
 #include "ForestWorldZones.h"
 #include "ForestZonePolicy.h"
@@ -338,17 +339,21 @@ bool UForestElementRegions::CollectResource(ACharacter* Character,bool Swimming,
 }
 FString UForestElementRegions::GetHarvestHint(const ACharacter* Character,bool Swimming) const
 {
- if(!bInitialized)return TEXT("元素产区正在准备 · 请稍候");
+ if(!bInitialized)return FString();
  auto* Daily=GetWorld()->GetGameInstance()->GetSubsystem<UDailyMushroomSubsystem>();
- if(!Daily || Daily->GetRegionalValueRules().Num()!=3)return TEXT("每日资源数值配置未就绪，暂时无法采集。");
+ if(!Daily || Daily->GetRegionalValueRules().Num()!=3)return ForestLanguage::Pick(TEXT("暂时无法采集。"),TEXT("Gathering unavailable."));
  if(const auto* Resource=Nearest(Character,300.f))
  {
   if(Resource->bWaterShell && !Swimming)return TEXT("水灵贝壳 · 需要游泳靠近后按 E 采集");
   return FString::Printf(TEXT("E 采集%s · %s元素 %d"),Resource->bWaterShell?TEXT("漂浮贝壳"):Resource->Element==EAlchemyElement::Fire?TEXT("火纹蘑菇"):TEXT("风息蘑菇"),*UForestHarvestMagic::ElementText(Resource->Element),Resource->PipValue);
  }
  if(Character)for(const auto& Region:Regions)if(FVector::DistSquared2D(Character->GetActorLocation(),Region.Center)<=FMath::Square(Region.Radius))
-  return FString::Printf(TEXT("%s元素产区 · 半径 %.0f 米 · %s"),*UForestHarvestMagic::ElementText(Region.Element),Region.Radius/100,Region.Element==EAlchemyElement::Water?TEXT("游泳寻找水面漂浮贝壳"):TEXT("寻找符文石周围的元素蘑菇"));
- return TEXT("前往火 / 风符文石采集蘑菇，或到水符文石水域游泳采集贝壳");
+ {
+  if(Region.Element==EAlchemyElement::Water)return ForestLanguage::Pick(TEXT("水符文石 · 浮贝"),TEXT("Water runestone · Shells"));
+  return Region.Element==EAlchemyElement::Fire?ForestLanguage::Pick(TEXT("火符文石 · 火纹蘑菇"),TEXT("Fire runestone · Fire mushrooms")):
+   ForestLanguage::Pick(TEXT("风符文石 · 风息蘑菇"),TEXT("Wind runestone · Wind mushrooms"));
+ }
+ return FString();
 }
 void UForestElementRegions::Tick(float DT)
 {

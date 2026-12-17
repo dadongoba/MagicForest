@@ -1,4 +1,5 @@
 #include "ForestAlchemy.h"
+#include "ForestDawnJournal.h"
 #include "ForestEndingArchive.h"
 #include "ForestFrontEnd.h"
 #include "Engine/GameInstance.h"
@@ -28,12 +29,7 @@ namespace BrewUI
 {
  TSharedRef<STextBlock> Text(const FString& Value,int32 Size=12){return SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Value))).Font(ForestTheme::Font(FMath::Max(16,Size+4))).ColorAndOpacity(ForestTheme::Ink).AutoWrapText(true);}
  TSharedRef<SWidget> Button(const FString& Label,FOnClicked Click,bool Primary=false){return SNew(SButton).ButtonStyle(Primary?&ForestTheme::PrimaryButton():&ForestTheme::SecondaryButton()).ContentPadding(FMargin(12,10)).OnClicked(Click)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Label))).Font(ForestTheme::Font(16)).ColorAndOpacity(Primary?ForestTheme::OnMoss:ForestTheme::Ink).AutoWrapText(true)];}
- FString Difference(int32 Target,int32 Actual)
- {
-  if(Target==Actual)return ForestLanguage::Pick(ForestLanguage::Translate(TEXT("正好")),TEXT("Exact match"));
-  if(Actual>Target)return FString::Format(*ForestLanguage::Pick(ForestLanguage::Translate(TEXT("多 {0} 点")),TEXT("{0} points too much")),{Actual-Target});
-  return FString::Format(*ForestLanguage::Pick(ForestLanguage::Translate(TEXT("少 {0} 点")),TEXT("{0} points too little")),{Target-Actual});
- }
+
 }
 TSharedRef<SWidget> UForestArcanaNotice::RebuildWidget()
 {
@@ -44,12 +40,13 @@ TSharedRef<SWidget> UForestBrewWidget::RebuildWidget()
 {
  SetIsFocusable(true);return SNew(SOverlay)+SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
   [SAssignNew(Frame,SBox).WidthOverride(1180).HeightOverride(740)
-   [SAssignNew(Paper,SForestPaperBorder).Padding(FMargin(32,40,32,44))[SAssignNew(Body,SVerticalBox)]]];
+   [SAssignNew(Paper,SForestPaperBorder).Padding(FMargin(32,40,32,44))[SAssignNew(Body,SVerticalBox)]]]
+  +SOverlay::Slot()[SAssignNew(DawnJournal,SForestDawnJournal).Visibility(EVisibility::Collapsed)];
 }
 void UForestBrewWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
 {
  Super::NativeTick(Geometry,DeltaTime);
- if(!Frame.IsValid())return;
+ if(!Frame.IsValid() || (DawnJournal && DawnJournal->GetVisibility().IsVisible()))return;
  // Geometry is already in Slate units after DPI: never mix it with physical display pixels.
  const FVector2D Available=Geometry.GetLocalSize();if(Available.X<=0 || Available.Y<=0)return;
  const bool Brewing=Owner.IsValid() && !Owner->PendingResult() && !Owner->IsCampaignCompleted();
@@ -69,93 +66,19 @@ void UForestBrewWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
 void UForestBrewWidget::Refresh()
 {
  if(!Body.IsValid() || !Owner.IsValid())return;
- StaticCastSharedPtr<SForestPaperBorder>(Paper)->SetArtworkVisible(Owner->PendingResult() || Owner->IsCampaignCompleted());
- Paper->SetBorderImage(Owner->PendingResult() || Owner->IsCampaignCompleted()?ForestTheme::PaperSheet():FCoreStyle::Get().GetBrush(TEXT("NoBrush")));
- Body->ClearChildren();auto* A=Owner.Get();int32 Cost=0;for(const auto& C:A->Sequence)Cost+=C.Card.Cost;
- if(const auto* R=A->PendingResult())
+ auto* A=Owner.Get();
+ if(const auto* Receipt=A->PendingResult())
  {
-  if(SettlementReceiptId!=R->ReceiptId){SettlementReceiptId=R->ReceiptId;SettlementPageIndex=0;bShowSettlementDetails=false;}
-  const auto Records=A->GetBrewRecords();int32 Sealed=0;
-  for(const auto& Item:Records)if(Item.Day==R->Day && Item.Result.bValid)++Sealed;
-  if(!A->IsDayResolved(R->Day))
-  {
-   Body->AddSlot().AutoHeight()[BrewUI::Text(FString::Format(ForestLanguage::Translate(TEXT("第 {0} 天 · 已封存 {1} / {2} 份委托")),{R->Day,Sealed,A->RequiredCommissions(R->Day).Num()}),23)];
-   Body->AddSlot().AutoHeight().Padding(0,20,0,12)[BrewUI::Text(R->Customer+ForestLanguage::Pick(ForestLanguage::Translate(TEXT("的药剂已经封瓶交付。")),TEXT("’s brew has been sealed and delivered.")),17)];
-   Body->AddSlot().AutoHeight().Padding(0,0,0,20)[BrewUI::Text(FString::Format(ForestLanguage::Translate(TEXT("今晚还需封存 {0} 份委托。当天有效委托全部封存后，破晓时会一起揭示结果，可以逐页查看。")),{A->RequiredCommissions(R->Day).Num()-Sealed}),16)];
-   Body->AddSlot().AutoHeight()[BrewUI::Text(A->bNarrativePending?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("正在封存这份委托的推演……")),TEXT("Recording this commission’s consequences…")):A->Status,12)];
-   Body->AddSlot().AutoHeight().Padding(0,16)[SNew(SBox).HAlign(HAlign_Right).IsEnabled(!A->bNarrativePending)
-    [BrewUI::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("继续今日委托")),TEXT("Continue today’s commissions")),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->FinishResult();return FReply::Handled();}),true)]];
-   return;
-  }
-  if(A->bNarrativePending)
-  {
-   Body->AddSlot().AutoHeight()[BrewUI::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("今日委托已封存")),TEXT("Today’s commissions are sealed")),23)];
-   Body->AddSlot().AutoHeight().Padding(0,20)[BrewUI::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("破晓的结算正在整理，请稍候。")),TEXT("Preparing the dawn results. Please wait.")),16)];
-   return;
-  }
-  TArray<const FForestBrewRecord*> Pages;
-  for(int32 Offset=0;Offset<=6;Offset+=3)if(const auto* Item=Records.FindByPredicate([R,Offset](const auto& Record){return Record.Day==R->Day && Record.CommissionId==R->Day+Offset && Record.Result.bValid;}))Pages.Add(Item);
-  if(Pages.Num()!=A->RequiredCommissions(R->Day).Num() || Pages.IsEmpty())
-  {
-   Body->AddSlot().AutoHeight()[BrewUI::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("今日结算记录不完整，请重新打开工作台。")),TEXT("Today’s results are incomplete. Reopen the workbench.")),18)];
-   return;
-  }
-  SettlementPageIndex=FMath::Clamp(SettlementPageIndex,0,Pages.Num()-1);
-  const auto* Shown=Pages[SettlementPageIndex];
-  const auto& E=Shown->Result;
-  Body->AddSlot().AutoHeight()[BrewUI::Text((R->Day==3||A->AllLinesDisconnectedAfter(R->Day))?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("旅程结束 · 今日委托结算")),TEXT("Journey’s end · Today’s results")):FString::Format(ForestLanguage::Translate(TEXT("次日破晓 · 第 {0} 天的委托结算")),{R->Day}),23)];
-  Body->AddSlot().AutoHeight().Padding(0,8,0,20)[BrewUI::Text(FString::Format(ForestLanguage::Translate(TEXT("第 {0} / {1} 页 · {2} · 结果与推演")),{SettlementPageIndex+1,Pages.Num(),*Shown->Customer}),13)];
-  auto Scores=SNew(SVerticalBox);
-  Scores->AddSlot().AutoHeight()[BrewUI::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("本次合成")),TEXT("This brew")),18)];
-  Scores->AddSlot().AutoHeight().Padding(0,8,0,18)[BrewUI::Text(E.Verdict,17)];
-  Scores->AddSlot().AutoHeight()[BrewUI::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("需要的效果 / 做出的效果")),TEXT("Required effect / Brewed effect")),18)];
-  Scores->AddSlot().AutoHeight().Padding(0,5,0,14)[BrewUI::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("这里的数字是元素作用的强度；几件物品可以合出同一个强度。")),TEXT("These numbers show elemental effect strength. Several different items can combine to reach the same strength.")),12)];
-  auto AddElement=[&Scores](const FString& Name,int32 Target,int32 Actual)
-  {
-   auto Row=SNew(SVerticalBox);
-   Row->AddSlot().AutoHeight()[BrewUI::Text(Name,16)];
-   Row->AddSlot().AutoHeight().Padding(0,5)[BrewUI::Text(FString::Format(*ForestLanguage::Pick(ForestLanguage::Translate(TEXT("需要 {0}｜做出 {1}｜{2}")),TEXT("Required {0} | Brewed {1} | {2}")),{Target,Actual,BrewUI::Difference(Target,Actual)}),13)];
-   Scores->AddSlot().AutoHeight().Padding(0,0,0,10)[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(ForestTheme::InsetPaper).Padding(12)[Row]];
-  };
-  AddElement(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("火")),TEXT("Fire")),E.Target.Fire,E.Actual.Fire);
-  AddElement(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("风")),TEXT("Wind")),E.Target.Wind,E.Actual.Wind);
-  AddElement(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("水")),TEXT("Water")),E.Target.Water,E.Actual.Water);
-  FString Need;
-  FAlchemyCommissionDefinition ResolvedCommission;
-  if(auto* GI=GetWorld()->GetGameInstance())if(auto* Gameplay=GI->GetSubsystem<UAlchemyGameplaySubsystem>();Gameplay && Gameplay->GetCommission(Shown->CommissionId,ResolvedCommission))
-  {
-   const bool SameTarget=E.Target.Fire==ResolvedCommission.Target.Fire && E.Target.Wind==ResolvedCommission.Target.Wind && E.Target.Water==ResolvedCommission.Target.Water;
-   if(SameTarget)Need=AlchemyDialogueKnowledge::Reveal(ResolvedCommission);
-  }
-  Scores->AddSlot().AutoHeight().Padding(0,16,0,8)[BrewUI::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("这份委托为什么需要这些效果")),TEXT("Why this commission needs these effects")),18)];
-  Scores->AddSlot().AutoHeight().Padding(0,0,0,16)[BrewUI::Text(Need.IsEmpty()?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("这份委托的完整解释暂时无法读取；上方数值仍是封瓶时保存的结果。")),TEXT("The full explanation is unavailable. The values above are the results saved when you sealed the brew.")) : Need,14)];
-  Scores->AddSlot().AutoHeight().Padding(0,12,0,8)[BrewUI::Button(bShowSettlementDetails?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("收起判定详情")),TEXT("Hide evaluation details")):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("查看判定详情")),TEXT("Show evaluation details")),FOnClicked::CreateLambda([this](){bShowSettlementDetails=!bShowSettlementDetails;Refresh();return FReply::Handled();}))];
-  if(bShowSettlementDetails)Scores->AddSlot().AutoHeight().Padding(0,0,0,12)
-   [BrewUI::Text(FString::Format(ForestLanguage::Translate(TEXT("判定依据：{0}\n\n元素作用总量 {1} / 24\n灵验度 {2} · 非目标方向偏离 {3}\n方向吻合 {4}% · 剂量比 {5}%")),{*E.Reason,FString::Printf(TEXT("%.0f"),E.SumAbsolute),FString::Printf(TEXT("%.2f"),E.Projection),FString::Printf(TEXT("%.2f"),E.PerpendicularCost),FString::Printf(TEXT("%.1f"),E.Cosine*100),FString::Printf(TEXT("%.0f"),E.DoseRatio*100)}),12)];
-  auto Story=SNew(SVerticalBox);
-  A->EnsureEnglishHistory(Shown->ReceiptId);
-  Story->AddSlot().AutoHeight()[BrewUI::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("推演 · 本份委托的使用结果")),TEXT("Story · What happened when the brew was used")),18)];
-  Story->AddSlot().AutoHeight().Padding(0,12)[BrewUI::Text(Shown->bNarrativeFallback?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("推演暂不可用 · 以下为本地结算记录")),TEXT("Story unavailable · Local result record")):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("本次成品的推演记录")),TEXT("The story of this brew")),10)];
-  const bool OldStoryNeedsEnglish=ForestLanguage::IsEnglish() && Shown->EnglishNarrative.IsEmpty() && !Shown->Narrative.IsEmpty();
-  const FString ShownStory=OldStoryNeedsEnglish?(A->IsHistoryTranslationPending(Shown->ReceiptId)?TEXT("Translating this saved story into English…"):TEXT("The English translation of this saved story is unavailable. You can retry or switch to Chinese to read the original.")):Shown->NarrativeFor(ForestLanguage::IsEnglish());
-  Story->AddSlot().AutoHeight().Padding(0,10)[BrewUI::Text(ShownStory.IsEmpty()?ForestLanguage::Pick(TEXT("这份委托的推演文本未保存。结算数值仍可在左侧查看。"),TEXT("No story was saved for this commission. Its numerical results remain on the left.")):ShownStory,16)];
-  if(OldStoryNeedsEnglish && !A->IsHistoryTranslationPending(Shown->ReceiptId))Story->AddSlot().AutoHeight().Padding(0,10)[BrewUI::Button(TEXT("Retry English translation"),FOnClicked::CreateLambda([this,Id=Shown->ReceiptId](){if(Owner.IsValid())Owner->RetryEnglishHistory(Id);return FReply::Handled();}))];
-  if(Shown->WorldOutcome.Revision){Story->AddSlot().AutoHeight().Padding(0,22,0,8)[BrewUI::Text(Shown->WorldOutcome.bDisconnected?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("对方不再委托你")),TEXT("They will no longer commission you")):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("世界变化")),TEXT("World changes")),18)];Story->AddSlot().AutoHeight()[BrewUI::Text(ForestOutcome::Summary(Shown->WorldOutcome,R->Day==3||A->AllLinesDisconnectedAfter(R->Day),Shown->NoticeFor(ForestLanguage::IsEnglish())),14)];}
-  if(bCompact)Body->AddSlot().FillHeight(1)[SNew(SScrollBox).ScrollBarAlwaysVisible(true)
-   +SScrollBox::Slot()[Scores]+SScrollBox::Slot().Padding(0,22,0,0)[Story]];
-  else Body->AddSlot().FillHeight(1)[SNew(SHorizontalBox)
-   +SHorizontalBox::Slot().FillWidth(.48f).Padding(0,0,24,0)[SNew(SScrollBox)+SScrollBox::Slot()[Scores]]
-   +SHorizontalBox::Slot().FillWidth(.52f)[SNew(SScrollBox)+SScrollBox::Slot()[Story]]];
-  Body->AddSlot().AutoHeight().Padding(0,14)[BrewUI::Text(A->Status,10)];
-  auto SettlementNavigation=SNew(SHorizontalBox);
-  if(SettlementPageIndex>0)SettlementNavigation->AddSlot().AutoWidth().Padding(0,0,12,0)
-   [BrewUI::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("上一份")),TEXT("Previous commission")),FOnClicked::CreateLambda([this](){--SettlementPageIndex;bShowSettlementDetails=false;Refresh();return FReply::Handled();}))];
-  SettlementNavigation->AddSlot().FillWidth(1)[SNew(SBox)];
-  SettlementNavigation->AddSlot().AutoWidth()
-   [BrewUI::Button(SettlementPageIndex<Pages.Num()-1?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("下一份")),TEXT("Next commission")):(R->Day==3||A->AllLinesDisconnectedAfter(R->Day))?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("已看完 · 查看结局")),TEXT("Continue to the ending")):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("已看完 · 开始下一天")),TEXT("Begin the next day")),FOnClicked::CreateLambda([this,PageCount=Pages.Num()](){if(SettlementPageIndex+1<PageCount){++SettlementPageIndex;bShowSettlementDetails=false;Refresh();}else if(Owner.IsValid())Owner->FinishResult();return FReply::Handled();}),true)];
-  Body->AddSlot().AutoHeight()[SettlementNavigation];
+  Frame->SetVisibility(EVisibility::Collapsed);
+  DawnJournal->SetVisibility(EVisibility::Visible);
+  DawnJournal->UpdateReceipt(*A,*Receipt);
   return;
  }
+ DawnJournal->SetVisibility(EVisibility::Collapsed);
+ Frame->SetVisibility(EVisibility::Visible);
+ StaticCastSharedPtr<SForestPaperBorder>(Paper)->SetArtworkVisible(Owner->PendingResult() || Owner->IsCampaignCompleted());
+ Paper->SetBorderImage(Owner->PendingResult() || Owner->IsCampaignCompleted()?ForestTheme::PaperSheet():FCoreStyle::Get().GetBrush(TEXT("NoBrush")));
+ Body->ClearChildren();
  if(bEndingPreview || A->IsCampaignCompleted())
  {
   const auto Records=bEndingPreview?PreviewRecords:A->GetBrewRecords();
@@ -243,4 +166,4 @@ void UForestBrewWidget::Refresh()
  }
  BuildWorkbench();
 }
-FReply UForestBrewWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(E.GetKey()==EKeys::Escape){if(Owner.IsValid() && !Owner->PendingResult())Owner->CloseWorkbench();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}
+FReply UForestBrewWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(DawnJournal && DawnJournal->GetVisibility().IsVisible() && DawnJournal->HandleKey(E))return FReply::Handled();if(E.GetKey()==EKeys::Escape){if(Owner.IsValid() && !Owner->PendingResult())Owner->CloseWorkbench();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}

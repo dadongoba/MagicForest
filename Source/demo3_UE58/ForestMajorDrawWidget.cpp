@@ -6,6 +6,9 @@
 #include "ForestMajorArt.h"
 #include "ForestLanguage.h"
 #include "ForestUITheme.h"
+#include "ForestMorningStyle.h"
+#include "ForestFortuneMotion.h"
+#include "Styling/CoreStyle.h"
 #include "InputCoreTypes.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
@@ -19,15 +22,52 @@
 
 namespace
 {
-    TSharedRef<STextBlock> DrawText(const FString& Value, int32 Size, bool bBold = false,
-        FLinearColor Color = ForestTheme::Ink)
-    {
-        return SNew(STextBlock)
-            .Text(FText::FromString(ForestLanguage::Display(Value)))
-            .Font(ForestTheme::Font(Size, bBold))
-            .ColorAndOpacity(Color)
-            .AutoWrapText(true);
-    }
+ // Paint in print space. Resizing or changing language never changes the selected effect.
+ class SArcanaLight final : public SLeafWidget
+ {
+ public:
+  SLATE_BEGIN_ARGS(SArcanaLight){} SLATE_ARGUMENT(int32,Index) SLATE_END_ARGS()
+  void Construct(const FArguments& Args){Index=Args._Index;SetCanTick(false);SetVisibility(EVisibility::HitTestInvisible);}
+  void SetTime(float Seconds){Time=Seconds;Invalidate(EInvalidateWidgetReason::Paint);}
+  FVector2D ComputeDesiredSize(float) const override{return FVector2D::ZeroVector;}
+  int32 OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRect&,FSlateWindowElementList& Out,
+   int32 Layer,const FWidgetStyle& Style,bool) const override
+  {
+   using V=FVector2f;
+   const V Size(G.GetLocalSize());
+   const float Unit=FMath::Min(Size.X,Size.Y)*.86f/512.f;
+   const V Origin=Size*.5f-V(71,256)*Unit;
+   static const FLinearColor Colors[]={
+    ForestWorkbenchStyle::Color(TEXT("FFE4AB")),ForestWorkbenchStyle::Color(TEXT("AFDEFF")),
+    ForestWorkbenchStyle::Color(TEXT("FFAFB8")),ForestWorkbenchStyle::Color(TEXT("AEF7C6")),
+    ForestWorkbenchStyle::Color(TEXT("FF9351")),ForestWorkbenchStyle::Color(TEXT("FFF7F1"))};
+   const auto Geo=G.ToPaintGeometry();
+   TArray<V> Points;
+   ForestFortune::Paint(Index,Time,[&](float X,float Y,float U,float W,ForestFortune::Tone Color,float Alpha,float Weight)
+   {
+    if(Alpha<.008f)return;
+    Points.Reset(2);
+    Points.Add(Origin+V(X,Y)*Unit);
+    Points.Add(Origin+V(U,W)*Unit);
+    FSlateDrawElement::MakeLines(Out,Layer,Geo,Points,ESlateDrawEffect::None,
+      Colors[Color].CopyWithNewOpacity(Alpha)*Style.GetColorAndOpacityTint(),true,FMath::Max(1.f,Weight*Unit));
+   });
+   return Layer;
+  }
+ private:
+  int32 Index=-1;
+  float Time=0;
+ };
+
+ TSharedRef<SWidget> DrawAction(const FString& Key,const FString& Name,FOnClicked Click,FName Tag)
+ {
+  return SNew(SButton).Tag(Tag).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder"))
+   .ContentPadding(FMargin(8,9)).OnClicked(Click).Cursor(EMouseCursor::Hand)
+   [SNew(SHorizontalBox)
+    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,10,0)
+     [ForestMorning::Label(TEXT("[ ")+Key+TEXT(" ]"),18,ForestMorning::Gold)]
+    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ForestMorning::Label(Name,19)]];
+ }
 }
 
 void UForestMajorDrawWidget::Configure(FName CardId, const FString& Name,
@@ -49,15 +89,11 @@ void UForestMajorDrawWidget::Configure(FName CardId, const FString& Name,
 TSharedRef<SWidget> UForestMajorDrawWidget::RebuildWidget()
 {
     SetIsFocusable(true);
-    TSharedRef<SWidget> Root = SNew(SOverlay)
-        + SOverlay::Slot()
-        [SNew(SBorder)
-            .BorderImage(ForestTheme::Fill())
-            .BorderBackgroundColor(FLinearColor(0.04f, 0.035f, 0.027f, 0.72f))]
-        + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(16.0f)
-        [SAssignNew(Frame, SBox).WidthOverride(920.0f).HeightOverride(640.0f)
-            [SNew(SForestPaperBorder).Padding(FMargin(30.0f, 24.0f, 28.0f, 28.0f))
-                [SAssignNew(Body, SVerticalBox)]]];
+    TSharedRef<SWidget> Root=SNew(SOverlay)
+        + SOverlay::Slot()[SNew(ForestMorning::SMark).Art(ForestMorning::EArt::Veil)]
+        + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Center)
+        [SAssignNew(Frame,SBox).WidthOverride(1080).HeightOverride(750)
+         [SAssignNew(Body,SVerticalBox)]];
     Refresh();
     return Root;
 }
@@ -68,75 +104,71 @@ void UForestMajorDrawWidget::Refresh()
     Body->ClearChildren();
     CardMotion.Reset();
 
-    const int32 SafeLimit = FMath::Max(1, ShownLimit);
-    Body->AddSlot().AutoHeight().Padding(0.0f, 0.0f, 0.0f, 12.0f)
-        [DrawText(FString::Format(*ForestLanguage::Pick(TEXT("第 {0} 天 · 今天的日运"),TEXT("Day {0} · Today’s fortune")),{ShownDay}), 18, true, ForestTheme::Moss)];
 
-    const float CardHeight = bCompact ? 340.0f : 450.0f;
-    const float CardWidth = CardHeight * ForestMajorArt::AspectRatio;
-    TSharedRef<SWidget> Card = ForestMajorArt::BrushFor(ShownCardId)
-        ? StaticCastSharedRef<SWidget>(SNew(SBorder)
-            .BorderImage(ForestTheme::Fill())
-            .BorderBackgroundColor(ForestTheme::Edge)
-            .Padding(3.0f)
-            [SNew(SBox).WidthOverride(CardWidth).HeightOverride(CardHeight)
-                [SNew(SImage).Image(ForestMajorArt::BrushFor(ShownCardId))]])
-        : StaticCastSharedRef<SWidget>(SNew(SBorder)
-            .BorderImage(ForestTheme::Fill())
-            .BorderBackgroundColor(ForestTheme::HeaderPaper)
-            .Padding(12.0f)
-            [SNew(SBox).WidthOverride(CardWidth).HeightOverride(CardHeight)
-                .HAlign(HAlign_Center).VAlign(VAlign_Center)
-                [DrawText(ShownCardId.ToString() + TEXT("\n") + ShownName +
-                    ForestLanguage::Pick(TEXT("\n\n牌图暂不可用"),TEXT("\n\nCard artwork unavailable")), 16, true)]]);
+    using namespace ForestMorning;
+    const float Side = bCompact ? 330.f : 554.f;
+    const float CardHeight=Side*.86f;
+    const float CardWidth=CardHeight*ForestMajorArt::AspectRatio;
+    const FSlateBrush* Brush=ForestMajorArt::BrushFor(ShownCardId);
+    TSharedRef<SWidget> Face=Brush
+        ? StaticCastSharedRef<SWidget>(SNew(SImage).Image(Brush))
+        : StaticCastSharedRef<SWidget>(Label(ShownName,24));
+    auto Print=SNew(SOverlay)
+       +SOverlay::Slot()[SNew(SMark).Art(EArt::Orbit)]
+       +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+        [SNew(SBorder).Padding(1).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(Gold)
+         [SNew(SBox).WidthOverride(CardWidth).HeightOverride(CardHeight)[Face]]];
+    Spark.Reset();
+    if(Brush)for(int32 Index=0;Index<UE_ARRAY_COUNT(ForestFortune::Ids);++Index)
+    {
+        if(ShownCardId!=FName(ForestFortune::Ids[Index]))continue;
+        auto Light=SNew(SArcanaLight).Index(Index);
+        Light->SetTime(RevealAge);
+        Spark=Light;
+        Print->AddSlot()[Light];
+        break;
+    }
+    TSharedRef<SWidget> Art=SAssignNew(CardMotion,SBox).WidthOverride(Side).HeightOverride(Side)[Print];
+    CardMotion->SetRenderOpacity(FMath::Clamp(RevealAge/.6f,0.f,1.f));
 
-    TSharedRef<SWidget> Art = SAssignNew(CardMotion, SBox)
-        .HAlign(HAlign_Center).VAlign(VAlign_Center)[Card];
-    CardMotion->SetRenderOpacity(FMath::Clamp(RevealAge / 0.6f, 0.0f, 1.0f));
-    CardMotion->SetRenderTransform(FSlateRenderTransform(
-        FVector2D(0.0f, 26.0f * (1.0f - FMath::Clamp(RevealAge / 0.6f, 0.0f, 1.0f)))));
-
-    TSharedRef<SVerticalBox> Details = SNew(SVerticalBox);
-    Details->AddSlot().AutoHeight().Padding(0,0,0,12)
-        [DrawText(bShowFirstDrawGuide
-          ? FString::Format(*ForestLanguage::Pick(TEXT("你获得了今日的「日运」——\n「{0}」。"),TEXT("You have drawn today's fortune:\n{0}.")),{ShownName})
-          : ForestLanguage::Pick(TEXT("你抽到了 "),TEXT("You drew "))+ShownCardId.ToString()+TEXT(" · ")+ShownName,27,true)];
+    const FString Caption=ShownLimit>0 ?
+        FString::Format(*ForestLanguage::Pick(TEXT("今日日运    {0} / {1}"),TEXT("FORTUNE    {0} / {1}")),{ShownDrawn,ShownLimit}):
+        FString::Format(*ForestLanguage::Pick(TEXT("今天已抽 {0} 张"),TEXT("Drawn today  {0}")),{ShownDrawn});
+    TSharedRef<SVerticalBox> Details=SNew(SVerticalBox);
+    Details->AddSlot().AutoHeight().Padding(0,0,0,14)[Sunrise(Caption)];
+    Details->AddSlot().AutoHeight().Padding(0,0,0,20)
+     [SNew(SHorizontalBox)
+      +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom)
+       [SNew(SBox).MaxDesiredWidth(bCompact?238.f:305.f)[Label(ShownName,bCompact?31:42)]]
+      +SHorizontalBox::Slot().AutoWidth().Padding(14,0,0,6).VAlign(VAlign_Bottom)[Label(ShownCardId.ToString(),20,Gold)]];
     if(bShowFirstDrawGuide)
     {
         Details->AddSlot().AutoHeight().Padding(0,0,0,16)
-            [DrawText(ForestLanguage::Pick(TEXT("二十二张大阿卡纳各有其力量。炼药时借用牌中的力量，可以改变材料的合成结果。\n\n先翻开魔法书，看看今天这张牌该怎样使用。"),TEXT("Each of the twenty-two Major Arcana has its own power. Drawing on a card's power when brewing can change how your ingredients combine.\n\nOpen the spellbook and see how to use the card you have drawn today.")),19)];
-        Details->AddSlot().AutoHeight().Padding(0,0,0,12)
-            [DrawText(ForestLanguage::Pick(TEXT("按 J 打开魔法书，选择「日运牌图鉴」，查看刚抽到的牌。"),TEXT("Press J to open the spellbook's Fortune collection and read about the card you just drew.")),16)];
-
+            [Label(ForestLanguage::Pick(
+                TEXT("瓶口的微光在你手里折成了一张塔罗牌。今天的第一张日运，已经收进背包。\n\n夜里调药时，把它和小物放在一起，药性就会改变。翻开魔法书看看它的用法吧。"),
+                TEXT("The light folds into a card in your palm. Your first fortune is now in your bag.\n\nTonight, add it to a brew to change its effects. Open the spellbook to see what this card does.")),20)];
     }
     else
     {
-        Details->AddSlot().AutoHeight().Padding(0,0,0,5)[DrawText(ForestLanguage::Pick(TEXT("这张牌的作用"),TEXT("What this card does")),16,true,ForestTheme::Moss)];
-        Details->AddSlot().AutoHeight().Padding(0,0,0,16)[DrawText(ShownEffect.IsEmpty()?ForestLanguage::Pick(TEXT("打开魔法书查看这张牌的具体作用。"),TEXT("Open the spellbook to read the full instructions for this card.")):ShownEffect,19)];
+        Details->AddSlot().AutoHeight().Padding(0,0,0,16)[Label(ShownEffect.IsEmpty()?ForestLanguage::Pick(TEXT("打开魔法书查看这张牌的具体作用。"),TEXT("Open the spellbook to read the full instructions for this card.")):ShownEffect,19)];
     }
-    Details->AddSlot().AutoHeight().Padding(0,0,0,12)
-        [DrawText(FString::Format(*ForestLanguage::Pick(TEXT("牌已放进背包「今日大牌」 · 今日已抽 {0} / {1} 张"),TEXT("Stored in Daily Fortunes · Drawn today: {0} / {1}")),{ShownDrawn,SafeLimit}),17,true,ForestTheme::Moss)];
-    Details->AddSlot().AutoHeight()[DrawText(ForestLanguage::Pick(TEXT("收起后按 B，可查看已持有的日运。"),TEXT("After closing this panel, press B to view the fortunes in your bag.")),16)];
+    TSharedRef<SWidget> Main=bCompact
+      ? StaticCastSharedRef<SWidget>(SNew(SVerticalBox)
+        +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Art]
+        +SVerticalBox::Slot().AutoHeight().Padding(24,14)[Details])
+      : StaticCastSharedRef<SWidget>(SNew(SHorizontalBox)
+        +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Art]
+        +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(46,0,64,0)[Details]);
 
-    TSharedRef<SWidget> Main = bCompact
-        ? StaticCastSharedRef<SWidget>(SNew(SVerticalBox)
-            + SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.0f, 0.0f, 0.0f, 15.0f)[Art]
-            + SVerticalBox::Slot().AutoHeight()[Details])
-        : StaticCastSharedRef<SWidget>(SNew(SHorizontalBox)
-            + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.0f, 0.0f, 28.0f, 0.0f)[Art]
-            + SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)[Details]);
-
-    Body->AddSlot().FillHeight(1.0f)
-        [SNew(SScrollBox).ScrollBarAlwaysVisible(true)
-            + SScrollBox::Slot()[Main]];
-    auto Actions=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(12,8));
-    if(bShowFirstDrawGuide)Actions->AddSlot()
-        [SNew(SButton).Tag(TEXT("FirstFortuneGuide")).ButtonStyle(&ForestTheme::PrimaryButton()).ContentPadding(FMargin(16,10)).OnClicked_Lambda([this](){OpenGuide();return FReply::Handled();})
-            [DrawText(ForestLanguage::Pick(TEXT("查看日运图鉴 · J"),TEXT("Open fortune guide · J")),16,true,ForestTheme::OnMoss)]];
-    Actions->AddSlot()[SNew(SButton).ButtonStyle(&ForestTheme::PrimaryButton()).ContentPadding(FMargin(22,10)).OnClicked_Lambda([this](){CloseReveal();return FReply::Handled();})
-        [DrawText(ForestLanguage::Pick(TEXT("收下日运 · Esc 关闭"),TEXT("Keep this fortune · Esc to close")),16,true,ForestTheme::OnMoss)]];
-    Body->AddSlot().AutoHeight().Padding(0,15,0,0)[Actions];
-
+    Body->AddSlot().FillHeight(1.f).Padding(0,bCompact?4.f:56.f,0,0)
+      [SNew(SScrollBox).ScrollBarAlwaysVisible(false)
+       +SScrollBox::Slot()[SNew(SBox).MinDesiredHeight(bCompact?0.f:590.f).VAlign(VAlign_Center)[Main]]];
+    auto Actions=SNew(SWrapBox).UseAllottedSize(true).HAlign(HAlign_Right).InnerSlotPadding(FVector2D(12,4));
+    Actions->AddSlot()[DrawAction(TEXT("J"),ForestLanguage::Pick(TEXT("查看日运图鉴"),TEXT("Open fortune guide")),
+      FOnClicked::CreateLambda([this](){OpenGuide();return FReply::Handled();}),TEXT("FirstFortuneGuide"))];
+    Actions->AddSlot()[DrawAction(TEXT("Esc"),ForestLanguage::Pick(TEXT("收起"),TEXT("Close")),
+      FOnClicked::CreateLambda([this](){CloseReveal();return FReply::Handled();}),TEXT("CloseFortune"))];
+    Body->AddSlot().AutoHeight().Padding(16,8,bCompact?16.f:56.f,28)[Actions];
 }
 
 void UForestMajorDrawWidget::NativeTick(const FGeometry& Geometry, float DeltaTime)
@@ -145,11 +177,16 @@ void UForestMajorDrawWidget::NativeTick(const FGeometry& Geometry, float DeltaTi
     const FVector2D Available = Geometry.GetLocalSize();
     if (Frame.IsValid() && Available.X > 0.0 && Available.Y > 0.0)
     {
-        const float Width = FMath::Max(1.0f, FMath::Min(920.0f, static_cast<float>(Available.X) - 32.0f));
-        const float Height = FMath::Max(1.0f, FMath::Min(640.0f, static_cast<float>(Available.Y) - 32.0f));
+        // Keep the art at its printed ratio. Narrow screens stack it above the scrollable prose.
+        const bool bShouldCompact=Available.X<760 || Available.X<Available.Y*.95;
+        const float Scale=bShouldCompact?FMath::Min(1.f,float(Available.X)/360.f):
+            FMath::Clamp(FMath::Min(float(Available.X)/1080.f,float(Available.Y)/750.f),.68f,1.4f);
+        const float Width=FMath::Min(bShouldCompact?570.f:1080.f,float(Available.X)/Scale);
+        const float Height=FMath::Min(bShouldCompact?1080.f:750.f,float(Available.Y)/Scale);
         Frame->SetWidthOverride(Width);
         Frame->SetHeightOverride(Height);
-        const bool bShouldCompact = Width < 680.0f;
+        Frame->SetRenderTransformPivot(FVector2D(1,.5));
+        Frame->SetRenderTransform(FSlateRenderTransform(Scale));
         if (bCompact != bShouldCompact)
         {
             bCompact = bShouldCompact;
@@ -157,7 +194,10 @@ void UForestMajorDrawWidget::NativeTick(const FGeometry& Geometry, float DeltaTi
         }
     }
 
-    RevealAge = FMath::Min(0.6f, RevealAge + FMath::Max(0.0f, DeltaTime));
+    const float End=Spark.IsValid()?ForestFortune::Duration:.6f;
+    if(RevealAge>=End)return;
+    RevealAge = FMath::Min(End, RevealAge + FMath::Max(0.0f, DeltaTime));
+    if(Spark)StaticCastSharedPtr<SArcanaLight>(Spark)->SetTime(RevealAge);
     if (CardMotion.IsValid())
     {
         const float Phase = FMath::Clamp(RevealAge / 0.6f, 0.0f, 1.0f);
@@ -170,7 +210,7 @@ void UForestMajorDrawWidget::NativeTick(const FGeometry& Geometry, float DeltaTi
 FReply UForestMajorDrawWidget::NativeOnPreviewKeyDown(const FGeometry& Geometry,
     const FKeyEvent& Event)
 {
-    if (Event.GetKey() == EKeys::J && bShowFirstDrawGuide){OpenGuide();return FReply::Handled();}
+    if (Event.GetKey() == EKeys::J){OpenGuide();return FReply::Handled();}
     if (Event.GetKey() == EKeys::Escape)
     {
         CloseReveal();

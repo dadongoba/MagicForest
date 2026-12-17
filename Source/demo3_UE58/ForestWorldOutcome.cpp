@@ -1,4 +1,5 @@
 #include "ForestWorldOutcome.h"
+#include "ForestLanguage.h"
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -75,6 +76,16 @@ FString Summary(const FForestWorldOutcome& O,bool FinalNight,const FString& Play
 {
  if(!O.Revision)return TEXT("");const FString Region=O.Region==TEXT("fire")?TEXT("火区"):O.Region==TEXT("wind")?TEXT("风区"):TEXT("水区");
  const FString Name=O.Persona==TEXT("blacksmith")?TEXT("铁匠"):O.Persona==TEXT("operator")?TEXT("接线员"):TEXT("小说家");
+ if(ForestLanguage::IsEnglish())
+ {
+  FString Notice;
+  if(O.bDisconnected)Notice=(PlayerNotice.IsEmpty()
+   ? FString::Printf(TEXT("You let the %s down. She won't offer any more commissions, but you can still talk to her and show her items."),O.Persona==TEXT("blacksmith")?TEXT("blacksmith"):O.Persona==TEXT("operator")?TEXT("messenger"):TEXT("novelist"))
+   : PlayerNotice)+TEXT("\n\n");
+  const FString Effect=FinalNight?TEXT("This is the region's final state."):
+   FString::Printf(TEXT("Tomorrow, about %.0f%% of gathering spots in area A and %.0f%% in area B will be available. Spots near the entrance are unaffected."),O.AvailabilityA*100,O.AvailabilityB*100);
+  return Notice+FString::Printf(TEXT("%s: %s → %s. %s"),*ForestLanguage::Display(Region),*ForestLanguage::Display(StateName(O.PreviousState)),*ForestLanguage::Display(StateName(O.NextState)),*Effect);
+ }
  const FString Consequence=O.bDisconnected?TEXT("你搞砸了这次托付。")+Name+TEXT("不会再向你提出新的委托。你仍然可以找到对方、交谈或展示物品。\n\n"):TEXT("");
  return (O.bDisconnected && !PlayerNotice.IsEmpty()?PlayerNotice+TEXT("\n\n"):Consequence)+FString::Printf(TEXT("%s：%s → %s。%s"),*Region,*StateName(O.PreviousState),*StateName(O.NextState),FinalNight?TEXT("此状态计入旅程结局，不生成第四天资源。"):*FString::Printf(TEXT("次日 A 区约 %.0f%%、B 区约 %.0f%% 的普通采集点可用，入口保底不受影响。"),O.AvailabilityA*100,O.AvailabilityB*100));
 }

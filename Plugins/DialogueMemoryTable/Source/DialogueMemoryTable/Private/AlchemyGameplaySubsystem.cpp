@@ -1068,7 +1068,7 @@ FString UAlchemyGameplaySubsystem::BuildWorldConsequencePrompt(
     Prompt += FString::Printf(TEXT("【人物身份】\n- 现在：%s\n- 过去：%s\n"), *PresentIdentity, *PastIdentity);
     Prompt += TEXT("- 现在身份和本单委托是场景的主要约束。过去身份只可通过她对眼前工作的短暂停顿、态度或一句含蓄的话留下暗示，也可以完全不出现；不得直接交代往事、写过去的机构或受害者，更不得据此发动追查、监听、禁书等新事件。\n\n");
     Prompt += FString::Printf(TEXT("【本单委托】\n- 愿望：%s\n- 工序：%s\n- 已审核的完整任务情境与效果依据：%s\n"), *Commission.Wish, *Commission.SensoryPrompt, *AlchemyDialogueKnowledge::Reveal(Commission));
-    Prompt += FString::Printf(TEXT("- 当前进度：第 %d 天，三位同伴各有一份委托；这一段只推演%s的这一份（委托编号 %d）。另外两份的内容、结果和人物状态不得并入。\n"), Commission.CustomerOrderIndex, *Commission.Customer, Commission.OrderIndex);
+    Prompt += FString::Printf(TEXT("- 当前进度：第 %d 天，这一段只推演%s的这一份（委托编号 %d）。不要并入其他委托。\n"), Commission.CustomerOrderIndex, *Commission.Customer, Commission.OrderIndex);
     Prompt += FString::Printf(TEXT("- 目标向量：[%d, %d, %d]\n"), Commission.Target.Fire, Commission.Target.Wind, Commission.Target.Water);
     Prompt += FString::Printf(TEXT("- 实际向量：[%d, %d, %d]\n"), Evaluation.Actual.Fire, Evaluation.Actual.Wind, Evaluation.Actual.Water);
     Prompt += FString::Printf(TEXT("- 灵验度：%.2f\n- 代价垂线：%.2f\n- 剂量比：%.2f\n- 最终评级：%s\n- 判定依据：%s\n\n"),
@@ -1077,16 +1077,28 @@ FString UAlchemyGameplaySubsystem::BuildWorldConsequencePrompt(
         Evaluation.DoseRatio,
         *Evaluation.Verdict,
         *Evaluation.Reason);
-    Prompt += TEXT("【叙事要求】\n");
-    Prompt += TEXT("- 合成、封瓶和交付已经结束；故事发生在委托所述工作的使用现场，不回到女巫小屋或合成台，不再次调配、封瓶或交付。\n");
-    Prompt += TEXT("- 当天三份委托封瓶后，玩家会在破晓时逐页看到各自结果。这一页只推演当前这一份从使用现场到破晓的后续；不得写另外两份的结果，也不得宣称仅完成这一份就换天。\n");
-    Prompt += TEXT("- 只写本委托情境已有的人物、地点、材料、工序，以及实际药效能直接造成的变化。不得新增哨卡、村民、学徒、商人、追查者、其他NPC或与本次工作无关的物品和事件；不能把当前人物拆成两个人。\n");
-    Prompt += TEXT("- 大功业：本次委托的用途准确达成，不添加与实际元素无关的损害；后续变化只在当前工作和当事人的直接范围内。\n");
-    Prompt += TEXT("- 副作用：本次工作得到部分效果，但多出的实际元素对同一工作造成具体妨碍；不扩大成远处的灾祸。\n");
-    Prompt += TEXT("- 不足：本次工作因药效不够而没有完成；不凭空补充其他失败原因。\n");
-    Prompt += TEXT("- 过量或反效果：只描写该工作现场内与实际药性相符的失控或相反后果。\n");
-    Prompt += TEXT("- 只采用最终评级对应的分支。正文不复述元素档位、判定名和公式，把数值转成具体的使用效果。写 200~300 字、两段纯文本：第一段是使用现场，第二段是当事人与同一现场的直接后续。\n");
-    Prompt += TEXT("\n【叙事笔调】\n用冷峻、克制、带有近代工矿与神秘流亡质感的文学笔调，采用第三人称小说视角。叙事必须落在本单已有物件、材料与人物身上：写药性作用后可见、可听、可触的细微变化，再写人物如何面对它。魔法的陌生感可以从材料不寻常却符合实际元素作用的反应中出现，不另造魔法能力。选择少量准确细节，让它们推动场景，不罗列感官，不堆砌形容和拟人。\n第一段让使用或无法使用的过程实际发生；第二段写人物的动作、停顿、取舍与眼前留下的东西，让读者感到这次结果对这个人意味着什么。两段连成有因果的情节，不把前段改写一遍充作后段。\n内部任务底稿与后果表是事实边界，不是可直接照抄的正文。避免工作未完成、需要补救、后续安排中断、认定托付失败这类概括串联成段；用具体现场表达这些事实。正文不解释评分、规则、任务线或资源比例，不在末句总结道理。过去只按既定披露边界留暗示，不能借文学笔调泄露身份或引出新人物。保持200—300字，两段正文。\n");
+    // Describe only the resolved branch. The evaluator remains the sole authority.
+    const FString& Code = Evaluation.VerdictCode;
+    const TCHAR* Consequence = TEXT("依据本次实际药性，写清眼前的工作受到了什么影响。");
+    if (Code == TEXT("magnum_opus"))
+        Consequence = TEXT("药效恰到好处。她怎样试出事情已办妥？让她放心去做一件先前没法做的事。");
+    else if (Code == TEXT("deliverable"))
+        Consequence = TEXT("药足够把事办成。写出这份实际的好处，不额外安排一次失败。");
+    else if (Code == TEXT("under_dosed"))
+        Consequence = TEXT("药力不够。写清事情卡在哪一步，她怎么发现还差那一点。");
+    else if (Code == TEXT("over_dosed"))
+        Consequence = TEXT("药力过了头。写出眼前的材料怎样受损或变得难以掌控，她得赶紧保住什么。");
+    else if (Code == TEXT("reversed_effect") || (Evaluation.Projection <= 0 && Code != TEXT("empty_bottle") && Code != TEXT("contract_breach") && Code != TEXT("caput_mortuum")))
+        Consequence = TEXT("她需要的作用没有出现。只在实际药性确实相反时写反作用，让她面对没办成的事。");
+    else if (Code == TEXT("side_effect"))
+        Consequence = TEXT("她本想借药办成一件事，却被另一种药性绊住。只写这次真实出现的妨碍。");
+    else if (Code == TEXT("empty_bottle") || Code == TEXT("contract_breach") || Code == TEXT("caput_mortuum"))
+        Consequence = TEXT("没有能用的药。写她失去这次帮助后的处境，绝不能描写药生效或带来使用事故。");
+    Prompt += FString::Printf(TEXT("【这次发生的事】%s\n"), Consequence);
+    Prompt += TEXT("写一则破晓时读到的森林短篇，两段纯正文，中文200—300字。第三人称，克制，保留工坊与林地的质感。直接从她想办的事写起，读者没看过委托也能读懂。"
+                   "第一段让她在工作现场发现结果。可以让魔法在已有事物上显出一点异样，必须与这次的药性相符。第二段顺着这个发现写她的选择，以及这件事给她接下来的生活留下的实际影响。让人读得出她为什么这样做。"
+                   "只用本单已有的人、物和地点。封瓶和交付已经结束。不要倒回女巫家，不加新事件。用平常的话写清因果，长短句自然相间。别把材料写成一群会说话的东西。"
+                   "不列数字、评级、操作或资源，不复述任务底稿，不用标题或总结句。\n");
     if (!CompactMemoryJson.IsEmpty())
     {
         Prompt += TEXT("\n【过往对话记忆，仅供维持已知关系，不扩展本次场景】\n");

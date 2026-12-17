@@ -37,6 +37,11 @@ namespace ForestDay
    if (Departure >= 0) Elapsed = Now - Departure;
   }
 
+  bool IsBrewingTime(int CurrentDay) const
+  {
+   return Day==CurrentDay && Departure>=0 && Elapsed>=Moonlight;
+  }
+
   EPhase Phase() const { return PhaseAt(Elapsed); }
  };
 }

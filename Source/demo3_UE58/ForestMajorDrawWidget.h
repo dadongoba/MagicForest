@@ -32,6 +32,7 @@ private:
 
     TSharedPtr<SBox> Frame;
     TSharedPtr<SBox> CardMotion;
+    TSharedPtr<SWidget> Spark;
     TSharedPtr<SVerticalBox> Body;
     FName ShownCardId = NAME_None;
     FString ShownName;

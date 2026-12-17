@@ -11,14 +11,14 @@ class DEMO3_UE58_API UForestTutorialWidget : public UUserWidget
  GENERATED_BODY()
 public:
  friend class UForestTutorial;
- TWeakObjectPtr<UForestTutorial> Owner;
- FString Heading,Prose,Next,Action;
+ FString Heading,Prose,Next;
+ int32 Drawn=0,Goal=3;
 protected:
  virtual TSharedRef<SWidget> RebuildWidget() override;
  virtual void NativeTick(const FGeometry&,float) override;
- virtual FReply NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent&) override;
 private:
  TSharedPtr<class SBox> Frame;
+ TSharedPtr<class SBox> Beacon;
 };
 /** Room opening: draw; after guide, remind remaining draws; leave after quota. */
 UCLASS()
@@ -27,7 +27,7 @@ class DEMO3_UE58_API UForestTutorial : public UWorldSubsystem,public FTickableGa
  GENERATED_BODY()
 public:
  static bool Blocking(const UObject* Context);
- void Dismiss(bool UseAction=true);
+ bool HasFieldNote() const { return Widget!=nullptr; }
  virtual void Tick(float) override;
  virtual TStatId GetStatId() const override;
  virtual bool IsTickable() const override{return !IsTemplate() && GetWorld() && GetWorld()->IsGameWorld();}
@@ -45,10 +45,7 @@ private:
  double NextCabinDoorSearch = 0;
 
  UPROPERTY() TObjectPtr<UForestTutorialWidget> Widget;
- TSet<FName> Dismissed;
  FName Current;
- double ReadyAt=0,GuideVisibleSince=-1;
- TWeakObjectPtr<class APlayerController> Player;
- bool OldCursor=false;
+ bool bEnglishNote=false;
  void Close();
 };

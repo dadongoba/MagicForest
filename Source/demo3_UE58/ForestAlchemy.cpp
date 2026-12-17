@@ -3,6 +3,8 @@
 #include "ForestFrontEnd.h"
 #include "DialogueSessionStorage.h"
 #include "ForestTutorial.h"
+#include "ForestDayCycle.h"
+#include "ForestOpeningPolicy.h"
 #include "ForestNarrativePrompt.h"
 #include "ForestLanguage.h"
 #include "DialogueOutputLanguage.h"
@@ -162,18 +164,92 @@ void UForestAlchemy::StartInCabin()
   CabinFloors.Reset();
   for(TActorIterator<AActor> It(GetWorld());It;++It){TArray<UStaticMeshComponent*> Components;It->GetComponents(Components);for(auto* M:Components)if(M->GetStaticMesh())
   {const FString Path=M->GetStaticMesh()->GetPathName();if(Path.Contains(TEXT("Witch_House")) && (Path.Contains(TEXT("Floor"),ESearchCase::IgnoreCase)||Path.Contains(TEXT("Platform"),ESearchCase::IgnoreCase)))CabinFloors.Add(M);}}
-  const FString Draws=GetMaxDailyDraws()>0?FString::Printf(TEXT("已抽 %d/%d"),GetTodayDrawCount(),GetMaxDailyDraws()):FString::Printf(TEXT("已抽 %d 张"),GetTodayDrawCount());
-  Tell(FString::Printf(TEXT("第 %d 天 · 在小屋醒来\n工作台药瓶能抽出今天的「日运牌」。夜里合成时，它可以改变火、风、水的效果。靠近药瓶按 E 抽取（%s）。"),GetDay(),*Draws));
+
  }
 }
 bool UForestAlchemy::OtherMenuOpen() const
 {
  if(UForestTutorial::Blocking(this))return true;
  if(DrawReveal && DrawReveal->IsInViewport())return true;
- if(auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();Book && Book->IsOpen())return true;
+ if(auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();Book && (Book->IsOpen() || Book->IsTaskJournalOpen()))return true;
  if(auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>();H && H->IsInventoryOpen())return true;
  if(auto* M=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass()));M && (M->IsDialogueOpen() || M->IsFinderMenuOpen()))return true;
  return false;
+}
+bool UForestAlchemy::CanStartBrewing() const
+{
+ const auto* Cycle=GetWorld()->GetSubsystem<UForestDayCycle>();
+ if(!Save || !Cycle || IsCampaignCompleted() || PendingResult())return false;
+ const bool Night=Cycle->IsBrewingTime(GetDay());
+ return ForestOpening::CanUsePot(Night,Night && RequiredCommissions(GetDay()).ContainsByPredicate(
+  [this](int32 Id){return IsCommissionAccepted(Id) && !IsCommissionResolved(Id);}));
+
+}
+bool UForestAlchemy::HasBottleFocus() const
+{
+ return Focus.IsValid() && ForestAlchemy::IsBottle(Focus->FindComponentByClass<UStaticMeshComponent>());
+}
+bool UForestAlchemy::TutorialBottle(FVector& Location,bool& InReach) const
+{
+ const APawn* Pawn=Player.IsValid()?Player->GetPawn():nullptr;
+ if(!Pawn || !Save || GetDay()!=1 || !ForestOpening::CanDraw(GetTodayDrawCount(),GetMaxDailyDraws()))return false;
+ double Best=TNumericLimits<double>::Max();
+ InReach=false;
+ for(const auto& Bottle:Bottles)
+ {
+  const auto* Actor=Bottle.Actor.Get();
+  const auto* Mesh=Bottle.Mesh.Get();
+  if(!Actor || !Mesh || Actor->IsHidden() || Save->ClaimedBottles.Contains(Bottle.Key))continue;
+  const auto& Rules=*GetDefault<UForestAlchemyRules>();
+  if(Rules.RequiredBottleTags.ContainsByPredicate([Actor](FName Tag){return !Actor->ActorHasTag(Tag);}))continue;
+  const bool Selected=Focus.Get()==Actor;
+  const double Distance=FVector::DistSquared(Mesh->Bounds.Origin,Pawn->GetActorLocation());
+  if(!Selected && Distance>=Best)continue;
+  Best=Distance;Location=Mesh->Bounds.Origin+FVector(0,0,Mesh->Bounds.BoxExtent.Z+8);
+  if(Selected){InReach=true;return true;}
+ }
+ return Best<TNumericLimits<double>::Max();
+}
+bool UForestAlchemy::CabinHints(FString& Task,FString& Action) const
+{
+ if(!Save || (GetCabinPresence()!=1 && !Focus.IsValid()) || PendingResult() || IsCampaignCompleted())return false;
+ Task.Reset();Action.Reset();
+ if(OtherMenuOpen() || IsWorkbenchOpen())return true;
+ const auto L=[](const TCHAR* Z,const TCHAR* E){return ForestLanguage::Pick(Z,E);};
+ const int32 Drawn=GetTodayDrawCount(),Limit=GetMaxDailyDraws();
+ const auto* Cycle=GetWorld()->GetSubsystem<UForestDayCycle>();
+ const bool Night=Cycle && Cycle->IsBrewingTime(GetDay());
+ const bool Bottle=HasBottleFocus();
+ if(Night && CanStartBrewing() && !Bottle)
+ {
+  Task=L(TEXT("夜已深。回到锅边，选一份委托调药，封瓶后就交付了。"),TEXT("It’s night. Choose a commission at the cauldron. Seal the brew to deliver it."));
+  Action=Focus.IsValid()?L(TEXT("E  打开合成台"),TEXT("E  Open workbench")):L(TEXT("靠近炼药锅"),TEXT("Approach the cauldron"));
+ }
+ else if(Bottle || (!Night && (Limit<=0 || Drawn<Limit)))
+ {
+  const FString Progress=Limit>0?FString::Printf(TEXT("  %d / %d"),Drawn,Limit):FString();
+  Task=L(TEXT("晨间占卜"),TEXT("Morning fortunes"))+Progress+TEXT("\n")+
+   (Drawn?L(TEXT("换一只还亮着的药瓶。每只瓶子一天只能抽一次。"),TEXT("Try another glowing bottle. Each holds one card per day.")):
+    L(TEXT("走到工作台旁，找一只发光的药瓶。锅要等到夜里才用得上。"),TEXT("Find a glowing bottle on the table. The cauldron is for tonight.")));
+  Action=Bottle?L(TEXT("E  抽取日运"),TEXT("E  Draw a fortune")):L(TEXT("WASD  走近药瓶"),TEXT("WASD  Walk to a bottle"));
+  if(Drawn>0)Action+=L(TEXT("\nJ  魔法书 · B  背包"),TEXT("\nJ  Spellbook · B  Inventory"));
+  if(!Night && GetDay()==1 && Drawn>0 && !HasOpeningProgress(TEXT("viewed")))
+  {
+   Action.ReplaceInline(TEXT("J  魔法书"),TEXT("J  查阅日运牌"));
+   Action.ReplaceInline(TEXT("J  Spellbook"),TEXT("J  Read your fortune"));
+  }
+  return true;
+ }
+ else
+ {
+  bool HasTask=false;
+  for(int32 Id:RequiredCommissions(GetDay()))if(IsCommissionAccepted(Id) && !IsCommissionResolved(Id)){HasTask=true;break;}
+  Task=HasTask?L(TEXT("趁天亮去采集。小地图旁出现月亮后，回到锅边调药。"),TEXT("Gather while it’s light. Return to the cauldron when the moon appears by the map.")):
+   L(TEXT("走出小屋，问问林中人有什么需要帮忙的。"),TEXT("Step outside and ask the people in the woods what they need."));
+  Action=L(TEXT("WASD  移动"),TEXT("WASD  Move"));
+ }
+ Action+=L(TEXT("\nB  背包 · J  魔法书 · K  委托手札"),TEXT("\nB  Inventory · J  Spellbook · K  Commissions"));
+ return true;
 }
 AActor* UForestAlchemy::FindFocus() const
 {
@@ -192,13 +268,15 @@ AActor* UForestAlchemy::FindFocus() const
   if(GetWorld()->LineTraceSingleByChannel(Hit,Eye,Mesh->Bounds.Origin,ECC_Visibility,Params))return;
   Best=Actor;BestDistance=Distance;
  };
- const bool bAtLimit=GetMaxDailyDraws()>0 && GetTodayDrawCount()>=GetMaxDailyDraws();
- if(bAtLimit)for(const auto& C:Cauldrons)if(C.IsValid())Consider(C.Get(),C->FindComponentByClass<UStaticMeshComponent>());
- if(!bAtLimit || !Best)for(const auto& B:Bottles)if(!Save || !Save->ClaimedBottles.Contains(B.Key))Consider(B.Actor.Get(),B.Mesh.Get());
- if(!bAtLimit)for(const auto& C:Cauldrons)if(C.IsValid())Consider(C.Get(),C->FindComponentByClass<UStaticMeshComponent>());
+ // Exclude unavailable actions before comparing distance. A pot cannot win a morning draw.
+ if(ForestOpening::CanDraw(GetTodayDrawCount(),GetMaxDailyDraws()))
+  for(const auto& B:Bottles)if(Save && B.Actor.IsValid() && !Save->ClaimedBottles.Contains(B.Key) &&
+    !GetDefault<UForestAlchemyRules>()->RequiredBottleTags.ContainsByPredicate([&B](FName Tag){return !B.Actor->ActorHasTag(Tag);}))
+    Consider(B.Actor.Get(),B.Mesh.Get());
+ if(CanStartBrewing())for(const auto& C:Cauldrons)if(C.IsValid())Consider(C.Get(),C->FindComponentByClass<UStaticMeshComponent>());
  return Best;
 }
-void UForestAlchemy::Interact(){AActor* Actor=FindFocus();if(!Actor)return;if(ForestAlchemy::IsBottle(Actor->FindComponentByClass<UStaticMeshComponent>())){if(GetMaxDailyDraws()==0 || GetTodayDrawCount()<GetMaxDailyDraws())TakeBottle(Actor);}else OpenWorkbench();}
+void UForestAlchemy::Interact(){AActor* Actor=FindFocus();if(!Actor)return;if(ForestAlchemy::IsBottle(Actor->FindComponentByClass<UStaticMeshComponent>())){if(ForestOpening::CanDraw(GetTodayDrawCount(),GetMaxDailyDraws()))TakeBottle(Actor);}else OpenWorkbench();}
 bool UForestAlchemy::TakeBottle(AActor* Actor)
 {
  if(IsCampaignCompleted() || !Save || PendingResult() || !SyncDay() || FindFocus()!=Actor)return false;auto* B=Bottles.FindByPredicate([Actor](const FBottle& Row){return Row.Actor.Get()==Actor;});if(!B || Save->ClaimedBottles.Contains(B->Key))return false;
@@ -220,7 +298,8 @@ bool UForestAlchemy::TakeBottle(AActor* Actor)
  const bool bNewDiscovery=!Save->DiscoveredMajorIds.Contains(Card.Id);if(bNewDiscovery)Save->DiscoveredMajorIds.Add(Card.Id);
  if(!Persist()){Save->Majors.Pop();Save->ClaimedBottles.Pop();if(bNewDiscovery)Save->DiscoveredMajorIds.Remove(Card.Id);Tell(TEXT("保存失败，药瓶没有被取走，请重试。"));return false;}
  ApplyBottleState(*B,true);
- Tell(FString::Printf(TEXT("瓶中显出：%s · %s。已收进背包「今日大牌」（%d/%d）。"),*Card.Id.ToString(),*Card.Name,GetTodayDrawCount(),GetMaxDailyDraws()));
+ if(GetDay()==1 && HasOpeningProgress(TEXT("viewed")))SaveOpeningProgress(TEXT("more"));
+ ToastUntil=0;
  OpenMajorDrawReveal(Card);
  return true;
 }
@@ -242,7 +321,12 @@ void UForestAlchemy::CloseMajorDrawReveal()
 {
  if(!DrawReveal)return;
  DrawReveal->RemoveFromParent();DrawReveal=nullptr;
- if(auto* PC=Player.Get()){PC->SetInputMode(FInputModeGameOnly());PC->bShowMouseCursor=bDrawOldCursor;}
+ if(auto* PC=Player.Get())
+ {
+  PC->bShowMouseCursor=bDrawOldCursor;
+  if(APawn* Pawn=PC->GetPawn())if(auto* View=Pawn->FindComponentByClass<UForestIsometricPlayer>()){View->RefreshGameplayInput();return;}
+  PC->SetInputMode(FInputModeGameOnly());
+ }
 }
 void UForestAlchemy::Tick(float DT)
 {
@@ -254,13 +338,11 @@ void UForestAlchemy::Tick(float DT)
  if(IsCampaignCompleted() && !bEpilogueAttempted && !PendingResult())StartEpilogue();
  if(IsCampaignCompleted()){Focus.Reset();if(Notice)Notice->SetVisibility(ESlateVisibility::Collapsed);if(!IsWorkbenchOpen())OpenWorkbench();return;}
  if(!SyncDay())return;ScanTime+=DT;SpawnTime+=DT;if(ScanTime>=.75f){ScanTime=0;Discover();}if(bNeedsCabinSpawn && SpawnTime>=.5f){SpawnTime=0;StartInCabin();}
- Focus=FindFocus();const bool bFocusedBottle=Focus.IsValid() && ForestAlchemy::IsBottle(Focus->FindComponentByClass<UStaticMeshComponent>());
- const bool bAtLimit=GetMaxDailyDraws()>0 && GetTodayDrawCount()>=GetMaxDailyDraws();
- if(Input && Input->KeyBindings.Num())Input->KeyBindings[0].bConsumeInput=Focus.IsValid() && !(bFocusedBottle && bAtLimit);
+ Focus=FindFocus();
+ if(Input && Input->KeyBindings.Num())Input->KeyBindings[0].bConsumeInput=Focus.IsValid();
  if(Notice && Notice->Text.IsValid())
  {
-  FString Message;if(GetWorld()->GetTimeSeconds()<ToastUntil)Message=Toast;
-  else if(Focus.IsValid())Message=bFocusedBottle?(bAtLimit?FString::Printf(TEXT("今日的日运已抽完 %d/%d · 按 B 查看"),GetTodayDrawCount(),GetMaxDailyDraws()):GetTodayDrawCount()==0 && GetMaxDailyDraws()>0?FString::Printf(TEXT("药瓶能抽出今日的日运牌，夜里合成时可改变元素效果。按 E 抽一张 · 0/%d"),GetMaxDailyDraws()):GetMaxDailyDraws()>0?FString::Printf(TEXT("E　从药瓶抽取日运 · %d/%d"),GetTodayDrawCount(),GetMaxDailyDraws()):FString::Printf(TEXT("E　从药瓶抽取日运 · 今日已抽 %d 张"),GetTodayDrawCount())):TEXT("E　进入夜间合成台");
+  const FString Message=GetWorld()->GetTimeSeconds()<ToastUntil?Toast:FString();
   Notice->Text->SetText(FText::FromString(ForestLanguage::Display(Message)));Notice->SetVisibility(Message.IsEmpty() || OtherMenuOpen() || IsWorkbenchOpen()?ESlateVisibility::Collapsed:ESlateVisibility::HitTestInvisible);
  }
 }
@@ -302,30 +384,36 @@ bool UForestAlchemy::RecordConversationAcceptance(FName NpcId,int32 ExpectedDay)
  if(!Save || IsNpcDisconnected(NpcId) || IsCampaignCompleted() || PendingResult() || Id<=0 || GetDay()!=ExpectedDay || !Dialogue || !Dialogue->IsWaiting() || Dialogue->GetActiveNpcId()!=NpcId)return false;
  if(IsCommissionAccepted(Id))return true;
  Save->AcceptedCommissions.Add(Id);if(!Persist()){Save->AcceptedCommissions.Remove(Id);Status=TEXT("接取保存失败，尚未登记，请重试。");return false;}
- Tell(TEXT("委托已接取 · 已记入委托手札 · 按 K 查阅\n收集材料后回小屋，在合成台调配并封瓶。展示物品不能交付委托。"));return true;
+ Tell(ForestLanguage::Pick(TEXT("委托已记入手札。入夜后回小屋调药，封瓶即交付。"),TEXT("Commission recorded. Brew in your cabin at night and seal the bottle to deliver it.")));return true;
 }
 FString UForestAlchemy::TaskStatusForNpc(FName NpcId) const
 {
  const int32 Id=CommissionForNpc(NpcId);
- if(IsNpcDisconnected(NpcId))return TEXT("委托线已终止 · 对方仍在森林中，但不再托付新任务。K 查看委托手札。");
- if(IsCommissionResolved(Id))return TEXT("今日委托已封瓶 · 今日仍有效的委托全部完成后，破晓时揭示结果。展示物品仅用于交流。");
- return IsCommissionAccepted(Id)?TEXT("已接取 · 回小屋，在合成台调配并封瓶；无需把背包物品交给对方。按 K 查阅委托手札。"):
- TEXT("对话中了解需求并答应承担后，系统会自动登记并提示；只是询问或展示物品不会接取。");
+ if(IsNpcDisconnected(NpcId))return ForestLanguage::Pick(TEXT("已不再委托"),TEXT("No further commissions"));
+ if(IsCommissionResolved(Id))return ForestLanguage::Pick(TEXT("今日已封瓶"),TEXT("Sealed for today"));
+ return IsCommissionAccepted(Id)?ForestLanguage::Pick(TEXT("已接下委托 · K 手札"),TEXT("Accepted · K Journal")):FString();
 }
 FString UForestAlchemy::TaskJournal() const
 {
- if(!Save)return TEXT("委托记录正在读取，请稍后再看。");
- FString Out=TEXT("接取后的委托才会记在这里。收集元素材料，回小屋的合成台选择委托、调配并封瓶；不需要把原料拿给 NPC。\n\n");
- auto* G=GetWorld()->GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>();bool Any=false;
- if(G)for(const auto& C:G->GetCommissions())if(IsCommissionAccepted(C.OrderIndex))
+ if(!Save)return ForestLanguage::Pick(TEXT("正在翻找记录……"),TEXT("Opening journal…"));
+ FString Out;
+ auto* G=GetWorld()->GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>();
+ if(G)for(int32 Day=GetDay();Day>0;--Day)
  {
-  const bool bSealed=IsCommissionResolved(C.OrderIndex);
-  const bool bAwaitingDawn=bSealed && C.CustomerOrderIndex==GetDay() && !IsDayResolved(GetDay());
-  Any=true;Out+=FString::Printf(TEXT("第 %d 天 · %s · %s\n%s\n%s\n\n"),C.CustomerOrderIndex,*C.Customer,bAwaitingDawn?TEXT("已封瓶"):bSealed?TEXT("已结算"):TEXT("待合成"),*C.Wish,bAwaitingDawn?TEXT("今日仍有效的委托全部封瓶后，破晓时一同揭示结果。"):bSealed?TEXT("结果已记录。"):TEXT("下一步：收集材料 → 回小屋合成台 → 选择此委托 → 调配并确认封瓶。"));
+  FString Entries;
+  for(const auto& C:G->GetCommissions())
+  {
+   if(C.CustomerOrderIndex!=Day || !IsCommissionAccepted(C.OrderIndex))continue;
+   const bool Sealed=IsCommissionResolved(C.OrderIndex);
+   const FString State=!Sealed?ForestLanguage::Pick(TEXT("待调配"),TEXT("To brew")):
+    Day==GetDay() && !IsDayResolved(Day)?ForestLanguage::Pick(TEXT("已封瓶"),TEXT("Sealed")):ForestLanguage::Pick(TEXT("已完成"),TEXT("Complete"));
+   Entries+=ForestLanguage::Display(C.Customer)+TEXT("  ·  ")+State+TEXT("\n")+ForestLanguage::Display(C.Wish)+TEXT("\n\n");
+  }
+  if(!Entries.IsEmpty())Out+=FString::Format(*ForestLanguage::Pick(TEXT("第 {0} 天\n\n"),TEXT("Day {0}\n\n")),{Day})+Entries;
  }
- for(const auto& R:Save->Brews)if(R.WorldOutcome.bDisconnected && R.Day<GetDay())Out+=R.Customer+TEXT(" · 委托线已终止\n")+R.WorldOutcome.NpcFact+TEXT("\n\n");
- if(!Any)Out+=TEXT("还没有接取委托。与森林里的同伴交谈，了解需求并答应承担后，委托会自动记在这里。\n\n");
- Out+=TEXT("未断线的同伴每天各有一份新委托。当天仍有效的委托均在合成台封瓶后，破晓时逐页查看当天结算；第三天结算后进入结局。");return Out;
+ for(const auto& R:Save->Brews)if(R.WorldOutcome.bDisconnected && R.Day<GetDay())
+  Out+=ForestLanguage::Display(R.Customer)+ForestLanguage::Pick(TEXT(" · 已不再委托\n"),TEXT(" · No further commissions\n"));
+ return Out.IsEmpty()?ForestLanguage::Pick(TEXT("还没人托你办事。"),TEXT("No commissions yet.")):Out.TrimEnd();
 }
 TArray<FAlchemyCommissionDefinition> UForestAlchemy::Commissions() const
 {
@@ -369,6 +457,8 @@ void UForestAlchemy::ResumeWorkbenchGuide()
 void UForestAlchemy::OpenWorkbench()
 {
  if(OtherMenuOpen() || IsWorkbenchOpen() || !Save)return;
+ // Reopening a receipt or the epilogue must work even after the clock resets.
+ if(!PendingResult() && !IsCampaignCompleted() && !CanStartBrewing())return;
  if(Notice)Notice->SetVisibility(ESlateVisibility::Collapsed);
  if(PendingResult() || IsCampaignCompleted())
  {
@@ -389,7 +479,7 @@ void UForestAlchemy::CloseWorkbench(){if(bGuideSuspended){if(auto* Book=GetWorld
 void UForestAlchemy::RefreshUI(){if(auto* Archive=GetWorld()->GetGameInstance()->GetSubsystem<UForestEndingArchive>())Archive->Capture(this);if(IsWorkbenchOpen())Workbench->Refresh();}
 void UForestAlchemy::ConfirmBrew()
 {
- if(IsCampaignCompleted() || !IsWorkbenchOpen() || PendingResult())return;
+ if(!IsWorkbenchOpen() || !CanStartBrewing())return;
  FAlchemyEvaluationResult Result;if(Sequence.IsEmpty() || !Evaluate(Result) || !Result.bValid){Status=TEXT("请先选择委托并放入材料。");RefreshUI();return;}
  FAlchemyCommissionDefinition Comm;if(!CurrentCommission(Comm) || Sequence.Num()>Comm.SlotCount || Result.CostUsed>5){Status=TEXT("槽位或额度超出限制，请重新调配。");bConfirming=false;RefreshUI();return;}
  if(!bConfirming){bConfirming=true;Status=TEXT("确认将消耗槽内的元素小物及大牌，并在此交付当前委托。今日仍有效的委托全部结算后才会结束当天。再次点击「确认封瓶」继续。");RefreshUI();return;}
@@ -461,9 +551,7 @@ void UForestAlchemy::HandleConsequence(UForestConsequenceRequest* Context,bool b
  FString Story=Text.TrimStartAndEnd();const bool Good=bSuccess && Story.Len()>=80 && Story.Len()<=(Context->bEnglishConsequence?2400:1800) && (!Context->bEnglishConsequence || DialogueOutputLanguage::IsEnglishProse(Story)) && !Story.Contains(TEXT("```"));
  R->bNarrativeFallback=!Good;
  if(Good)R->NarrativeFor(ForestLanguage::IsEnglish())=Story;
- else if(Context->bEnglishConsequence)R->NarrativeFor(ForestLanguage::IsEnglish())=TEXT("The result of this brew has been recorded. Its story could not be generated; the saved elemental values and world outcomes remain unchanged. Today’s consequences take effect only after all of today’s active commissions have been sealed.");
- else if(R->WorldOutcome.Revision)R->NarrativeFor(ForestLanguage::IsEnglish())=R->WorldOutcome.TaskFact+TEXT("\n\n")+R->WorldOutcome.NpcFact;
- else R->NarrativeFor(ForestLanguage::IsEnglish())=FString::Printf(TEXT("【物理结算记录】评级为【%s】，灵验度 %.2f，偏离 %.2f，剂量比 %.0f%%。%s\n\n%s"),*R->Result.Verdict,R->Result.Projection,R->Result.PerpendicularCost,R->Result.DoseRatio*100,*R->Result.Reason,R->Day==3?TEXT("第三夜这份委托的交付已经记下。待今日全部委托结算后，三日旅程才结束。"):TEXT("这份委托的结果已经记下。待今日全部委托结算后，这些影响才会随新一天展开。"));
+ else R->NarrativeFor(Context->bEnglishConsequence)=ForestNarrativePrompt::PublicResult(*R,Context->bEnglishConsequence);
  if(R->WorldOutcome.bDisconnected && R->NoticeFor(ForestLanguage::IsEnglish()).IsEmpty()){Persist();StartPlayerNotice(Context);return;}
  bNarrativePending=false;Context->Owner.Reset();ConsequenceRequest=nullptr;
  Status=Persist()?TEXT(""):TEXT("结果保存失败，请点击继续重试；不会再次扣料。");RefreshUI();

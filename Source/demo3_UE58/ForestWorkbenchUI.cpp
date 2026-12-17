@@ -107,32 +107,38 @@ void UForestBrewWidget::BuildWorkbench()
  Language->AddSlot()[SNew(SBox).IsEnabled(!PendingLanguage.Pending.IsEmpty())[Button(ForestLanguage::Translate(TEXT("确认切换 / Apply")),FOnClicked::CreateLambda([this](){if(ForestLanguage::Confirm(PendingLanguage.Pending)){PendingLanguage.Cancel();LanguageError.Reset();}else LanguageError=ForestLanguage::Translate(TEXT("语言设置保存失败，原语言不变。 / Could not save the language setting; the current language is unchanged."));Refresh();return FReply::Handled();}))]];
  Language->AddSlot()[Button(ForestLanguage::Translate(TEXT("取消 / Cancel")),FOnClicked::CreateLambda([this](){PendingLanguage.Cancel();LanguageError.Reset();Refresh();return FReply::Handled();}))];
  Body->AddSlot().AutoHeight().Padding(0,0,0,8)[Language];
- Body->AddSlot().AutoHeight().Padding(0,0,0,8)[Text(L(ForestLanguage::Translate(TEXT("界面、图鉴和AI输出会按所选语言切换。旧物品与旧结算的译文按需生成，中文原文保留。")),TEXT("UI, guides and AI output use the selected language. Older items and result records are translated when needed; Chinese originals are preserved.")),12,Muted)];
  if(!LanguageError.IsEmpty())Body->AddSlot().AutoHeight()[Text(LanguageError,13)];
  }
  auto Bag=SNew(SVerticalBox);Bag->AddSlot().AutoHeight()[Text(L(ForestLanguage::Translate(TEXT("背包")),TEXT("Inventory")),22)];
- Bag->AddSlot().AutoHeight().Padding(0,7,0,12)[Text(L(ForestLanguage::Translate(TEXT("点击物品拿到工作台；取回后按元素与点数归位。")),TEXT("Click an item to place it on the workbench. Returned items are sorted by element and value.")),13,Muted)];
  const FString Names[]={L(ForestLanguage::Translate(TEXT("火元素")),TEXT("Fire")),L(ForestLanguage::Translate(TEXT("风元素")),TEXT("Wind")),L(ForestLanguage::Translate(TEXT("水元素")),TEXT("Water"))};
- for(int32 E=0;E<3;++E){Bag->AddSlot().AutoHeight().Padding(0,8,0,7)[Text(FString(Names[E])+L(ForestLanguage::Translate(TEXT(" · 从小到大")),TEXT(" · lowest value first")),16)];auto Grid=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,6));int32 Count=0;
+ for(int32 E=0;E<3;++E){Bag->AddSlot().AutoHeight().Padding(0,8,0,7)[Text(FString(Names[E]),16)];auto Grid=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,6));int32 Count=0;
   for(const auto& C:Available)if(C.Card.Type==EAlchemyCardType::Pip && Element(C)==E){++Count;
    auto Tile=SNew(SVerticalBox);Tile->AddSlot().AutoHeight().HAlign(HAlign_Center)[Picture(C,180,49)];Tile->AddSlot().AutoHeight().Padding(0,7,0,0)[Text(C.Name,12,Light,bCompact?96.f:90.f)];Tile->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,7,0,0)[Text(FString::Format(TEXT("{0}{1}"),{E==0?L(ForestLanguage::Translate(TEXT("火")),TEXT("Fire ")):E==1?L(ForestLanguage::Translate(TEXT("风")),TEXT("Wind ")):L(ForestLanguage::Translate(TEXT("水")),TEXT("Water ")),C.Card.PipValue}),14)];
    Grid->AddSlot()[SNew(SBox).WidthOverride(bCompact?112:106).MinDesiredHeight(115)[SNew(SButton).ButtonStyle(&Style(true)).ToolTipText(FText::FromString(ForestLanguage::Display(C.Description))).ContentPadding(FMargin(6)).OnClicked_Lambda([this,C](){if(Owner.IsValid())Owner->AddChoice(C);return FReply::Handled();})[Tile]]];
   }
-  if(!Count)Grid->AddSlot()[Text(L(ForestLanguage::Translate(TEXT("本组暂无可用物品")),TEXT("No items available in this group")),13,Muted)];
+  if(!Count)Grid->AddSlot()[Text(L(TEXT("暂无"),TEXT("None yet")),13,Muted)];
   Bag->AddSlot().AutoHeight()[Grid];
  }
  Bag->AddSlot().AutoHeight().Padding(0,22,0,10)[Text(L(ForestLanguage::Translate(TEXT("今天的日运")),TEXT("Today’s Fortunes")),20)];
  auto Majors=SNew(SHorizontalBox);int32 CardCount=0;
  for(const auto& C:Available)if(C.Key.StartsWith(TEXT("major:"))){++CardCount;auto Tile=SNew(SVerticalBox);Tile->AddSlot().AutoHeight().HAlign(HAlign_Center)[Picture(C,290)];Tile->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,8)[Text(C.Name,15)];
  Majors->AddSlot().AutoWidth().Padding(16,0)[SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>(TEXT("NoBorder"))).ContentPadding(FMargin(8)).ToolTipText(FText::FromString(ForestLanguage::Display(C.Description))).OnClicked_Lambda([this,C](){if(Owner.IsValid())Owner->AddChoice(C);return FReply::Handled();})[Tile]];}
- if(!CardCount)Majors->AddSlot().AutoWidth()[Text(L(ForestLanguage::Translate(TEXT("今天没有待放入的日运；可能已放上工作台或已使用。")),TEXT("No unused fortunes remain here today. They may already be on the workbench or have been used.")),13,Muted)];
+ if(!CardCount)Majors->AddSlot().AutoWidth()[Text(L(TEXT("暂无日运"),TEXT("No fortunes available")),13,Muted)];
  Bag->AddSlot().AutoHeight().HAlign(HAlign_Center)[Majors];Bag->AddSlot().AutoHeight().Padding(0,12)[Button(L(ForestLanguage::Translate(TEXT("翻书 · 查阅日运用法")),TEXT("Open Spellbook · Fortune Guide")),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->OpenMajorGuide();return FReply::Handled();}))];
- Bag->AddSlot().AutoHeight()[Text(L(ForestLanguage::Translate(TEXT("放上台的物品暂时离开待选区，确认封瓶后才会消耗。")),TEXT("Placed items leave the selection area temporarily. They are consumed only when you confirm sealing.")),13,Muted)];
  auto Desk=SNew(SVerticalBox);Desk->AddSlot().AutoHeight()[Text(L(ForestLanguage::Translate(TEXT("炼药工作台")),TEXT("Alchemy Workbench")),21)];
  auto Customers=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,6));for(const auto& C:(Preview?TArray<FAlchemyCommissionDefinition>():A->Commissions()))Customers->AddSlot()[Button(C.CharacterId==TEXT("blacksmith")?L(ForestLanguage::Translate(TEXT("Natta · 铁匠")),TEXT("Natta · Blacksmith")):C.CharacterId==TEXT("operator")?L(ForestLanguage::Translate(TEXT("Fawnia · 接线员")),TEXT("Fawnia · Messenger")):L(ForestLanguage::Translate(TEXT("Morganna · 小说家")),TEXT("Morganna · Novelist")),FOnClicked::CreateLambda([this,C](){if(Owner.IsValid())Owner->ChooseCommission(C.OrderIndex);return FReply::Handled();}))];
  Desk->AddSlot().AutoHeight().Padding(0,10)[Customers];
  Desk->AddSlot().AutoHeight().Padding(0,0,0,12)[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(ForestTheme::HeaderPaper).Padding(12)
-  [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Has?Comm.Wish+L(ForestLanguage::Translate(TEXT("\n委托标准交付后揭示，请根据对话与图鉴判断。")),TEXT("\nThe target is revealed after delivery. Use conversation clues and the field guide.")):L(ForestLanguage::Translate(TEXT("请先与同伴交谈并承担委托，再选择要调配的对象。")),TEXT("Talk with someone and take on a commission before choosing whom to brew for."))))).Font(ForestWorkbenchStyle::Font(16)).ColorAndOpacity(ForestTheme::Ink).AutoWrapText(true)]];
+  [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Has?ForestLanguage::Display(Comm.Wish):L(TEXT("先选一位委托人，看看她需要你帮什么忙。"),TEXT("Choose a name above to read her request."))))).Font(ForestWorkbenchStyle::Font(16)).ColorAndOpacity(ForestTheme::Ink).AutoWrapText(true)]];
+ if(!Preview && Has && A->GetDay()==1 && A->GetBrewRecords().IsEmpty())
+ {
+  const FString Lesson=A->bConfirming?
+   L(TEXT("再按一次确认封瓶就会交付。放进这瓶药的小物和日运会一起用掉。"),TEXT("Confirm to deliver this brew. The items and fortunes in it will be spent.")):
+   Sequence.IsEmpty()?L(TEXT("先点背包里的一件小物。它带来的火、风或水，会显示在锅里。"),TEXT("Choose an item in your bag. Watch the brew gain fire, wind or water.")):
+   Sequence.Num()==1?L(TEXT("再放一件小物，药性会相加。也可以试试日运，看看顺序会怎样改变结果。"),TEXT("Add another item to combine their strengths. Or try a fortune and see what changes when you move it.")):
+   L(TEXT("对照她的要求看看锅里的药性。封瓶前都能取回、换序，封好就算交付。"),TEXT("Compare the brew with her request. You can take items back or reorder them until you seal and deliver."));
+  Desk->AddSlot().AutoHeight().Padding(0,0,0,14)[Text(Lesson,17,Light)];
+ }
  Desk->AddSlot().AutoHeight().Padding(0,0,0,8)[Text(FString::Format(*L(ForestLanguage::Translate(TEXT("调配顺序 · 从左向右生效      {0} / {1} 项")),TEXT("Brewing order · left to right      {0} / {1} items")), {Sequence.Num(),SlotCount}),15)];
  auto Slots=SNew(SHorizontalBox);
  for(int32 I=0;I<SlotCount;++I){const bool Occupied=A->Sequence.IsValidIndex(I);auto Tile=SNew(SVerticalBox);
@@ -159,17 +165,17 @@ void UForestBrewWidget::BuildWorkbench()
  const int64 Total=FMath::Abs(int64(Final.Fire))+FMath::Abs(int64(Final.Wind))+FMath::Abs(int64(Final.Water));
  Copy->AddSlot().AutoHeight().Padding(0,8)[Text(FString::Format(*L(ForestLanguage::Translate(TEXT("药性总量 {0} / 24{1}")),TEXT("Total strength {0} / 24{1}")), {Total,Total>24?L(ForestLanguage::Translate(TEXT(" · 已超过上限")),TEXT(" · over the limit")):TEXT("")}),13)];
  // Preserve the existing rules budget without per-item cost clutter or changing balance.
- Copy->AddSlot().AutoHeight()[Text(FString::Format(*L(ForestLanguage::Translate(TEXT("本份仪轨开销 {0} / 5；不是客人的标准或评分。")),TEXT("Ritual cost {0} / 5; this is not the customer’s target or score.")), {Cost}),12,Muted)];
+ Copy->AddSlot().AutoHeight()[Text(FString::Format(*L(TEXT("仪轨开销  {0} / 5"),TEXT("Ritual cost  {0} / 5")), {Cost}),12,Muted)];
  auto Plot=SNew(SVerticalBox);Plot->AddSlot().AutoHeight()[Text(L(ForestLanguage::Translate(TEXT("当前试配 · 药性坐标")),TEXT("Live Brew · Elemental Coordinates")),16)];Plot->AddSlot().AutoHeight().Padding(0,8)[SNew(SBox).HeightOverride(290)[BrewGraph.ToSharedRef()]];
- Plot->AddSlot().AutoHeight()[Text(L(ForestLanguage::Translate(TEXT("亮点＝当前药性　淡紫虚线＝调配过程")),TEXT("Bright point = current brew; pale purple dashes = brewing path")),11,Muted)];
- if(Trace.ContainsByPredicate([](const auto& S){return S.bSubBefore||S.bSubAfter;}))Plot->AddSlot().AutoHeight()[Text(L(ForestLanguage::Translate(TEXT("青色虚线＝副锅独立变化；并回后才改变主锅。")),TEXT("Cyan dashes = separate side-cauldron changes; the main cauldron changes only on merging.")),11,Muted)];
+ if(bGuideExpanded)Plot->AddSlot().AutoHeight()[Text(L(ForestLanguage::Translate(TEXT("亮点＝当前药性　淡紫虚线＝调配过程")),TEXT("Bright point = current brew; pale purple dashes = brewing path")),11,Muted)];
+ if(bGuideExpanded && Trace.ContainsByPredicate([](const auto& S){return S.bSubBefore||S.bSubAfter;}))Plot->AddSlot().AutoHeight()[Text(L(ForestLanguage::Translate(TEXT("青色虚线＝副锅独立变化；并回后才改变主锅。")),TEXT("Cyan dashes = separate side-cauldron changes; the main cauldron changes only on merging.")),11,Muted)];
  auto CopyPanel=SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(ForestWorkbenchStyle::Color(TEXT("221E16AA"))).Padding(15)[Copy];
  if(bCompact){Desk->AddSlot().AutoHeight().Padding(0,16)[CopyPanel];Desk->AddSlot().AutoHeight()[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(ForestWorkbenchStyle::Color(TEXT("172C25FF"))).Padding(14)[Plot]];}
  else Desk->AddSlot().AutoHeight().Padding(0,16)[SNew(SHorizontalBox)
   +SHorizontalBox::Slot().FillWidth(.43f).Padding(0,0,12,0).VAlign(VAlign_Top)[CopyPanel]
   +SHorizontalBox::Slot().FillWidth(.57f)[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(ForestWorkbenchStyle::Color(TEXT("172C25FF"))).Padding(12)[Plot]]];
  // Existing general modifiers remain available, but no longer compete with finite inventory.
- Desk->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0,12,0,0)[Button(bGuideExpanded?L(ForestLanguage::Translate(TEXT("收起调配说明与通用修饰")),TEXT("Hide brewing help and modifiers")):L(ForestLanguage::Translate(TEXT("调配说明与通用修饰")),TEXT("Brewing Help and Modifiers")),FOnClicked::CreateLambda([this](){bGuideExpanded=!bGuideExpanded;Refresh();return FReply::Handled();}),true)];
+ Desk->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0,12,0,0)[Button(bGuideExpanded?L(TEXT("收起说明"),TEXT("Hide guide")):L(TEXT("调药方法与修饰牌"),TEXT("Brewing guide & modifiers")),FOnClicked::CreateLambda([this](){bGuideExpanded=!bGuideExpanded;Refresh();return FReply::Handled();}),true)];
  if(bGuideExpanded){Desk->AddSlot().AutoHeight().Padding(0,10)[Text(L(ForestLanguage::Translate(TEXT("从背包拿出材料，按从左到右的顺序试配。每项占一槽，日运改变当时锅里的药性。取回、换序和退出不会消耗；确认封瓶才交付。当天全部有效委托完成后才换天。")),TEXT("Take ingredients from your inventory and arrange them from left to right. Each item uses one slot; fortunes change the brew as the sequence runs. Returning, reordering or closing consumes nothing. Confirm sealing to deliver. The day advances only after all active commissions for today are completed.")),14)];auto Courts=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,6));for(const auto& C:All)if(C.Key.StartsWith(TEXT("court:")))Courts->AddSlot()[Button(C.Name,FOnClicked::CreateLambda([this,C](){if(Owner.IsValid())Owner->AddChoice(C);return FReply::Handled();}))];Desk->AddSlot().AutoHeight()[Courts];}
 
  auto Footer=SNew(SHorizontalBox);

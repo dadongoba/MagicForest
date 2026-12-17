@@ -10,6 +10,7 @@
 class UInputComponent;class APlayerController;class UStaticMeshComponent;class UForestAlchemy;class UForestMajorDrawWidget;
 struct FForestMagicItem;
 class SForestBrewGraph;
+class SForestDawnJournal;
 class STextBlock;class SVerticalBox;class SBox;class SBorder;
 
 /** Future restrictions are data, not an LLM decision. Empty allowlists accept any major and any of the seven bound workbench bottles. */
@@ -111,9 +112,7 @@ private:
  bool bCompact=false;
  bool bGuideExpanded=false;
  bool bLanguageSettingsOpen=false;
- bool bShowSettlementDetails=false;
- FString SettlementReceiptId;
- int32 SettlementPageIndex=0;
+ TSharedPtr<SForestDawnJournal> DawnJournal;
  bool bEndingPreview=false;
  TArray<FForestBrewRecord> PreviewRecords;
  int32 EndingPageIndex=0;
@@ -178,6 +177,10 @@ public:
  UFUNCTION(BlueprintPure,Category="Alchemy|Daily") bool IsCampaignCompleted() const;
  void ExitJourney();
  bool IsWorkbenchOpen() const;
+ bool CanStartBrewing() const;
+ bool HasBottleFocus() const;
+ bool TutorialBottle(FVector& Location,bool& InReach) const;
+ bool CabinHints(FString& Task,FString& Action) const;
  void OpenMajorGuide();
  void CloseMajorDrawReveal();
  bool IsMajorDrawRevealOpen() const;

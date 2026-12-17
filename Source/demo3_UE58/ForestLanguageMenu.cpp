@@ -24,7 +24,6 @@ TSharedRef<SWidget> UForestLanguageMenuWidget::RebuildWidget()
  SetIsFocusable(true);auto Text=[](const FString& Value,int Size){return SNew(STextBlock).Text(FText::FromString(Value)).Font(ForestTheme::Font(Size)).ColorAndOpacity(ForestTheme::Ink).AutoWrapText(true);};
  auto Body=SNew(SVerticalBox);
  Body->AddSlot().AutoHeight().Padding(0,0,0,16)[Text(TEXT("语言 / Language"),24)];
- Body->AddSlot().FillHeight(1)[SNew(SScrollBox)+SScrollBox::Slot()[Text(TEXT("选择界面、图鉴和 AI 叙事的语言。确认后生效；取消保留当前语言。\n\nChoose the language for the interface, guides and AI stories. Apply to confirm; Cancel keeps your current language."),18)]];
  auto Choices=SNew(SHorizontalBox);
  for(const FString L:{FString(TEXT("zh-Hans")),FString(TEXT("en"))})Choices->AddSlot().FillWidth(1).Padding(0,12,8,12)[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ButtonColorAndOpacity_Lambda([this,L](){return Pending==L?ForestTheme::SelectedPaper:FLinearColor::White;}).OnClicked_Lambda([this,L](){Pending=L;Error.Reset();return FReply::Handled();})[Text(L==TEXT("en")?TEXT("English"):TEXT("中文"),20)]];
  Body->AddSlot().AutoHeight()[Choices];
@@ -33,9 +32,9 @@ TSharedRef<SWidget> UForestLanguageMenuWidget::RebuildWidget()
  Actions->AddSlot().FillWidth(1).Padding(0,0,8,0)[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).OnClicked_Lambda([this](){if(Owner.IsValid())Owner->Close();return FReply::Handled();})[Text(TEXT("取消 / Cancel"),18)]];
  Actions->AddSlot().FillWidth(1)[SNew(SButton).ButtonStyle(&ForestTheme::PrimaryButton()).IsEnabled_Lambda([this](){return !Pending.IsEmpty();}).OnClicked_Lambda([this](){if(ForestLanguage::Confirm(Pending)){if(Owner.IsValid())Owner->Close();}else Error=TEXT("无法保存语言设置 / Could not save the language setting");return FReply::Handled();})[SNew(STextBlock).Text(FText::FromString(TEXT("确认 / Apply"))).Font(ForestTheme::Font(18)).ColorAndOpacity(ForestTheme::OnMoss)]];
  Body->AddSlot().AutoHeight()[Actions];
- return SNew(SOverlay)+SOverlay::Slot()[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(FLinearColor(0,0,0,.65f))]+SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(16)[SAssignNew(Frame,SBox).WidthOverride(620).HeightOverride(430)[SNew(SForestPaperBorder).Padding(28)[Body]]];
+ return SNew(SOverlay)+SOverlay::Slot()[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(FLinearColor(0,0,0,.12f))]+SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(16)[SAssignNew(Frame,SBox).WidthOverride(438)[SNew(SForestSlip).Padding(28)[SNew(SScrollBox)+SScrollBox::Slot()[Body]]]];
 }
-void UForestLanguageMenuWidget::NativeTick(const FGeometry& G,float DT){Super::NativeTick(G,DT);const auto S=G.GetLocalSize();if(Frame && S.X>0 && S.Y>0){Frame->SetWidthOverride(FMath::Max(1.f,FMath::Min(620.f,float(S.X)-32)));Frame->SetHeightOverride(FMath::Max(1.f,FMath::Min(430.f,float(S.Y)-32)));}}
+void UForestLanguageMenuWidget::NativeTick(const FGeometry& G,float DT){Super::NativeTick(G,DT);const auto S=G.GetLocalSize();if(Frame && S.X>0 && S.Y>0){Frame->SetWidthOverride(FMath::Max(1.f,FMath::Min(438.f,float(S.X)-32)));Frame->SetMaxDesiredHeight(FMath::Max(1.f,float(S.Y)-32));}}
 FReply UForestLanguageMenuWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(E.GetKey()==EKeys::Escape){if(Owner.IsValid())Owner->Close();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}
 void UForestLanguageMenu::Tick(float)
 {

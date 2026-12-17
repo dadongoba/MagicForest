@@ -2,6 +2,8 @@
 #if WITH_EDITOR
 #include "ForestAlchemy.h"
 #include "ForestNPCInteraction.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Engine/World.h"
 #include "Engine/GameInstance.h"
@@ -9,6 +11,7 @@
 #include "Slate/WidgetRenderer.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Interfaces/ISlateRHIRendererModule.h"
+#include "Interfaces/ISlateNullRendererModule.h"
 #include "Modules/ModuleManager.h"
 #include "RenderingThread.h"
 #include "RHI.h"
@@ -62,12 +65,48 @@ FString UForestLanguageChecks::CaptureLayoutChecks()
 FString UForestLanguageChecks::CaptureNpcLayoutChecks()
 {
 #if WITH_EDITOR
+ // Explicitly separate state-only tests from screenshot acceptance.
+ if(GUsingNullRHI && FParse::Param(FCommandLine::Get(),TEXT("ForestCheckPanelState")))
+ {
+  auto& NullModule=FModuleManager::LoadModuleChecked<ISlateNullRendererModule>(TEXT("SlateNullRenderer"));
+  if(!FSlateApplication::IsInitialized())FSlateApplication::InitializeAsStandaloneApplication(NullModule.CreateSlateNullRenderer());
+  else if(!FSlateApplication::Get().GetRenderer())FSlateApplication::Get().InitializeRenderer(NullModule.CreateSlateNullRenderer());
+  auto* TestWorld=UWorld::CreateWorld(EWorldType::Game,false,FName(TEXT("NpcPanelStateFixture")));
+  TestWorld->SetGameInstance(NewObject<UGameInstance>());
+  bool Valid=true;
+  for(const FString Lang:{FString(TEXT("zh-Hans")),FString(TEXT("en"))})
+   ForestLanguage::WithPreviewLanguage(Lang,[&](){
+    auto* PanelWidget=NewObject<UForestNPCInteractionWidget>(TestWorld);
+    if(!PanelWidget->Initialize()){Valid=false;return;}
+    const auto SlateRoot=PanelWidget->TakeWidget();
+    auto Hidden=[&](){return PanelWidget->Root.IsValid() && PanelWidget->Root->GetVisibility()==EVisibility::Collapsed;};
+    Valid &= Hidden();
+    auto CheckClose=[&](){
+     Valid &= !Hidden();
+     PanelWidget->HidePanel();
+     PanelWidget->HidePanel();
+     Valid &= Hidden();
+    };
+    PanelWidget->ShowFinderSelection();CheckClose();
+    PanelWidget->ShowFinderConfirmation(TEXT("Natta"),{});CheckClose();
+    PanelWidget->ShowTravel(TEXT("Natta"),TEXT("Test"),TEXT("Test"));CheckClose();
+    PanelWidget->ShowConversation(TEXT("Natta"),TEXT("Test"),TEXT(""),false);
+    PanelWidget->ShowHistory(TEXT("Natta"),TEXT("Test"));
+    Valid &= PanelWidget->IsReadingHistory() && PanelWidget->HistoryText->GetText().ToString()==TEXT("Test");
+    PanelWidget->ShowConversation(TEXT("Natta"),TEXT("Test"),TEXT(""),false);
+    Valid &= !PanelWidget->IsReadingHistory();CheckClose();
+    PanelWidget->ShowFinderNotice(TEXT("Test"));CheckClose();
+   });
+  TestWorld->DestroyWorld(false);
+  return Valid?TEXT("{\"passed\":true,\"state_only\":true}"):TEXT("{\"passed\":false,\"state_only\":true}");
+ }
  if(GUsingNullRHI)return TEXT("{\"passed\":false,\"error\":\"real RHI required\"}");
  if(!FSlateApplication::IsInitialized()){auto& Module=FModuleManager::LoadModuleChecked<ISlateRHIRendererModule>(TEXT("SlateRHIRenderer"));FSlateApplication::InitializeAsStandaloneApplication(Module.CreateSlateRHIRenderer());}
  auto* W=UWorld::CreateWorld(EWorldType::Game,false,FName(TEXT("NpcLanguageLayoutFixture")));W->SetGameInstance(NewObject<UGameInstance>());
  const FString Before=ForestLanguage::Current(),Dir=FPaths::ProjectSavedDir()/TEXT("NpcLanguageLayoutChecks");IFileManager::Get().MakeDirectory(*Dir,true);FWidgetRenderer Renderer(false);bool Passed=true;TArray<TSharedPtr<FJsonValue>> Rows;
  for(const FString Locale:{FString(TEXT("zh-Hans")),FString(TEXT("en"))})ForestLanguage::WithPreviewLanguage(Locale,[&](){for(FVector2D Size:{FVector2D(1280,800),FVector2D(720,900)})for(int32 Panel=0;Panel<4;++Panel){
   auto* Widget=NewObject<UForestNPCInteractionWidget>(W);if(!Widget->Initialize()){Passed=false;continue;}auto Slate=Widget->TakeWidget();FString Long;
+  const bool IdleHidden=Widget->Root.IsValid() && Widget->Root->GetVisibility()==EVisibility::Collapsed;
   for(int I=0;I<12;++I)Long+=ForestLanguage::Pick(TEXT("这是一段用于检查滚动区域的长文本，按钮应当保留在固定位置。"),TEXT("This deliberately long passage checks scrolling while the controls stay in their reserved positions. "));
   if(Panel==0)Widget->ShowFinderSelection();
   if(Panel==1){TArray<FString> Items;for(int32 I=0;I<13;++I)Items.Add(FString::Printf(TEXT("Sample ingredient %d"),I+1));Widget->ShowFinderConfirmation(TEXT("Fawnia"),Items);Widget->ShowSelectedFee(Items[0]);Widget->FinderItemDescription->SetText(FText::FromString(Long));}
@@ -78,7 +117,14 @@ FString UForestLanguageChecks::CaptureNpcLayoutChecks()
   TArray<FColor> Pixels;RT->GameThread_GetRenderTargetResource()->ReadPixels(Pixels);bool OK=Pixels.Num()==int32(Size.X*Size.Y);TArray64<uint8> PNG;FString File=FString::Printf(TEXT("%s_%d_%d_panel%d.png"),*Locale,int32(Size.X),int32(Size.Y),Panel);if(OK){FImageUtils::PNGCompressImageArray(Size.X,Size.Y,Pixels,PNG);OK=FFileHelper::SaveArrayToFile(PNG,*(Dir/File));}
   TFunction<TSharedPtr<SWidget>(TSharedRef<SWidget>,FName)> Find=[&](TSharedRef<SWidget> Node,FName Tag)->TSharedPtr<SWidget>{if(Node->GetTag()==Tag)return Node;auto* Children=Node->GetChildren();for(int I=0;I<Children->Num();++I)if(auto Match=Find(Children->GetChildAt(I),Tag))return Match;return nullptr;};
   if(Panel==1||Panel==3){auto Button=Find(Slate,Panel==1?FName(TEXT("NpcFinderConfirm")):FName(TEXT("NpcDialogueSend")));OK&=Button.IsValid();if(Button){const auto G=Button->GetCachedGeometry();const auto P=G.GetAbsolutePosition(),S=G.GetAbsoluteSize();OK&=P.Y>=0 && P.Y+S.Y<=Size.Y && P.X>=0 && P.X+S.X<=Size.X;}}
-  Passed&=OK;auto Row=MakeShared<FJsonObject>();Row->SetStringField(TEXT("file"),File);Row->SetBoolField(TEXT("rendered_and_controls_in_view"),OK);Rows.Add(MakeShared<FJsonValueObject>(Row));Slate=SNullWidget::NullWidget;
+  const bool ActiveVisible=Widget->Root.IsValid() && Widget->Root->GetVisibility().IsVisible();
+  Widget->HidePanel();
+  const bool HiddenAfterClose=Widget->Root.IsValid() && Widget->Root->GetVisibility()==EVisibility::Collapsed;
+  Passed&=OK && IdleHidden && ActiveVisible && HiddenAfterClose;
+  auto Row=MakeShared<FJsonObject>();
+  Row->SetBoolField(TEXT("hidden_on_start_and_close"),IdleHidden && HiddenAfterClose);
+  Row->SetBoolField(TEXT("opened"),ActiveVisible);
+  Row->SetStringField(TEXT("file"),File);Row->SetBoolField(TEXT("rendered_and_controls_in_view"),OK);Rows.Add(MakeShared<FJsonValueObject>(Row));Slate=SNullWidget::NullWidget;
  }});
  W->DestroyWorld(false);auto Result=MakeShared<FJsonObject>();Result->SetBoolField(TEXT("passed"),Passed && Before==ForestLanguage::Current());Result->SetStringField(TEXT("type"),TEXT("actual NPC Slate, synthetic text/items, no gameplay or saves"));Result->SetArrayField(TEXT("frames"),Rows);FString Out;FJsonSerializer::Serialize(Result,TJsonWriterFactory<>::Create(&Out));return Out;
 #else

@@ -142,7 +142,7 @@ void SForestPaperBorder::Construct(const FArguments& Args)
 }
 void SForestPaperBorder::SetPadding(TAttribute<FMargin> InPadding)
 {
- if(!bArtworkVisible){SBorder::SetPadding(InPadding);return;}
+ if(!bArtworkVisible || bPlainCorner){SBorder::SetPadding(InPadding);return;}
  // Reserve room for the source edge and floral corner. The fixed right gutter
  // also protects descriptions that extend to the bottom of a large panel.
  // No previous-frame geometry is used, avoiding first-frame/resize oscillation.
@@ -172,7 +172,7 @@ int32 SForestPaperBorder::OnPaint(const FPaintArgs& Args,const FGeometry& Geomet
   const float S=FMath::Max(.001f,Scale);
   const float DX[]={0,320*S,W-320*S,W};
   const float DY[]={0,160*S,H-320*S,H};
-  const bool bFlower=W>=PaperFlowerMinWidth && H>=PaperFlowerMinHeight;
+  const bool bFlower=!bPlainCorner && W>=PaperFlowerMinWidth && H>=PaperFlowerMinHeight;
   if(CachedPaperSize!=Size)
   {
    CachedPaperSize=Size;PaperPositions.Reset();PaperUVs.Reset();PaperIndices.Reset();

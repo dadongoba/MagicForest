@@ -2,6 +2,22 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-17-02 晨间占卜、22 种牌面动效与结算手札
+
+基于 2063bee，合并下列 12 月 13 日及 17 日第一批界面工作。轻量启动工具仍留在本地。按[应用说明](Docs/ForestUI-20261217.md)合并并编译，沿用日运图、字体及关卡。无删除或迁移。
+
+- 新增 Source/demo3_UE58/Forest{MorningStyle,FortuneMotion,BrewNotes,DawnPages,DawnJournal}.h、ForestDawnJournal.cpp，Content/UI/Textures/DawnJournal/ 的 book、Day1–3、Natta、Morganna、Fawnia 共七张 PNG，Tools/Tests/Forest{FortuneMotion,BrewNotes,DawnPages}Tests.cpp。
+- 除前两批列出的界面文件外，修改同目录 Forest{Alchemy,DayClock,DayCycle,MajorDrawWidget,OpeningPolicy,Tutorial}.h、Forest{NPCDialogueSubsystem,NarrativePrompt}.h/.cpp、Forest{HistoryTranslation,Language}.cpp、Config/ForestUIText.en.json 与 Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/AlchemyGameplaySubsystem.cpp。更新上述应用说明。
+- Mac UE 5.8 单任务编译通过。核对 22 组编号、图像和双语配置，3982 次动效采样、144 条双语结果、手札分页、昼夜、教程、接取、世界后果与网关失败分支测试通过。未做实机画面、Windows 或在线模型验收。提交时待远端核验。
+
+## 2026-12-17-01：分区布局与寻人提示去重
+
+基线 2063bee，前置 2026-12-13-01。修改 Source/demo3_UE58/ 下 Forest{Alchemy,AlchemyUI,ElementCodex,ElementRegions,FrontEnd,HarvestMagic,LanguageLayoutCapture,LanguageMenu,MajorDrawWidget,Minimap,NPCInteraction,Tutorial,UITheme,WorkbenchUI}.cpp、Forest{HarvestMagic,NPCInteraction,UITheme}.h、demo3_UE58.Build.cs；新增 Tools/Editor/check_npc_panel_state.py 和 [应用说明](Docs/ForestUI-20261217.md)。按路径合并后重编，依赖原工程资源。Mac 编译、中英文无显卡显隐测试通过；未验收图形渲染和实机。待上传。
+
+## 2026-12-13-01：Air 轻量入口、右下快捷键、对话按钮与结算英文化
+
+基线 2063bee，前置 2026-12-12-04。修改 Source/demo3_UE58/ForestNPCInteraction.cpp、ForestNPCInteraction.h、ForestHarvestMagic.cpp、ForestWorldOutcome.cpp。本地另有 Tools/Air/launch.sh、Play-Air-Lite.command、Open-Air-Lite.command 和说明，未随本批上传。按路径合并，依赖完整 Air、UE 5.8.3 和 Xcode。无地图或资产变更。本机 Air 单任务编译通过，四个启动入口模拟核对通过；未启动 UE 实测画面、性能及整合后的昼夜系统。待上传。
+
 ## 2026-12-12-04：小屋教程门、昼夜系统与日运图鉴布局
 
 - **基线与依赖**：基于 `b6992a8` 和 2026-12-12-03，适用于 UE 5.8 完整工程及现有 Dreamscape DemoMap 和 Witch_House 关卡。

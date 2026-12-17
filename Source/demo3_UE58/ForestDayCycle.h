@@ -18,6 +18,8 @@ public:
  virtual void Tick(float DeltaTime) override;
  virtual bool IsTickableWhenPaused() const override { return true; }
  virtual TStatId GetStatId() const override;
+ // A lighting preview does not advance gameplay.
+ bool IsBrewingTime(int Day) const { return Clock.IsBrewingTime(Day); }
  double GetDisplayedSeconds() const { return PreviewSeconds.Get(Clock.Elapsed); }
 #if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
  bool SetPreview(const FString& Stage);

@@ -9,6 +9,9 @@ namespace ForestOpening
   bool DrawNote=false,RemainingNote=false,LeaveNote=false;
   int DrawCount=0,DrawGoal=3;
  };
+ // Filter interactions before measuring range. Zero is an uncapped daily draw.
+ inline bool CanDraw(int Count,int Limit){return Limit<=0 || Count<Limit;}
+ inline bool CanUsePot(bool Night,bool PendingCommission){return Night && PendingCommission;}
  inline bool FortuneQuotaMet(int DrawCount,int DrawGoal)
  {
   return DrawCount >= (DrawGoal > 0 ? DrawGoal : 3);
