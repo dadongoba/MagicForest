@@ -230,7 +230,7 @@ bool UForestAlchemy::CabinHints(FString& Task,FString& Action) const
   const FString Progress=Limit>0?FString::Printf(TEXT("  %d / %d"),Drawn,Limit):FString();
   Task=L(TEXT("晨间占卜"),TEXT("Morning fortunes"))+Progress+TEXT("\n")+
    (Drawn?L(TEXT("换一只还亮着的药瓶。每只瓶子一天只能抽一次。"),TEXT("Try another glowing bottle. Each holds one card per day.")):
-    L(TEXT("走到工作台旁，找一只发光的药瓶。锅要等到夜里才用得上。"),TEXT("Find a glowing bottle on the table. The cauldron is for tonight.")));
+    L(TEXT("走到工作台旁，找一只发光的药瓶。"),TEXT("Find a glowing bottle on the table.")));
   Action=Bottle?L(TEXT("E  抽取日运"),TEXT("E  Draw a fortune")):L(TEXT("WASD  走近药瓶"),TEXT("WASD  Walk to a bottle"));
   if(Drawn>0)Action+=L(TEXT("\nJ  魔法书 · B  背包"),TEXT("\nJ  Spellbook · B  Inventory"));
   if(!Night && GetDay()==1 && Drawn>0 && !HasOpeningProgress(TEXT("viewed")))
@@ -309,9 +309,7 @@ void UForestAlchemy::OpenMajorDrawReveal(const FAlchemyCardDefinition& Card)
  CloseMajorDrawReveal();
  DrawReveal=CreateWidget<UForestMajorDrawWidget>(PC);if(!DrawReveal)return;
  DrawReveal->Owner=this;
- FForestMajorGuide Guide;auto* GI=GetWorld()->GetGameInstance();const auto* Gameplay=GI?GI->GetSubsystem<UAlchemyGameplaySubsystem>():nullptr;
- const FString Effect=ForestAlchemyGuide::Major(Gameplay,Card.Id,Guide)?Guide.HowToUse:Card.Description;
- DrawReveal->Configure(Card.Id,ForestAlchemyGuide::Name(Card.Id,Card.Name),Effect,Card.Cost,GetDay(),GetTodayDrawCount(),GetMaxDailyDraws(),GetDay()==1 && GetTodayDrawCount()==1);
+ DrawReveal->Configure(Card.Id,ForestAlchemyGuide::Name(Card.Id,Card.Name),GetTodayDrawCount(),GetMaxDailyDraws(),GetDay()==1 && GetTodayDrawCount()==1);
  bDrawOldCursor=PC->bShowMouseCursor;
  DrawReveal->AddToViewport(120);
  FInputModeUIOnly Mode;Mode.SetWidgetToFocus(DrawReveal->TakeWidget());PC->SetInputMode(Mode);PC->bShowMouseCursor=true;
@@ -409,6 +407,10 @@ FString UForestAlchemy::TaskJournal() const
     Day==GetDay() && !IsDayResolved(Day)?ForestLanguage::Pick(TEXT("已封瓶"),TEXT("Sealed")):ForestLanguage::Pick(TEXT("已完成"),TEXT("Complete"));
    Entries+=ForestLanguage::Display(C.Customer)+TEXT("  ·  ")+State+TEXT("\n")+ForestLanguage::Display(C.Wish)+TEXT("\n\n");
   }
+  if(Day==1 && GetDay()==1 && !Entries.IsEmpty() && Save->Brews.IsEmpty())
+   Entries+=ForestLanguage::Pick(
+    TEXT("女巫的第一份委托\n先问清楚对方想用这瓶药做什么。就拿风来说，吹得起信纸的微风，未必能鼓起船帆。\n\n合上手札，按 J 翻开魔法书。对照元素图鉴里的用途，估一估她需要多强的魔法。"),
+    TEXT("A witch’s first commission\nAsk what she needs the potion to do. Take wind, for instance. A breeze that lifts a sheet of paper may not fill a sail.\n\nClose your journal and press J to open your spellbook. Match her request to the examples in the element guide to judge how strong the magic should be."));
   if(!Entries.IsEmpty())Out+=FString::Format(*ForestLanguage::Pick(TEXT("第 {0} 天\n\n"),TEXT("Day {0}\n\n")),{Day})+Entries;
  }
  for(const auto& R:Save->Brews)if(R.WorldOutcome.bDisconnected && R.Day<GetDay())

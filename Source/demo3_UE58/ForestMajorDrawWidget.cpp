@@ -8,6 +8,7 @@
 #include "ForestUITheme.h"
 #include "ForestMorningStyle.h"
 #include "ForestFortuneMotion.h"
+#include "ForestFortuneText.h"
 #include "Styling/CoreStyle.h"
 #include "InputCoreTypes.h"
 #include "Widgets/Images/SImage.h"
@@ -71,14 +72,11 @@ namespace
 }
 
 void UForestMajorDrawWidget::Configure(FName CardId, const FString& Name,
-    const FString& ShortEffect, int32 Cost, int32 Day, int32 Drawn, int32 Limit,
+    int32 Drawn, int32 Limit,
     bool bFirstDraw)
 {
     ShownCardId = CardId;
     ShownName = Name;
-    ShownEffect = ShortEffect;
-    ShownCost = Cost;
-    ShownDay = Day;
     ShownDrawn = Drawn;
     ShownLimit = Limit;
     bShowFirstDrawGuide = bFirstDraw;
@@ -141,16 +139,19 @@ void UForestMajorDrawWidget::Refresh()
       +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom)
        [SNew(SBox).MaxDesiredWidth(bCompact?238.f:305.f)[Label(ShownName,bCompact?31:42)]]
       +SHorizontalBox::Slot().AutoWidth().Padding(14,0,0,6).VAlign(VAlign_Bottom)[Label(ShownCardId.ToString(),20,Gold)]];
+    Details->AddSlot().AutoHeight().Padding(0,0,0,18)
+        [Label(ForestFortuneText::Verse(ShownCardId),21,Gold)];
     if(bShowFirstDrawGuide)
     {
         Details->AddSlot().AutoHeight().Padding(0,0,0,16)
             [Label(ForestLanguage::Pick(
-                TEXT("瓶口的微光在你手里折成了一张塔罗牌。今天的第一张日运，已经收进背包。\n\n夜里调药时，把它和小物放在一起，药性就会改变。翻开魔法书看看它的用法吧。"),
-                TEXT("The light folds into a card in your palm. Your first fortune is now in your bag.\n\nTonight, add it to a brew to change its effects. Open the spellbook to see what this card does.")),20)];
+                TEXT("瓶口的微光在你掌心化作一张塔罗牌。女巫把这份只在今天有效的魔法称为「日运」。\n\n牌已收进背包。翻开魔法书，看看书里是怎么记载它的吧。"),
+                TEXT("The glow takes the shape of a tarot card in your palm. A witch calls this gift a fortune. Its magic lasts just for today.\n\nThe card is in your bag. Open your spellbook to read about it.")),19)];
     }
-    else
+    if(!bShowFirstDrawGuide || (ShownLimit>0 && ShownDrawn>=ShownLimit))
     {
-        Details->AddSlot().AutoHeight().Padding(0,0,0,16)[Label(ShownEffect.IsEmpty()?ForestLanguage::Pick(TEXT("打开魔法书查看这张牌的具体作用。"),TEXT("Open the spellbook to read the full instructions for this card.")):ShownEffect,19)];
+        const FString Status=ForestFortuneText::DrawStatus(ShownDrawn,ShownLimit);
+        if(!Status.IsEmpty())Details->AddSlot().AutoHeight().Padding(0,0,0,16)[Label(Status,19)];
     }
     TSharedRef<SWidget> Main=bCompact
       ? StaticCastSharedRef<SWidget>(SNew(SVerticalBox)

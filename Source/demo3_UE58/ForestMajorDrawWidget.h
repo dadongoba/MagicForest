@@ -17,8 +17,7 @@ public:
     friend class UForestTutorial;
     TWeakObjectPtr<UForestAlchemy> Owner;
 
-    void Configure(FName CardId, const FString& Name, const FString& ShortEffect,
-        int32 Cost, int32 Day, int32 Drawn, int32 Limit, bool bFirstDraw);
+    void Configure(FName CardId, const FString& Name, int32 Drawn, int32 Limit, bool bFirstDraw);
 
 protected:
     virtual TSharedRef<SWidget> RebuildWidget() override;
@@ -36,9 +35,6 @@ private:
     TSharedPtr<SVerticalBox> Body;
     FName ShownCardId = NAME_None;
     FString ShownName;
-    FString ShownEffect;
-    int32 ShownCost = 0;
-    int32 ShownDay = 1;
     int32 ShownDrawn = 0;
     int32 ShownLimit = 3;
     bool bShowFirstDrawGuide = false;

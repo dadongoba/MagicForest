@@ -2,6 +2,7 @@
 #include "ForestFrontEnd.h"
 #include "ForestOpeningPolicy.h"
 #include "ForestMorningStyle.h"
+#include "ForestFortuneText.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "ForestWorkbenchStyle.h"
 #include "ForestUITheme.h"
@@ -33,20 +34,25 @@ namespace
  {
   auto L=[](const TCHAR* C,const TCHAR* E){return ForestLanguage::Pick(C,E);};
   if(Id==TEXT("draw"))return {L(TEXT("林间小屋"),TEXT("The forest cabin")),
-   L(TEXT("你在一间陌生的林间小屋中醒来。\n屋内陈设简单，却备齐了女巫炼药所需的器具。"),TEXT("You wake in an unfamiliar cabin in the forest. It is simply furnished, but has everything a witch needs to brew potions.")),
-   L(TEXT("走近工作台上发光的药瓶"),TEXT("Approach the glowing bottle"))};
+   L(TEXT("你在一间陌生的林间小屋中醒来。\n晨光透过窗子，照在工作台上。有只药瓶在微微发亮。"),TEXT("You wake in an unfamiliar cabin in the woods. Morning light falls across the worktable. One of the bottles has a faint glow of its own.")),
+   L(TEXT("走近发光的药瓶"),TEXT("Approach the glowing bottle"))};
   if(Id==TEXT("touch"))return {L(TEXT("晨间占卜"),TEXT("Morning fortunes")),
-   L(TEXT("工作台上的药瓶正泛着微光。\n按照女巫的惯例，每天的第一件事，便是抽取当日的日运。"),TEXT("The bottles on the worktable glow faintly. A witch begins each day by drawing her fortunes.")),FString()};
+   L(TEXT("按照女巫的惯例，每天清晨都要占卜一回。\n每只发光的药瓶里都藏着一张日运牌。"),TEXT("A witch begins each morning by telling her fortune. Each bottle holds a single card."))+
+   (Remaining==3?L(TEXT("\n今天，命运会赋予你哪三种力量呢？"),TEXT("\nWhat three powers will be yours today?")):FString()),FString()};
   if(Id==TEXT("next"))return {L(TEXT("晨间占卜"),TEXT("Morning fortunes")),
-   L(TEXT("碰过的药瓶已经暗了下去。每只瓶子每天只能给你一张牌。"),TEXT("The bottle you touched has gone dark. Each one holds a single card a day.")),
-   L(TEXT("换只药瓶，抽齐日运再出门。"),TEXT("Try another glowing bottle. The door opens after your last draw."))};
+   L(TEXT("刚才那只药瓶已经暗了下去。"),TEXT("The bottle you touched has gone dark."))+
+   (Remaining==1?L(TEXT("还差最后一张日运。"),TEXT(" Just one more fortune to draw.")):
+    FString::Format(*L(TEXT("今天还可以抽 {0} 张日运。"),TEXT(" You can draw {0} more fortunes today.")),{Remaining})),
+   L(TEXT("走近另一只发光的药瓶"),TEXT("Approach another glowing bottle"))};
   if(Id==TEXT("more"))
   {
    const int32 Count=FMath::Max(0,Remaining);
    const FString Quantity=ForestLanguage::IsEnglish()?(Count==1?FString::Printf(TEXT("<Count>%d more fortune</>"),Count):FString::Printf(TEXT("<Count>%d more fortunes</>"),Count)):FString::Printf(TEXT("<Count>%d 张日运</>"),Count);
-   return {L(TEXT("晨间占卜"),TEXT("Morning fortunes")),FString::Format(*L(TEXT("工作台上还有其他药瓶。\n今天还可以抽取 {0}，不妨再去碰一碰运气。"),TEXT("There are other bottles on the worktable. You can draw {0} today. Why not try your luck again?")),{Quantity}),L(TEXT("换只药瓶，抽齐日运再出门。"),TEXT("Choose another glowing bottle. The door opens after your last draw."))};
+   return {L(TEXT("晨间占卜"),TEXT("Morning fortunes")),FString::Format(*L(TEXT("工作台上还有其他药瓶。\n今天还可以抽取 {0}，不妨再去碰一碰运气。"),TEXT("There are other bottles on the worktable. You can draw {0} today. Why not try your luck again?")),{Quantity}),L(TEXT("走近另一只发光的药瓶"),TEXT("Approach another glowing bottle"))};
   }
-  return {L(TEXT("出门看看"),TEXT("Time to head outside")),L(TEXT("日运抽齐了。可要知道今天该调一瓶什么药，光问塔罗牌还不够。\n\n女巫也得出门认识自己的邻居，听听他们正为什么事发愁。"),TEXT("Your cards can tell you how to shape a potion. They can’t tell you who needs one.\n\nEven a witch has to step outside and get to know her neighbours.")),L(TEXT("出门听听传信人的消息。"),TEXT("Step outside to meet the messenger."))};
+  return {L(TEXT("出门看看"),TEXT("Time to head outside")),
+   L(TEXT("晨间的占卜结束了。\n你还不认识这片森林里的居民。初来乍到，也该出门和邻居们打声招呼了。"),TEXT("Your morning reading is over. You haven’t met anyone in these woods yet. Even a witch ought to go out and say hello to her neighbours.")),
+   L(TEXT("走出小屋，探索森林"),TEXT("Step outside and explore the forest"))};
  }
  const FSlateStyleSet& NarrativeTextStyles()
  {
@@ -249,13 +255,23 @@ FString UForestTutorial::CaptureChecks()
  for(const FString Locale:{TEXT("zh-Hans"),TEXT("en")})ForestLanguage::WithPreviewLanguage(Locale,[&](){for(FVector2D Size:{FVector2D(1280,800),FVector2D(720,900)})for(FName Id:{FName(TEXT("draw")),FName(TEXT("touch")),FName(TEXT("next")),FName(TEXT("more")),FName(TEXT("leave_full")),FName(TEXT("first_card"))})
  {
   TSharedRef<SWidget> Slate=SNullWidget::NullWidget;
-  if(Id==TEXT("first_card")){auto* Widget=NewObject<UForestMajorDrawWidget>(W);Widget->Configure(TEXT("0"),ForestLanguage::Pick(TEXT("愚者"),TEXT("The Fool")),TEXT("MUST_NOT_APPEAR_IN_FIRST_DRAW"),1,1,1,3,true);Widget->Initialize();Slate=Widget->TakeWidget();Widget->NativeTick(FGeometry::MakeRoot(FVector2f(Size),FSlateLayoutTransform()),.7);}
+  if(Id==TEXT("first_card")){auto* Widget=NewObject<UForestMajorDrawWidget>(W);Widget->Configure(TEXT("0"),ForestLanguage::Pick(TEXT("愚者"),TEXT("The Fool")),1,3,true);Widget->Initialize();Slate=Widget->TakeWidget();Widget->NativeTick(FGeometry::MakeRoot(FVector2f(Size),FSlateLayoutTransform()),.7);}
   else{const auto N=Note(Id);auto* Widget=NewObject<UForestTutorialWidget>(W);Widget->Heading=N.Title;Widget->Drawn=(Id==TEXT("draw")||Id==TEXT("touch"))?0:Id==TEXT("more")?1:Id==TEXT("next")?2:3;Widget->Prose=N.Body;Widget->Next=N.Next;Widget->Initialize();Slate=Widget->TakeWidget();Widget->NativeTick(FGeometry::MakeRoot(FVector2f(Size),FSlateLayoutTransform()),0);}
   auto* RT=FWidgetRenderer::CreateTargetFor(Size,TF_Bilinear,true);for(int Pass=0;Pass<4;++Pass){Slate->SlatePrepass();Renderer.DrawWidget(RT,Slate,Size,0);FlushRenderingCommands();}
   TArray<FColor> Pixels;RT->GameThread_GetRenderTargetResource()->ReadPixels(Pixels);TArray64<uint8> PNG;FImageUtils::PNGCompressImageArray(Size.X,Size.Y,Pixels,PNG);const FString File=FString::Printf(TEXT("%s_%s_%d_%d.png"),*Locale,*Id.ToString(),int(Size.X),int(Size.Y));bool Passed=FFileHelper::SaveArrayToFile(PNG,*(Dir/File));
   TFunction<TSharedPtr<SWidget>(TSharedRef<SWidget>)> Find=[&](TSharedRef<SWidget> Node)->TSharedPtr<SWidget>{if(Node->GetTag()==(Id==TEXT("first_card")?TEXT("FirstFortuneGuide"):TEXT("TutorialNext")))return Node;auto* Children=Node->GetChildren();for(int I=0;I<Children->Num();++I)if(auto R=Find(Children->GetChildAt(I)))return R;return nullptr;};
   auto Button=Find(Slate);Passed&=Button.IsValid();
-  if(Id==TEXT("first_card")){TFunction<bool(TSharedRef<SWidget>)> NoDuplicate=[&](TSharedRef<SWidget> Node){if(Node->GetTypeAsString()==TEXT("STextBlock")&&StaticCastSharedRef<STextBlock>(Node)->GetText().ToString().Contains(TEXT("MUST_NOT_APPEAR_IN_FIRST_DRAW")))return false;auto* Children=Node->GetChildren();for(int I=0;I<Children->Num();++I)if(!NoDuplicate(Children->GetChildAt(I)))return false;return true;};Passed&=NoDuplicate(Slate);}if(Button && Id!=TEXT("touch")){const auto G=Button->GetCachedGeometry();const auto P=G.GetAbsolutePosition(),S=G.GetAbsoluteSize();Passed&=P.X>=0&&P.Y>=0&&P.X+S.X<=Size.X&&P.Y+S.Y<=Size.Y;}
+  if(Id==TEXT("first_card"))
+  {
+   const auto Verse=ForestFortuneText::Verse(TEXT("0"));
+   TFunction<bool(TSharedRef<SWidget>)> FoundVerse=[&](TSharedRef<SWidget> Node){
+    if(Node->GetTypeAsString()==TEXT("STextBlock") && StaticCastSharedRef<STextBlock>(Node)->GetText().ToString()==Verse)return true;
+    auto* Children=Node->GetChildren();for(int I=0;I<Children->Num();++I)if(FoundVerse(Children->GetChildAt(I)))return true;
+    return false;
+   };
+   Passed&=FoundVerse(Slate);
+  }
+  if(Button && Id!=TEXT("touch")){const auto G=Button->GetCachedGeometry();const auto P=G.GetAbsolutePosition(),S=G.GetAbsoluteSize();Passed&=P.X>=0&&P.Y>=0&&P.X+S.X<=Size.X&&P.Y+S.Y<=Size.Y;}
   OK&=Passed;auto Row=MakeShared<FJsonObject>();Row->SetStringField(TEXT("file"),File);Row->SetBoolField(TEXT("rendered_and_next_step_visible"),Passed);Rows.Add(MakeShared<FJsonValueObject>(Row));
  }});
  W->DestroyWorld(false);auto O=MakeShared<FJsonObject>();O->SetBoolField(TEXT("passed"),OK&&Before==ForestLanguage::Current());O->SetStringField(TEXT("scope"),TEXT("Actual Slate note widgets, authoring fixtures; no player saves or map traversal"));O->SetArrayField(TEXT("frames"),Rows);FString Out;FJsonSerializer::Serialize(O,TJsonWriterFactory<>::Create(&Out));return Out;

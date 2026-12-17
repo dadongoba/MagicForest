@@ -1,4 +1,5 @@
 #include "ForestHarvestMagic.h"
+#include "ForestFortuneText.h"
 #include "ForestFrontEnd.h"
 #include "ForestTutorial.h"
 #include "ForestDayCycle.h"
@@ -113,23 +114,6 @@ namespace HarvestMagic
   return nullptr;
  }
 
- FString MajorFlavor(FName Id)
- {
-  static const TMap<FName,FString> Lines={
-   {TEXT("0"),TEXT("走过的痕迹又亮了一次。")},{TEXT("I"),TEXT("一口小锅浮起，暂借炉火。")},
-   {TEXT("II"),TEXT("风与水隔着牌面换了位置。")},{TEXT("III"),TEXT("已有的气息悄悄长出一寸。")},
-   {TEXT("IV"),TEXT("王座上的火光越过扶手，照亮了长廊。")},{TEXT("V"),TEXT("最鲜明的一味，像被封进琥珀。")},
-   {TEXT("VI"),TEXT("火与风交换了彼此的去处。")},{TEXT("VII"),TEXT("另一口锅驶来，载走三份材料。")},
-   {TEXT("VIII"),TEXT("天平轻摆，较重的一端让出一点。")},{TEXT("IX"),TEXT("其余的声音退去，只留下最响的一种。")},
-   {TEXT("X"),TEXT("轮子转过一格，三种气息依次换位。")},{TEXT("XI"),TEXT("最强的一味骤然涨高，锅沿也跟着发烫。")},
-   {TEXT("XII"),TEXT("整锅药性倒悬，来与去颠倒了。")},{TEXT("XIII"),TEXT("最微弱的一味无声地退场。")},
-   {TEXT("XIV"),TEXT("收走的力量折回来，重新留在锅中。")},{TEXT("XV"),TEXT("下一步被影子轻轻拨向反面。")},
-   {TEXT("XVI"),TEXT("最高的那股力量，被削去了半截。")},{TEXT("XVII"),TEXT("星光落下，已有的风应声涨起。")},
-   {TEXT("XVIII"),TEXT("月色浸入锅沿，已有的水变得更深。")},{TEXT("XIX"),TEXT("三种气息一齐高涨，封蜡随即落下。")},
-   {TEXT("XX"),TEXT("火与水从彼此的旧位醒来。")},{TEXT("XXI"),TEXT("余下的材料暂入另一口锅，终会归来。")}
-  };
-  return Lines.FindRef(Id);
- }
 
 }
 void UForestHarvestRequest::Completed(bool Success,const FString& Text){if(Owner.IsValid())Owner->HandleResponse(this,Success,Text);}
@@ -413,7 +397,7 @@ void UForestMagicInventoryWidget::Refresh()
    const int32 Drawn=A?A->GetTodayDrawCount():0,Limit=A?A->GetMaxDailyDraws():3;
    Detail->SetText(FText::FromString(ForestLanguage::Display(A && A->IsCampaignCompleted()?ForestLanguage::Pick(TEXT("三日旅程已经结束，日运牌随结局退去。"),TEXT("The three-day journey is over. Your daily fortunes have faded.")):
     Limit>0 && Drawn>=Limit?ForestLanguage::Pick(TEXT("今日日运\n\n今天的日运牌已经用在药里，抽取次数不会补回。"),TEXT("Daily Fortunes\n\nToday’s cards have been used in your brews. Using a card does not restore a draw.")):
-    FString::Printf(TEXT("今日日运\n\n工作台药瓶能抽出今天的日运牌。晚上合成时，它可以改变火、风、水的效果。靠近药瓶按 E 抽取。今天已抽 %d/%d 张。"),Drawn,Limit))));
+    ForestFortuneText::BeforeDraw())));
   }
   else if(!Cards.ContainsByPredicate([this](const auto& C){return C.InstanceId==SelectedMajor;}))SelectMajor(Cards[0].InstanceId);else SelectMajor(SelectedMajor);
   return;
@@ -454,7 +438,7 @@ void UForestMagicInventoryWidget::SelectMajor(const FString& Id)
   const FString Full=ForestAlchemyGuide::Major(G,D.Id,Guide)?FString::Format(*ForestLanguage::Pick(TEXT("怎么使用\n{0}\n\n示例\n{1}\n\n前面接「恶魔」时\n{2}\n\n放置提醒\n{3}"),TEXT("How to Use\n{0}\n\nWorked Example\n{1}\n\nAfter the Devil\n{2}\n\nPlacement Notes\n{3}")),{Guide.HowToUse,Guide.Example,Guide.Reverse,Guide.Caution}):D.Description;
   MajorEffect->SetText(FText::FromString(ForestLanguage::Display(Full+FString::Format(*ForestLanguage::Pick(TEXT("\n\n花 {0} 点额度 · 占 1 个槽位"),TEXT("\n\nCosts {0} points · occupies 1 slot")),{D.Cost}))));
   MajorTitle->SetText(FText::FromString(ForestLanguage::Display(D.Id.ToString()+TEXT(" · ")+ForestAlchemyGuide::Name(D.Id,D.Name))));
-  MajorFlavor->SetText(FText::FromString(ForestLanguage::Display(HarvestMagic::MajorFlavor(D.Id))));
+  MajorFlavor->SetText(FText::FromString(ForestFortuneText::Verse(D.Id)));
  }return;}
 }
 void UForestMagicInventoryWidget::Select(const FString& Key)

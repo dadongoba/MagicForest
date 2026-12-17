@@ -1,4 +1,5 @@
 #include "ForestElementCodex.h"
+#include "ForestFortuneText.h"
 #include "ForestFrontEnd.h"
 #include "ForestUITheme.h"
 #include "ForestHarvestMagic.h"
@@ -312,7 +313,7 @@ void UForestElementCodexWidget::Refresh()
    const int32 Drawn=Alchemy?Alchemy->GetTodayDrawCount():0,Limit=Alchemy?Alchemy->GetMaxDailyDraws():3;
    const FString Empty=Alchemy && Alchemy->IsCampaignCompleted()?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("三日旅程已经结束，日运牌随结局退去。")),TEXT("The three-day journey is over. Your daily fortunes have faded.")):
     Limit>0 && Drawn>=Limit?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("今天的日运牌已经用在药里，抽取次数不会补回。")),TEXT("Today's fortunes have already been used. Using a card does not restore a draw.")):
-    FString::Format(ForestLanguage::Translate(TEXT("工作台药瓶能抽出今天的日运牌。夜里合成时，它可以改变火、风、水的效果。靠近药瓶按 E 抽取；今天已抽 {0}/{1} 张。")),{Drawn,Limit});
+    ForestFortuneText::BeforeDraw();
    Detail->AddSlot().AutoHeight().Padding(0,18)[ElementBook::Text(Empty,20)];
   }
  }
