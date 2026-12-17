@@ -18,7 +18,9 @@ class DEMO3_UE58_API UForestElementCodexWidget : public UUserWidget
  GENERATED_BODY()
 public:
  TWeakObjectPtr<UForestElementCodex> Owner;
+ void StartReading(bool FromWorkbench);
  void Refresh();
+ bool ReadFortune() const { return bReadFortune; }
 protected:
  virtual TSharedRef<SWidget> RebuildWidget() override;
  virtual void NativeTick(const FGeometry&,float) override;
@@ -26,7 +28,8 @@ protected:
 private:
  TSharedPtr<SBox> Frame;
  TSharedPtr<SVerticalBox> Body;
- bool bSinglePage=false;
+ bool bSinglePage=false,bNarrow=false,bShort=false;
+ bool bIndexOpen=false,bShowUse=false,bElementHelp=false,bReadFortune=false;
 };
 UCLASS()
 class DEMO3_UE58_API UForestTaskJournalWidget : public UUserWidget

@@ -4,6 +4,7 @@
 #include "GameFramework/SaveGame.h"
 #include "AlchemyGameplayTypes.h"
 #include "AlchemyDialogueTurn.h"
+#include "ForestMessengerLesson.h"
 #include "ForestNPCDialogueSubsystem.generated.h"
 class UForestNPCDialogueSubsystem;
 namespace ForestDialogue
@@ -91,6 +92,8 @@ public:
  UPROPERTY(BlueprintAssignable,Category="NPC Dialogue") FForestDialoguePerformance OnDialoguePerformance;
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") bool BeginConversation(FName NpcId);
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") bool BeginFirstDayMessengerTutorial();
+ FString MessengerQuestion() const;
+ void AdvanceMessengerLesson();
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") bool IsFirstDayMessengerTutorialPending() const;
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") bool SendPlayerMessage(const FString& Text);
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") void EndConversation();
@@ -117,6 +120,9 @@ private:
  UPROPERTY() TArray<TObjectPtr<UForestDialogueRequestContext>> Requests;
  UPROPERTY(Transient) TMap<FName,FString> RoundMemoryContexts;
  FName ActiveNpc;
+ ForestMessenger::EStep Lesson=ForestMessenger::EStep::Idle;
+ FString MessengerLine() const;
+ void SpeakLesson(FForestConversationRow& R);
  FString Slot=TEXT("ForestNPCConversations"),Status;
 
  int32 Generation=0;

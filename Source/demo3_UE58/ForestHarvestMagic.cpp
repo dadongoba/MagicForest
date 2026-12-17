@@ -239,13 +239,15 @@ void UForestHarvestMagic::RefreshFieldUI()
     Task=ForestLanguage::Pick(TEXT("和林中人聊聊。听清她的难处，再告诉她你愿意帮忙。"),TEXT("Ask someone what’s troubling her. Offer to help when you understand what she needs."));
    else if(Night && Known>Done && Total>0)
     Task=ForestLanguage::Pick(TEXT("月亮升起来了。带上小物回小屋，在锅边调药。"),TEXT("The moon is up. Take your finds back to the cabin and brew at the cauldron."));
+   else if(Clock && Clock->IsDusk(1) && Known==Required.Num() && Total>0)
+    Task=ForestLanguage::Pick(TEXT("天快黑了，带上小物回小屋吧。等月亮升起就能调药了。"),TEXT("Dusk is falling. Take your finds home and brew when the moon rises."));
    else if(Known==Done && Known<Required.Num())
     Task=ForestLanguage::Pick(TEXT("今晚还有人等着你。找没谈妥委托的同伴聊聊。"),TEXT("Someone is still waiting. Talk to the others about what they need tonight."));
    else if(!Total)
     Task=ForestLanguage::Pick(TEXT("在符文石附近找蘑菇，或游近水里的浮贝。采集后，魔法书会把元素炼成小物。"),TEXT("Look for mushrooms by the runestones or swim to a shell. Your spellbook turns what you gather into an item."));
    else if(Known<Required.Num())
     Task=FString::Format(*ForestLanguage::Pick(TEXT("今日已接 {0} / {1} 份委托。再去问问其他人，今晚得把她们的药都配好。"),TEXT("{0} of {1} commissions accepted. Ask the others what they need before you finish tonight’s brews.")),{Known,Required.Num()});
-   else Task=ForestLanguage::Pick(TEXT("翻手札回想她们的要求，拿不准药性就查魔法书。等月亮升起再回小屋调药。"),TEXT("Check the journal for requests and the spellbook for effects. Return to brew when the moon rises."));
+   else Task=ForestLanguage::Pick(TEXT("按 K 核对委托，按 J 查药性。天黑前回小屋，等月亮升起再调药。"),TEXT("K for requests, J for effects. Be home before dark and brew when the moon rises."));
   }
  }
  FieldHUD->Task->SetText(FText::FromString(ForestLanguage::Display(Task)));

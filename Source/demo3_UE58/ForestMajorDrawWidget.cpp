@@ -145,8 +145,8 @@ void UForestMajorDrawWidget::Refresh()
     {
         Details->AddSlot().AutoHeight().Padding(0,0,0,16)
             [Label(ForestLanguage::Pick(
-                TEXT("瓶口的微光在你掌心化作一张塔罗牌。女巫把这份只在今天有效的魔法称为「日运」。\n\n牌已收进背包。翻开魔法书，看看书里是怎么记载它的吧。"),
-                TEXT("The glow takes the shape of a tarot card in your palm. A witch calls this gift a fortune. Its magic lasts just for today.\n\nThe card is in your bag. Open your spellbook to read about it.")),19)];
+                TEXT("瓶口的微光在你掌心化作一张塔罗牌。这就是女巫今天的第一张「日运」。\n\n牌已收进背包。先翻开魔法书，认一认这张牌吧。等到夜里调药时，再来查它的用法。"),
+                TEXT("The glow settles into your palm as a tarot card, your first fortune of the day.\n\nIt’s safe in your bag. Open your spellbook to get to know this card. You can look up how to use it tonight, when you brew.")),19)];
     }
     if(!bShowFirstDrawGuide || (ShownLimit>0 && ShownDrawn>=ShownLimit))
     {

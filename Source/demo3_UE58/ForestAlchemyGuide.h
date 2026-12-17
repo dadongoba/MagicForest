@@ -10,6 +10,7 @@ namespace ForestAlchemyGuide
 {
  bool Major(const UAlchemyGameplaySubsystem* Gameplay,FName Id,FForestMajorGuide& Out);
  FString Name(FName Id,const FString& Chinese);
+ FString Glance(FName Id);
  FString Introduction();
  FString Notes();
  FString VectorText(int32 Fire,int32 Wind,int32 Water);

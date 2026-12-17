@@ -22,6 +22,21 @@ namespace ForestAlchemyGuide
  }
  FString Name(FName Id,const FString& Chinese)
  {if(!ForestLanguage::IsEnglish())return Chinese;const auto Root=Read();const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;if(Root.IsValid() && Root->TryGetArrayField(TEXT("entries"),Rows))for(const auto& V:*Rows){const auto O=V->AsObject();FString Key,Name;if(O.IsValid() && O->TryGetStringField(TEXT("id"),Key) && FName(*Key)==Id && O->TryGetStringField(TEXT("name"),Name))return Name;}return Chinese;}
+ FString Glance(FName Id)
+ {
+  const auto Root=Read();
+  const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;
+  if(!Root.IsValid() || !Root->TryGetArrayField(TEXT("entries"),Rows))return {};
+  for(const auto& Value:*Rows)
+  {
+   const TSharedPtr<FJsonObject>* Row=nullptr;
+   FString Key,Text;
+   if(Value.IsValid() && Value->TryGetObject(Row) && Row && Row->IsValid() &&
+      (*Row)->TryGetStringField(TEXT("id"),Key) && FName(*Key)==Id &&
+      (*Row)->TryGetStringField(TEXT("glance"),Text))return Text;
+  }
+  return {};
+ }
  FString Introduction(){return Field(TEXT("introduction"));}
  FString Notes(){return Field(TEXT("notes"));}
  FString VectorText(int32 Fire,int32 Wind,int32 Water)

@@ -2,6 +2,14 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-18-01 日运图鉴与 Fawnia 第一天带路
+
+基于 f558ab5，前置批次 2026-12-17-03。首抽提示夜间再查用法，时效只在日运图鉴页首显示。Fawnia 的开场分三轮，玩家自由答应并登记成功后再讲采集、拜访和回家调药。详见[应用和复核说明](Docs/ForestUI-20261217.md#第一天的图鉴和传信人)。
+
+- 修改 Source/demo3_UE58/ 下 ForestAlchemyGuide、ForestElementCodex、ForestNPCDialogueSubsystem、ForestNPCInteraction 的 .cpp 和 .h，以及 ForestAlchemy.cpp、ForestDayCycle.h、ForestHarvestMagic.cpp、ForestMajorDrawWidget.cpp。新增同目录 ForestMessengerLesson.h 和 Tools/Tests/ForestMessengerLessonTests.cpp。
+- 修改 Config/ForestMajorGuide.json、Config/ForestMajorGuide.en.json 和 Docs/ForestUI-20261217.md。按原路径合并后重新编译 UE 5.8，沿用原地图、字体、牌面、对话服务与运行期记忆，无蓝图、资源删除或存档迁移。
+- 本次通过 Mac 编译、22 张牌中英文原字段对照、开场和接取条件、昼夜、手札、动效与世界后果离线测试。另用模拟世界状态核对 96 组中英文台词分支。未运行编辑器、实机或在线模型。提交时待核对远端。
+
 ## 2026-12-17-03 开场引导与日运牌短句
 
 基于 0e1e964，前置批次 2026-12-17-02。醒来时只提示小屋和发光药瓶，靠近后介绍占卜。首抽解释时效，后续提示剩余次数或集齐。22 张牌使用各自的双语短句。完整功效仍可在图鉴和背包查阅。第一天接到委托后、首次封瓶前，手札补充如何推测魔法强度。

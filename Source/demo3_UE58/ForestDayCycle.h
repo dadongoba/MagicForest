@@ -20,6 +20,7 @@ public:
  virtual TStatId GetStatId() const override;
  // A lighting preview does not advance gameplay.
  bool IsBrewingTime(int Day) const { return Clock.IsBrewingTime(Day); }
+ bool IsDusk(int Day) const { return Clock.Day==Day && Clock.Phase()==ForestDay::EPhase::Dusk; }
  double GetDisplayedSeconds() const { return PreviewSeconds.Get(Clock.Elapsed); }
 #if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
  bool SetPreview(const FString& Stage);

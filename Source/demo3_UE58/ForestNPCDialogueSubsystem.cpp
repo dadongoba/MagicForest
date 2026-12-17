@@ -1,6 +1,7 @@
 #include "ForestNPCDialogueSubsystem.h"
 #include "DialogueSessionStorage.h"
 #include "ForestAlchemy.h"
+#include "ForestDayCycle.h"
 #include "ForestLanguage.h"
 #include "DialogueOutputLanguage.h"
 #include "ForestCommissionAcceptance.h"
@@ -81,7 +82,7 @@ void UForestNPCDialogueSubsystem::RegisterForestPersonas()
 bool UForestNPCDialogueSubsystem::ConfigurePersistence(const FString& ConversationSlot,const FString& MemorySlot)
 {
  if(!ActiveNpc.IsNone() || !Requests.IsEmpty() || ConversationSlot.IsEmpty() || MemorySlot.IsEmpty())return false;
- ReadbackByNpc.Reset();Slot=ConversationSlot;Save=nullptr;
+ Lesson=ForestMessenger::EStep::Idle;ReadbackByNpc.Reset();Slot=ConversationSlot;Save=nullptr;
  if(UDialogueSessionStorage::Exists(this,Slot,0))Save=Cast<UForestConversationSave>(UDialogueSessionStorage::Load(this,Slot,0));
  else Save=Cast<UForestConversationSave>(UGameplayStatics::CreateSaveGameObject(UForestConversationSave::StaticClass()));
  auto* Memory=GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>();Memory->ConfigureSaveSlot(MemorySlot,0);FString Error;
@@ -122,7 +123,10 @@ bool UForestNPCDialogueSubsystem::BeginConversation(FName Id)
  if(R.HistoryDay!=WorldDay){R.History.Reset();R.HistoryDay=WorldDay;}R.NextSession=FMath::Max(R.NextSession,Last+1);
  ActiveNpc=Id;bWaiting=false;++Generation;
  Status=bOfflineTest?TEXT("离线联调：模拟回复，不调用 AI"):TEXT("输入内容，按 Enter 发送");
- OnConversationUpdated.Broadcast();RetryPendingSummaries();return true;
+ if(WorldDay!=1)Lesson=ForestMessenger::EStep::Idle;
+ if(Id==TEXT("fawnia") && Lesson!=ForestMessenger::EStep::Idle)SpeakLesson(R);
+ else OnConversationUpdated.Broadcast();
+ RetryPendingSummaries();return true;
 }
 bool UForestNPCDialogueSubsystem::IsFirstDayMessengerTutorialPending() const
 {
@@ -133,13 +137,95 @@ bool UForestNPCDialogueSubsystem::IsFirstDayMessengerTutorialPending() const
 bool UForestNPCDialogueSubsystem::BeginFirstDayMessengerTutorial()
 {
  if(!IsFirstDayMessengerTutorialPending() || !BeginConversation(TEXT("fawnia")))return false;
- const FString Opening=ForestLanguage::Pick(
-  TEXT("可算找到你了！我是 Fawnia，给林子里的人送信。你是住进小屋的女巫吧？我正好有件事想求你。河对岸还等着这一袋信呢，可我的小船从早上就没挪过窝。能替我调一瓶让小船过河的药吗？"),
-  TEXT("There you are! I’m Fawnia. I carry the post around here. You’re the witch who moved into the cabin, right? I could use a hand. They’re waiting for these letters across the river, and my boat hasn’t moved an inch all morning. Could you brew me something to get the boat across?"));
- auto& R=Row(TEXT("fawnia"));const auto Message=ForestDialogue::Message(TEXT("assistant"),Opening);
- RecordLine(R,Message);
- Save->bFirstDayMessengerTutorialDelivered=true;Status=TEXT("Fawnia 找到了你。可以继续问她，或按 Esc 结束交谈。");
- Persist();OnConversationUpdated.Broadcast();return true;
+ Lesson=ForestMessenger::EStep::Greeting;
+ Save->bFirstDayMessengerTutorialDelivered=true;
+ SpeakLesson(Row(ActiveNpc));return true;
+}
+
+FString UForestNPCDialogueSubsystem::MessengerQuestion() const
+{
+ if(ActiveNpc!=TEXT("fawnia") || bWaiting)return {};
+ using ForestMessenger::EStep;
+ const auto L=ForestLanguage::Pick;
+ switch(Lesson)
+ {
+  case EStep::Greeting:return L(TEXT("你是来给我送信的？"),TEXT("Do you have a letter for me?"));
+  case EStep::Cabin:return L(TEXT("你想请我调什么药？"),TEXT("What would you like me to brew?"));
+  case EStep::Gather:return L(TEXT("这林子里还住着谁？"),TEXT("Who else lives in these woods?"));
+  case EStep::Neighbours:return L(TEXT("那我什么时候回来？药怎么给你？"),TEXT("When should I head home? How do I get the potion to you?"));
+  default:return {};
+ }
+}
+
+FString UForestNPCDialogueSubsystem::MessengerLine() const
+{
+ using namespace ForestMessenger;
+ const auto L=ForestLanguage::Pick;
+ const auto* Clock=GetWorld()->GetSubsystem<UForestDayCycle>();
+ const bool Night=Clock && Clock->IsBrewingTime(1);
+ switch(Lesson)
+ {
+  case EStep::Greeting:
+   return L(TEXT("哎，等等！你就是刚搬进那间小屋的女巫吧？我叫 Fawnia，林子里的信都归我送。"),
+            TEXT("Oh, wait up! You’re the witch who just moved into the cabin, aren’t you? I’m Fawnia. I deliver the mail around here."));
+  case EStep::Cabin:
+   return L(TEXT("给你的信？我翻翻……哎呀，瞧我这记性！我是来求你帮忙的。林子里的人遇上难事，常来这间小屋请女巫调药。"),
+            TEXT("A letter for you? Let me check… Oh, there I go again! I came to ask a favour. When folks here are in a bind, they come to the cabin for a witch’s brew."));
+  case EStep::Offer:
+   return L(TEXT("河对岸还等着这一袋信呢。可我在岸边站了半天，连帆角都没动一下。你能替我调一瓶让小船过河的药吗？"),
+            TEXT("They’re waiting for this whole bag of letters across the river. I stood on the bank for hours and not a corner of my sail stirred. Could you brew me something to get my boat across?"));
+  case EStep::Gather:
+   return (Night?L(TEXT("要是还缺材料，"),TEXT("If you still need supplies, ")):L(TEXT("趁天还亮，"),TEXT("While there’s daylight, ")))+
+    L(TEXT("去风符文石旁找找风息蘑菇。走近按 E，魔法书就会把蘑菇里的风炼成一件小物。按 B 翻翻背包，它就在里面。"),
+      TEXT("look for Wind mushrooms by the Wind runestone. Step close and press E. Your spellbook will draw the wind into a little keepsake. Press B to find it in your bag."));
+  case EStep::Neighbours:
+  {
+   const auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();
+   const EVisit Visit=StillNeeded(A && A->IsCommissionAccepted(AlchemyCampaign::CommissionId(0,1)),A && A->IsCommissionAccepted(AlchemyCampaign::CommissionId(6,1)));
+   FString Line;
+   switch(Visit)
+   {
+    case EVisit::Both:Line=L(TEXT("铁匠 Natta，还有小说家 Morganna！去找她们聊聊吧，问问她们今天有什么事想托你。"),TEXT("Natta the blacksmith and Morganna the novelist! Go see them both and ask what they need today."));break;
+    case EVisit::Smith:Line=L(TEXT("Morganna 的事你已经应下了。再去问问铁匠 Natta 有什么需要帮忙的吧。"),TEXT("You’ve promised to help Morganna. Go ask Natta the blacksmith what she needs, too."));break;
+    case EVisit::Writer:Line=L(TEXT("Natta 的事你已经应下了。再去问问小说家 Morganna 有什么需要帮忙的吧。"),TEXT("You’ve promised to help Natta. Go see what Morganna the novelist needs, too."));break;
+    case EVisit::Done:Line=L(TEXT("铁匠 Natta 和小说家 Morganna，你都见过啦！加上我的，今天的委托就齐了。"),TEXT("You’ve met Natta the blacksmith and Morganna the novelist! That’s all of us accounted for."));break;
+   }
+   return Line+L(TEXT("怕记混了就按 K 翻手札。"),TEXT(" Press K to check your journal if you lose track."));
+  }
+  case EStep::Brew:
+   return (Night?L(TEXT("月亮已经升起来了，快回小屋吧！"),TEXT("The moon’s up already! Head back to your cabin and ")):
+     L(TEXT("记得天黑前回小屋。等小地图旁亮起月亮，"),TEXT("Be home before dark. Once the moon appears beside the map, ")))+
+    L(TEXT("靠近锅按 E，选一份委托，用采来的小物调药。每调好一瓶就封上，药就送到啦！今晚答应的每一份都要做完哦。"),
+      TEXT("press E by the cauldron, choose a commission and brew with the things you gathered. Seal each bottle to send it off. Finish every brew you promised tonight!"));
+  default:return {};
+ }
+}
+
+void UForestNPCDialogueSubsystem::SpeakLesson(FForestConversationRow& R)
+{
+ const FString Line=MessengerLine();
+ RecordLine(R,ForestDialogue::Message(TEXT("assistant"),Line));
+ Status=TEXT("可以交谈");
+ if(Lesson==ForestMessenger::EStep::Offer)
+ {
+  // Preserve the real spoken request for a later acceptance, even after a long chat.
+  R.KnowledgeFingerprint=AlchemyDialogueKnowledge::Fingerprint();
+  R.OfferText=Line;R.OfferDay=1;R.OfferCommissionId=AlchemyCampaign::CommissionId(3,1);
+  R.OfferQuote.Reset();R.OfferFactIds.Reset();
+  Status=ForestLanguage::Pick(TEXT("可以问问她小船的情况，或告诉她你愿意帮忙。"),TEXT("Ask about the boat, or tell Fawnia you’ll help."));
+ }
+ if(ForestMessenger::Next(Lesson)==ForestMessenger::EStep::Idle)Lesson=ForestMessenger::EStep::Idle;
+ Persist();OnConversationUpdated.Broadcast();
+}
+
+void UForestNPCDialogueSubsystem::AdvanceMessengerLesson()
+{
+ const FString Question=MessengerQuestion();
+ if(!Save || Question.IsEmpty())return;
+ auto& R=Row(ActiveNpc);
+ RecordLine(R,ForestDialogue::Message(TEXT("user"),Question));
+ Lesson=ForestMessenger::Next(Lesson);
+ SpeakLesson(R);
 }
 void UForestNPCDialogueSubsystem::RecordLine(FForestConversationRow& R,const FDialogueMessage& M,const FString& DisplayText)
 {
@@ -198,7 +284,7 @@ bool UForestNPCDialogueSubsystem::SendPresentedItem(const FString& Raw,const FSt
 bool UForestNPCDialogueSubsystem::SendPlayerMessageInternal(const FString& Raw,bool bPresentation,const FString& ItemName)
 {
  if(const auto* D=GetGameInstance()->GetSubsystem<UDailyMushroomSubsystem>();D && D->IsCampaignCompleted())return false;
- const FString Text=Raw.TrimStartAndEnd();if(ActiveNpc.IsNone() || bWaiting || Text.IsEmpty() || Text.Len()>500)return false;
+ const FString Text=Raw.TrimStartAndEnd();if(ActiveNpc.IsNone() || bWaiting || !MessengerQuestion().IsEmpty() || Text.IsEmpty() || Text.Len()>500)return false;
  auto* AI=GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();
  if(!bOfflineTest && !AI->HasApiKey()){Status=ForestLanguage::Pick(TEXT("请在主菜单的 AI 设置中配置接口和密钥，再开始交谈。"),TEXT("Configure your provider and API key in the main menu’s AI settings before starting a conversation."));OnConversationUpdated.Broadcast();return false;}
  auto* Gameplay=GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>();
@@ -276,8 +362,8 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
  {
   Prompt+=TEXT("\n【初次带路】你是送信的 Fawnia。对方刚住进小屋。用对方的语言，像带一位新邻居上手一样交谈。只回答她眼下问的事，必要时顺带给一个能马上做的动作。不要逐条念教程，不重复开场，不打断闲聊。")
    TEXT("问你的船怎么了，按本轮获准的委托线索描述小船、帆和所需的风，让她自己对照魔法书，绝不说目标数字。问怎样帮忙，先说可以在交谈中答应帮忙，只有登记成功才说已接下。")
-   TEXT("刚接下时，告诉她去风符文石附近找风息蘑菇。问采集，走近后按 E，魔法书会把元素炼成小物，按 B 可以看。问哪里看委托，按 K 翻手札。问怎么判断药性，按 J 对照图鉴。")
-   TEXT("问交付或时间，等小地图旁出现月亮，再回小屋靠近锅按 E，选委托调药并封瓶，不必把原料递给你。问怎样过夜，要完成今天所有仍有效的委托。没有问就不抢着解释后面的步骤。以上是玩法常识，不新增委托事实。");
+   TEXT("首次接取成功时，另有带路对话紧随其后，你只需简短回应她刚才说的话。平时问采集，去风符文石附近找风息蘑菇，走近后按 E，魔法书会把元素炼成小物，按 B 可以看。问哪里看委托，按 K 翻手札。问怎么判断药性，按 J 对照图鉴。")
+   TEXT("问交付或时间，天黑前回小屋，等小地图旁出现月亮后靠近锅按 E，选委托调药并封瓶，不必把原料递给你。问怎样过夜，要完成今天所有仍有效的委托。没有问就不抢着解释后面的步骤。以上是玩法常识，不新增委托事实。");
  }
  Prompt+=TEXT("\n【本轮意图】\n")+Context->Intent;
  // Action receipts constrain what has happened; they are not dialogue to quote.
@@ -297,7 +383,7 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
  else if(Context->Intent==TEXT("other")){FallbackText=TEXT("你想问委托的用途，还是调配步骤？要回小屋合成台调配并封瓶，不用把原料当面交给我。");Fallback=NAME_None;}
  if(Context->bPresentation){FallbackText=TEXT("东西我看到了。你想问它的性质，还是它和这份委托的关系？");Fallback=NAME_None;}
  if(!Context->AcceptanceNotice.IsEmpty())FallbackText=Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?
-  ForestLanguage::Pick(TEXT("说定了！要是忘了，翻翻手札就好。等天黑了回小屋调药，封好瓶口就行。"),TEXT("It’s settled! Check your journal if you forget. Brew it in your cabin after dark and seal the bottle.")):
+  ForestLanguage::Pick(TEXT("说定了！要是忘了，翻翻手札就好。天黑前回家，入夜再调药，封好瓶口就行。"),TEXT("It’s settled! Check your journal if you forget. Brew it in your cabin after dark and seal the bottle.")):
   ForestLanguage::Pick(TEXT("还没记下呢。你愿意接这份委托吗？"),TEXT("It isn’t in the journal yet. Will you take this on?"));
  if(!Context->AcceptanceNotice.IsEmpty())Fallback=NAME_None;
  FAlchemyNpcReplyCompletion Callback;Callback.BindDynamic(Context,&UForestDialogueRequestContext::ReplyCompleted);
@@ -399,14 +485,26 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
   if(Valid)
   {
    auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();
+   const bool NewTask=A && !A->IsCommissionAccepted(Context->CommissionId);
    const bool Saved=A && A->RecordConversationAcceptance(Context->NpcId,Context->Day);
+   if(ForestMessenger::StartsGuide(Context->Day,Context->NpcId==TEXT("fawnia"),NewTask && Saved))
+    Lesson=ForestMessenger::EStep::Gather;
    Context->AcceptanceNotice=Saved?TEXT("本轮对话已确认玩家承担委托且登记保存成功。自然回应玩家的答应，提醒回小屋合成；不报目标数值。"):TEXT("本轮登记保存失败，未接取。请告知尚未记下，让玩家稍后再次确认；不得声称任务已登记。");
   }
   else if(Context->bAllowAcceptance && (Accepted))Context->AcceptanceNotice=TEXT("本轮接取识别暂不可用，未登记。若玩家是在答应承担委托，请说明还需再次确认；不得声称已接取。");
-  if(!Context->AcceptanceNotice.IsEmpty()){R.LastActionReceipt=Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?ForestLanguage::Pick(TEXT("委托已记入手札。入夜后回小屋调药，封瓶即交付。"),TEXT("Commission recorded. Brew in your cabin at night and seal the bottle to deliver it.")):TEXT("委托尚未登记，可继续交谈确认。");Persist();Status=Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?TEXT("委托已接取，已记入委托手札；对方正在回答…"):TEXT("本轮尚未登记委托；对方正在回答…");OnConversationUpdated.Broadcast();}
+  if(!Context->AcceptanceNotice.IsEmpty()){R.LastActionReceipt=Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?ForestLanguage::Pick(TEXT("委托已记入手札。夜里在小屋调药，封瓶即交付。"),TEXT("Commission recorded. Brew in your cabin at night and seal the bottle to deliver it.")):TEXT("委托尚未登记，可继续交谈确认。");Persist();Status=Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?TEXT("委托已接取，已记入委托手札；对方正在回答…"):TEXT("本轮尚未登记委托；对方正在回答…");OnConversationUpdated.Broadcast();}
+  // A player can accept and ask a question in the same turn. Keep the AI answer.
+  if(Lesson==ForestMessenger::EStep::Gather && ActiveNpc==TEXT("fawnia"))
+   Context->AcceptanceNotice=TEXT("登记保存成功。简短回应玩家的问题，采集、拜访和回家调药将由后续引导说明，不重复。");
   RequestNpcReply(Context);return;
  }
  bWaiting=false;
+ const bool Guide=ActiveNpc==TEXT("fawnia") && Lesson==ForestMessenger::EStep::Gather;
+ if(Guide)
+ {
+  const FString Ack=Success && !Text.IsEmpty() && !Context->VerifiedReply.bFallback?Text:ForestLanguage::Pick(TEXT("太好了，这袋信有救啦！"),TEXT("Oh, thank you! Those letters might just make it!"));
+  RecordLine(R,ForestDialogue::Message(TEXT("assistant"),Ack+TEXT("\n")+MessengerLine()));
+ }
  if(Success)
  {
   if(Context->bVerifiedReply)
@@ -417,7 +515,7 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
    AlchemyDialogueTurnPolicy::CommitDelivered(Context->AllowedFacts,Persona,R.DeliveredPersonaFacts,true);
    R.bLastReplyFallback=Context->VerifiedReply.bFallback;
   }
-  const auto M=ForestDialogue::Message(TEXT("assistant"),Text);RecordLine(R,M);
+  if(!Guide)RecordLine(R,ForestDialogue::Message(TEXT("assistant"),Text));
   if(Context->bVerifiedReply&&!Context->VerifiedReply.bFallback&&Context->bAllowAcceptance&&!Context->bPresentation)
   {TSharedPtr<FJsonObject> Mem;FString Quote;
    if(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Context->VerifiedReply.MemoryPatchJson),Mem)&&Mem&&Mem->TryGetStringField(TEXT("offer_quote"),Quote)&&Quote.Len()>=2&&Quote.Len()<=40&&Text.Contains(Quote)&&Context->VerifiedReply.DeliveredFacts.Contains(TEXT("task.purpose")))
@@ -433,6 +531,7 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
   R.LastReplyError=Text;Status=TEXT("暂时没能收到答复，请稍后重试。");
   if(!Context->AcceptanceNotice.IsEmpty())Status+=TEXT("\n")+R.LastActionReceipt;
  }
+ if(Guide)Status=TEXT("可以交谈");
  ActiveTurnScope.Reset();Persist();OnConversationUpdated.Broadcast();
  if(Success && Context->bVerifiedReply && !Context->VerifiedReply.bFallback && Context->Intent!=TEXT("guess_formula") && ActiveNpc==Context->NpcId)
   OnDialoguePerformance.Broadcast(Context->NpcId,Context->VerifiedReply.PerformanceCue);

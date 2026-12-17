@@ -36,7 +36,9 @@ private:
  TSharedPtr<STextBlock> Message;
  TSharedPtr<STextBlock> Prompt;
  TSharedPtr<SEditableTextBox> Input;
- TSharedPtr<SButton> Send;
+ TSharedPtr<SButton> Send,Present,LessonButton;
+ TSharedPtr<STextBlock> LessonText;
+ void LessonClicked();
  TSharedPtr<SScrollBox> Scroll;
  TSharedPtr<SScrollBox> HistoryScroll;
  TSharedPtr<STextBlock> HistoryText;

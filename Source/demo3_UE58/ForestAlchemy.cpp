@@ -225,6 +225,13 @@ bool UForestAlchemy::CabinHints(FString& Task,FString& Action) const
   Task=L(TEXT("夜已深。回到锅边，选一份委托调药，封瓶后就交付了。"),TEXT("It’s night. Choose a commission at the cauldron. Seal the brew to deliver it."));
   Action=Focus.IsValid()?L(TEXT("E  打开合成台"),TEXT("E  Open workbench")):L(TEXT("靠近炼药锅"),TEXT("Approach the cauldron"));
  }
+ else if(!Bottle && Cycle && Cycle->IsDusk(GetDay()) && RequiredCommissions(GetDay()).ContainsByPredicate(
+  [this](int32 Id){return IsCommissionAccepted(Id) && !IsCommissionResolved(Id);}))
+ {
+  Task=L(TEXT("等小地图旁亮起月亮，就能在锅边调药了。"),TEXT("When the moon appears beside the map, you can brew at the cauldron."));
+  Action=L(TEXT("K  委托手札"),TEXT("K  Commissions"));
+  return true;
+ }
  else if(Bottle || (!Night && (Limit<=0 || Drawn<Limit)))
  {
   const FString Progress=Limit>0?FString::Printf(TEXT("  %d / %d"),Drawn,Limit):FString();
@@ -244,7 +251,7 @@ bool UForestAlchemy::CabinHints(FString& Task,FString& Action) const
  {
   bool HasTask=false;
   for(int32 Id:RequiredCommissions(GetDay()))if(IsCommissionAccepted(Id) && !IsCommissionResolved(Id)){HasTask=true;break;}
-  Task=HasTask?L(TEXT("趁天亮去采集。小地图旁出现月亮后，回到锅边调药。"),TEXT("Gather while it’s light. Return to the cauldron when the moon appears by the map.")):
+  Task=HasTask?L(TEXT("白天采集，天黑前回家。月亮升起后就能调药了。"),TEXT("Gather by day and be home before dark. Brew when the moon rises.")):
    L(TEXT("走出小屋，问问林中人有什么需要帮忙的。"),TEXT("Step outside and ask the people in the woods what they need."));
   Action=L(TEXT("WASD  移动"),TEXT("WASD  Move"));
  }
@@ -382,7 +389,7 @@ bool UForestAlchemy::RecordConversationAcceptance(FName NpcId,int32 ExpectedDay)
  if(!Save || IsNpcDisconnected(NpcId) || IsCampaignCompleted() || PendingResult() || Id<=0 || GetDay()!=ExpectedDay || !Dialogue || !Dialogue->IsWaiting() || Dialogue->GetActiveNpcId()!=NpcId)return false;
  if(IsCommissionAccepted(Id))return true;
  Save->AcceptedCommissions.Add(Id);if(!Persist()){Save->AcceptedCommissions.Remove(Id);Status=TEXT("接取保存失败，尚未登记，请重试。");return false;}
- Tell(ForestLanguage::Pick(TEXT("委托已记入手札。入夜后回小屋调药，封瓶即交付。"),TEXT("Commission recorded. Brew in your cabin at night and seal the bottle to deliver it.")));return true;
+ Tell(ForestLanguage::Pick(TEXT("委托已记入手札。夜里在小屋调药，封瓶即交付。"),TEXT("Commission recorded. Brew in your cabin at night and seal the bottle to deliver it.")));return true;
 }
 FString UForestAlchemy::TaskStatusForNpc(FName NpcId) const
 {

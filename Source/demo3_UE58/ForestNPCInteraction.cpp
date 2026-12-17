@@ -168,8 +168,14 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
   +SVerticalBox::Slot().FillHeight(1).Padding(0,12,0,10)
    [SAssignNew(Scroll,SScrollBox)+SScrollBox::Slot()[SAssignNew(Message,STextBlock).Font(ForestUI::Font(15)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]]
   +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)
-   [SAssignNew(Input,SEditableTextBox).Style(&ForestTheme::InputStyle()).HintText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("写下想说的话……"))))).Font(ForestUI::Font(14))
-    .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type Method){if(Method==ETextCommit::OnEnter)SendClicked();})]
+   [SNew(SVerticalBox)
+    +SVerticalBox::Slot().AutoHeight()
+     [SAssignNew(LessonButton,SButton).Visibility(EVisibility::Collapsed).ButtonStyle(&ForestTheme::PrimaryButton())
+      .ContentPadding(FMargin(14,8)).OnClicked_Lambda([this](){LessonClicked();return FReply::Handled();})
+      [SAssignNew(LessonText,STextBlock).AutoWrapText(true).Font(ForestUI::Font(14)).ColorAndOpacity(ForestTheme::OnMoss)]]
+    +SVerticalBox::Slot().AutoHeight()
+     [SAssignNew(Input,SEditableTextBox).Style(&ForestTheme::InputStyle()).HintText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("写下想说的话……"))))).Font(ForestUI::Font(14))
+    .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type Method){if(Method==ETextCommit::OnEnter)SendClicked();})]]
   +SVerticalBox::Slot().AutoHeight()
    [SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly).HAlign(HAlign_Left)
     [SNew(SHorizontalBox)
@@ -177,7 +183,7 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
       [SAssignNew(Send,SButton).Tag(TEXT("NpcDialogueSend")).ButtonStyle(&ForestTheme::PrimaryButton()).ContentPadding(FMargin(12,5)).OnClicked_Lambda([this](){SendClicked();return FReply::Handled();})
        [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("发送  Enter"),TEXT("Send  Enter")))).Font(ForestUI::Font(12)).ColorAndOpacity(ForestTheme::OnMoss)]]
      +SHorizontalBox::Slot().AutoWidth().Padding(8,0)
-      [SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(12,5)).ToolTipText(FText::FromString(ForestLanguage::Pick(TEXT("只展示，不交付物品"),TEXT("Show an item without giving it away."))))
+      [SAssignNew(Present,SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(12,5)).ToolTipText(FText::FromString(ForestLanguage::Pick(TEXT("只展示，不交付物品"),TEXT("Show an item without giving it away."))))
        .IsEnabled_Lambda([this](){return Send.IsValid() && Send->IsEnabled();}).OnClicked_Lambda([this](){if(Manager.IsValid())Manager->OpenItemPresentation();return FReply::Handled();})
        [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("展示物品"),TEXT("Show item")))).Font(ForestUI::Font(12)).ColorAndOpacity(ForestUI::Ink)]]
      +SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)
@@ -237,12 +243,19 @@ void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FSt
  Title->SetText(FText::FromString(Name));
  const FString Line=Body.IsEmpty()?FString::Format(*ForestLanguage::Pick(TEXT("你叫住了 {0}。"),TEXT("You call out to {0}.")),{Name}):Body;
  Message->SetText(FText::FromString(Line));
- FString TaskHint;if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>())if(auto* D=GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>())TaskHint=A->TaskStatusForNpc(D->GetActiveNpcId());
+ const auto* Dialogue=GetGameInstance()?GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>():nullptr;
+ FString TaskHint;if(Dialogue)if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>())TaskHint=A->TaskStatusForNpc(Dialogue->GetActiveNpcId());
  const bool Routine=Status==TEXT("可以交谈") || Status==TEXT("输入内容，按 Enter 发送") || Status==TEXT("Enter 发送 · Esc 结束") || Status.StartsWith(TEXT("Fawnia 找到了你"));
  const FString Note=Routine?TaskHint:Waiting?ForestLanguage::Pick(TEXT("……"),TEXT("…")):ForestLanguage::Display(Status);
  Prompt->SetText(FText::FromString(Note));
  Prompt->SetVisibility(Note.IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
- Input->SetEnabled(!Waiting);Send->SetEnabled(!Waiting);Scroll->ScrollToStart();
+ const FString Question=Dialogue?Dialogue->MessengerQuestion():FString();
+ const bool Guided=!Question.IsEmpty();
+ LessonText->SetText(FText::FromString(Question));
+ LessonButton->SetVisibility(Guided?EVisibility::Visible:EVisibility::Collapsed);
+ const EVisibility Free=Guided?EVisibility::Collapsed:EVisibility::Visible;
+ Input->SetVisibility(Free);Send->SetVisibility(Free);Present->SetVisibility(Free);
+ Input->SetEnabled(!Waiting && !Guided);Send->SetEnabled(!Waiting && !Guided);Scroll->ScrollToStart();
 }
 void UForestNPCInteractionWidget::ShowHistory(const FString& Name,const FString& Body)
 {
@@ -299,7 +312,11 @@ void UForestNPCInteractionWidget::ShowTravel(const FString& CharacterName,const 
  TravelStory->SetText(FText::FromString(ForestLanguage::Display(Story.IsEmpty()?ForestLanguage::Translate(TEXT("小物轻轻一颤，正在为你辨认林间的方向……")):Story)));
  TravelFee->SetText(FText::FromString(ForestLanguage::Display(FString::Format(ForestLanguage::Translate(TEXT("已交付　{0} ×1")),{*ForestUI::ReadItem(GetWorld(),FeeItem).Name}))));
 }
-void UForestNPCInteractionWidget::FocusInput(){if(Input.IsValid() && Input->IsEnabled())FSlateApplication::Get().SetKeyboardFocus(Input,EFocusCause::SetDirectly);}
+void UForestNPCInteractionWidget::LessonClicked()
+{
+ if(auto* D=GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>())D->AdvanceMessengerLesson();
+}
+void UForestNPCInteractionWidget::FocusInput(){if(LessonButton && LessonButton->GetVisibility()==EVisibility::Visible){SetKeyboardFocus();return;}if(Input.IsValid() && Input->IsEnabled())FSlateApplication::Get().SetKeyboardFocus(Input,EFocusCause::SetDirectly);}
 void UForestNPCInteractionWidget::SendClicked(){if(Manager.IsValid() && Input && Manager->SubmitDialogueText(Input->GetText().ToString()))Input->SetText(FText::GetEmpty());FocusInput();}
 void UForestNPCInteractionWidget::CloseClicked(){if(Manager.IsValid())Manager->FinishInteraction();}
 void UForestNPCInteractionWidget::FindNovelistClicked(){if(Manager.IsValid())Manager->SelectNpcForFinding(TEXT("forest_witch"));}
@@ -309,6 +326,12 @@ void UForestNPCInteractionWidget::FinderConfirmClicked(){if(Manager.IsValid()){i
 void UForestNPCInteractionWidget::FinderCancelClicked(){if(Manager.IsValid()){if(bPresentingItem)Manager->CancelItemPresentation();else Manager->CancelNpcFinder();}}
 FReply UForestNPCInteractionWidget::NativeOnPreviewKeyDown(const FGeometry& Geometry,const FKeyEvent& Event)
 {
+ if(Panel==EPanel::Conversation && LessonButton && LessonButton->GetVisibility()==EVisibility::Visible &&
+    (Event.GetKey()==EKeys::Enter || Event.GetKey()==EKeys::SpaceBar))
+ {
+  if(!Event.IsRepeat())LessonClicked();
+  return FReply::Handled();
+ }
  const bool Tab=Event.GetKey()==EKeys::Tab && !Event.IsShiftDown() && !Event.IsCommandDown() && !Event.IsControlDown() && !Event.IsAltDown();
  if((Tab && (Panel==EPanel::Conversation || IsReadingHistory())) || (Event.GetKey()==EKeys::Escape && IsReadingHistory()))
  {

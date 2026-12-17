@@ -2,6 +2,8 @@
 #include "ForestFortuneText.h"
 #include "ForestFrontEnd.h"
 #include "ForestUITheme.h"
+#include "ForestWorkbenchStyle.h"
+#include "Styling/CoreStyle.h"
 #include "ForestHarvestMagic.h"
 #include "ForestAlchemy.h"
 #include "ForestAlchemyGuide.h"
@@ -53,15 +55,42 @@ namespace ElementBook
  TSharedRef<SWidget> Button(const FString& S,FOnClicked Click,bool Selected=false)
  {return SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(12,7)).ButtonColorAndOpacity(Selected?ForestTheme::SelectedPaper:FLinearColor::White).OnClicked(Click)[Text(S,16)];}
 
- TSharedRef<SWidget> FortuneButton(const FString& Label, FOnClicked Click, bool Selected=false)
+ const FLinearColor Pine=ForestWorkbenchStyle::Color(TEXT("354E3B"));
+ const FLinearColor Brass=ForestWorkbenchStyle::Color(TEXT("855629"));
+ TSharedRef<STextBlock> Print(const FString& Label,int32 Size,FLinearColor Color=ForestTheme::Ink)
  {
-  return SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton())
-   .ContentPadding(FMargin(8,4)).HAlign(HAlign_Center).VAlign(VAlign_Center)
-   .ButtonColorAndOpacity(Selected?ForestTheme::SelectedPaper:FLinearColor::White)
-   .OnClicked(Click)
-   [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Label)))
-    .Font(ForestTheme::Font(14)).ColorAndOpacity(ForestTheme::Ink)];
+  return SNew(STextBlock).Text(FText::FromString(Label)).Font(ForestWorkbenchStyle::Font(Size))
+   .ColorAndOpacity(Color).LineHeightPercentage(1.13f).AutoWrapText(true);
  }
+ TSharedRef<SWidget> Rule()
+ {
+  return SNew(SBox).HeightOverride(1)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(ForestTheme::Edge)];
+ }
+ TSharedRef<SWidget> Link(const FString& Label,FOnClicked Click,bool Active=false)
+ {
+  static const auto Style=[](){
+   FButtonStyle S=ForestTheme::SecondaryButton();
+   S.SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0,1,0,0));
+   S.SetNormal(*FCoreStyle::Get().GetBrush("NoBrush"));
+   return S;
+  }();
+  return SNew(SButton).ButtonStyle(&Style).ContentPadding(FMargin(9,5)).Cursor(EMouseCursor::Hand)
+   .OnClicked(Click).HAlign(HAlign_Center)
+   [SNew(SVerticalBox)
+    +SVerticalBox::Slot().AutoHeight()[Print(Label,18,Active?Pine:ForestTheme::Ink)]
+    +SVerticalBox::Slot().AutoHeight().Padding(0,3,0,0)
+     [SNew(SBox).HeightOverride(2)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush"))
+       .ColorAndOpacity(Active?Brass:FLinearColor::Transparent)]]];
+ }
+ TSharedRef<SWidget> PrintCard(FName Id,bool Revealed,float H)
+ {
+  return SNew(SBox).WidthOverride(H*ForestMajorArt::AspectRatio).HeightOverride(H)
+   [SNew(SOverlay)
+    +SOverlay::Slot()[SNew(SImage).Image(ForestMajorArt::BrushFor(Id))]
+    +SOverlay::Slot()[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush"))
+      .ColorAndOpacity(Revealed?FLinearColor::Transparent:FLinearColor(.01f,.008f,.006f,.84f))]];
+ }
+
 }
 UForestElementCodex::UForestElementCodex()
 {
@@ -119,7 +148,7 @@ void UForestElementCodex::Open()
  if(APawn* Pawn=PC->GetPawn())if(auto* View=Pawn->FindComponentByClass<UForestIsometricPlayer>();View && (View->bGathering || View->bClimbing))return;
  if(!Widget){Widget=CreateWidget<UForestElementCodexWidget>(PC);if(!Widget)return;Widget->Owner=this;}
  auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>();bReturnToWorkbench=Alchemy && Alchemy->IsWorkbenchGuideSuspended();
- bOldCursor=PC->bShowMouseCursor;PC->StopMovement();Widget->AddToViewport(125);Widget->Refresh();
+ bOldCursor=PC->bShowMouseCursor;PC->StopMovement();Widget->AddToViewport(125);Widget->StartReading(bReturnToWorkbench);
  OpeningTime=OpenAnimation && BookMesh ? .55f : 0.f;Widget->SetRenderOpacity(OpeningTime>0?0.f:1.f);
  FInputModeUIOnly Mode;Mode.SetWidgetToFocus(Widget->TakeWidget());PC->SetInputMode(Mode);PC->bShowMouseCursor=true;
  if(auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>())H->DismissNotice();PlayBook(true);
@@ -137,8 +166,8 @@ void UForestElementCodex::Toggle()
 void UForestElementCodex::Close()
 {
  if(!IsOpen())return;
- if(bDailyMajors && !bReturnToWorkbench)
-  if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->GetDay()==1 && A->GetTodayDrawCount()>0 && A->HasDiscoveredMajor(SelectedMajor))
+ if(Widget->ReadFortune() && !bReturnToWorkbench)
+  if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->GetDay()==1 && A->GetTodayDrawCount()>0)
    A->SaveOpeningProgress(TEXT("viewed"));
  Widget->RemoveFromParent();OpeningTime=0;PlayBook(false);
  if(bReturnToWorkbench)
@@ -179,7 +208,17 @@ void UForestElementCodex::TurnPage(int32 Direction)
  if(bDailyMajors){const auto Cards=DailyCards();if(Cards.IsEmpty())return;int32 I=Cards.IndexOfByPredicate([this](const auto& D){return D.Id==SelectedMajor;});SelectMajor(Cards[FMath::Clamp((I==INDEX_NONE?0:I)+Direction,0,Cards.Num()-1)].Id);return;}
  const int32 Index=FMath::Clamp(SelectedElement*10+SelectedStrength-1+Direction,0,29);Select(Index/10,Index%10+1);
 }
-void UForestElementCodex::OpenTodayMajors(){bDailyMajors=true;Open();if(IsOpen())Widget->Refresh();}
+void UForestElementCodex::OpenTodayMajors()
+{
+ bDailyMajors=true;
+ if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>())
+ {
+  const auto Held=A->GetTodayMajors();
+  if(!Held.IsEmpty() && (SelectedMajor.IsNone() || A->IsWorkbenchGuideSuspended() || !A->HasDiscoveredMajor(SelectedMajor)))
+   SelectedMajor=Held.Last().CardId;
+ }
+ if(IsOpen())Widget->Refresh();else Open();
+}
 void UForestElementCodex::ShowDailyMajors(bool bDaily){bDailyMajors=bDaily;if(IsOpen())Widget->Refresh();}
 void UForestElementCodex::SelectMajor(FName Id){SelectedMajor=Id;bDailyMajors=true;if(IsOpen())Widget->Refresh();}
 TArray<FAlchemyCardDefinition> UForestElementCodex::DailyCards() const
@@ -242,165 +281,190 @@ void UForestElementCodexWidget::NativeTick(const FGeometry& G,float DT)
  const bool bFortunes=Owner.IsValid() && Owner->bDailyMajors;
  const float W=FMath::Max(1.f,FMath::Min(bFortunes?1480.f:1160.f,static_cast<float>(Size.X)-24.f));
  Frame->SetWidthOverride(W);Frame->SetHeightOverride(FMath::Max(1.f,FMath::Min(bFortunes?940.f:760.f,static_cast<float>(Size.Y)-24.f)));
- const bool Single=W<860;if(Single!=bSinglePage){bSinglePage=Single;Refresh();}
+ const bool Single=W<920.f,Narrow=W<560.f,Short=Size.Y<720.f;
+ if(Single!=bSinglePage || Narrow!=bNarrow || Short!=bShort)
+ {
+  bSinglePage=Single;bNarrow=Narrow;bShort=Short;
+  if(!Single)bIndexOpen=false;
+  Refresh();
+ }
 }
+void UForestElementCodexWidget::StartReading(bool FromWorkbench)
+{
+ bShowUse=FromWorkbench;
+ bIndexOpen=bElementHelp=bReadFortune=false;
+ Refresh();
+}
+
 void UForestElementCodexWidget::Refresh()
 {
- if(!Body || !Owner.IsValid())return;Body->ClearChildren();auto* A=Owner.Get();A->EnsureLanguage();
- const auto Cards=A->DailyCards();
- if(A->bDailyMajors && !Cards.ContainsByPredicate([A](const auto& C){return C.Id==A->SelectedMajor;}))A->SelectedMajor=Cards.IsEmpty()?NAME_None:Cards[0].Id;
- const FString Intro=A->bDailyMajors?ForestAlchemyGuide::Introduction():A->Introduction;
- const FString Notes=A->bDailyMajors?ForestAlchemyGuide::Notes():A->Notes;
- auto MakeMajorTile=[this,A](const FAlchemyCardDefinition& D)->TSharedRef<SWidget>
+ if(!Body || !Owner.IsValid())return;
+ Body->ClearChildren();
+ auto* A=Owner.Get();
+ A->EnsureLanguage();
+ auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>();
+ const bool Daily=A->bDailyMajors;
+ const bool Brewing=Alchemy && Alchemy->IsWorkbenchGuideSuspended();
+ auto L=[](const TCHAR* Z,const TCHAR* E){return ForestLanguage::Pick(Z,E);};
+ using namespace ElementBook;
+ auto Index=SNew(SVerticalBox);
+ auto Sheet=SNew(SVerticalBox);
+ auto Right=SNew(SVerticalBox);
+ auto Tabs=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,2));
+ for(int32 I=0;I<3;++I)
+  Tabs->AddSlot()[Link(ElementBook::Name(I),FOnClicked::CreateLambda([this,I](){
+   bIndexOpen=false;
+   if(Owner.IsValid())Owner->Select(I,Owner->SelectedElement==I?Owner->SelectedStrength:1);
+   return FReply::Handled();}),!Daily && A->SelectedElement==I)];
+ Tabs->AddSlot()[Link(L(TEXT("日运"),TEXT("Fortunes")),FOnClicked::CreateLambda([this](){
+  bIndexOpen=false;if(Owner.IsValid())Owner->OpenTodayMajors();return FReply::Handled();
+ }),Daily)];
+ Right->AddSlot().AutoHeight().Padding(0,0,0,8)[Tabs];
+ auto Scroll=SNew(SVerticalBox);
+ auto Head=SNew(SVerticalBox);
+ if(Daily)
  {
-  const auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>();const bool Unlocked=Alchemy && Alchemy->HasDiscoveredMajor(D.Id);
-  return SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(4,4))
-   .ButtonColorAndOpacity(A->SelectedMajor==D.Id?ForestTheme::SelectedPaper:FLinearColor::White)
-   .OnClicked_Lambda([this,Id=D.Id](){if(Owner.IsValid())Owner->SelectMajor(Id);return FReply::Handled();})
-   [SNew(SVerticalBox)
-    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-     [SNew(SBox).WidthOverride(30).HeightOverride(108)
-      [SNew(SOverlay)+SOverlay::Slot()[SNew(SImage).Image(ForestMajorArt::BrushFor(D.Id))]
-       +SOverlay::Slot()[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(Unlocked?FLinearColor(0,0,0,0):FLinearColor(0,0,0,.83f))]]]
-    +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,4,0,0)
-     [ElementBook::Text(Unlocked?D.Id.ToString():TEXT("?"),13,true)]];
- };
- auto Detail=SNew(SVerticalBox);
- if(A->bDailyMajors)
- {
-  auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>();
-  Detail->AddSlot().AutoHeight().Padding(0,12)[ElementBook::Text(FString::Format(*ForestLanguage::Pick(ForestLanguage::Translate(TEXT("日运牌图鉴 · 已遇见 {0} / 22")),TEXT("Fortune collection · Discovered {0} / 22")),{([&](){int32 N=0;for(const auto& C:Cards)if(Alchemy && Alchemy->HasDiscoveredMajor(C.Id))++N;return N;})()}),24,true)];
-  if(bSinglePage)
+  const auto Cards=A->DailyCards();
+  if(!Cards.ContainsByPredicate([A](const auto& C){return C.Id==A->SelectedMajor;}))
+   A->SelectedMajor=Cards.IsEmpty()?NAME_None:Cards[0].Id;
+  int32 Seen=0;
+  auto Shelf=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(7,9));
+  for(const auto& D:Cards)
   {
-   Detail->AddSlot().AutoHeight().Padding(0,10)[ElementBook::Text(Intro,18)];
-   auto List=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5,5));
-   for(const auto& D:Cards)List->AddSlot()[MakeMajorTile(D)];
-   Detail->AddSlot().AutoHeight().Padding(0,10)[List];
+   const bool Known=Alchemy && Alchemy->HasDiscoveredMajor(D.Id);
+   const bool Current=A->SelectedMajor==D.Id;
+   if(Known)++Seen;
+   auto Tile=SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder"))
+    .ContentPadding(0).Cursor(EMouseCursor::Hand)
+    .OnClicked_Lambda([this,Id=D.Id](){bIndexOpen=false;if(Owner.IsValid())Owner->SelectMajor(Id);return FReply::Handled();});
+   const TWeakPtr<SButton> WeakTile=Tile;
+   Tile->SetContent(SNew(SBorder).Padding(3).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+    .BorderBackgroundColor_Lambda([WeakTile,Current](){
+     const auto T=WeakTile.Pin();
+     return Current?ElementBook::Pine:(T && T->IsHovered()?ForestTheme::Edge:FLinearColor::Transparent);
+    })[PrintCard(D.Id,Known,bShort?106.f:135.f)]);
+   Shelf->AddSlot()[Tile];
   }
-  if(const auto* D=Cards.FindByPredicate([A](const auto& C){return C.Id==A->SelectedMajor;}))
+  Head->AddSlot().AutoHeight()[Print(FString::Format(*L(TEXT("日运图鉴    {0} / {1}"),TEXT("Fortunes    {0} / {1}")),{Seen,Cards.Num()}),bSinglePage?23:28,Pine)];
+  // One note for the whole collection. It never belongs to a selected card.
+  Head->AddSlot().AutoHeight().Padding(0,9,0,14)[Print(ForestAlchemyGuide::Introduction(),17,Brass)];
+  Index->AddSlot().AutoHeight().Padding(0,8,0,0)[Shelf];
+  if(const auto* D=Cards.FindByPredicate([A](const auto& Item){return Item.Id==A->SelectedMajor;}))
   {
-   const bool bUnlocked=Alchemy && Alchemy->HasDiscoveredMajor(D->Id);
-   FForestMajorGuide Guide;auto* GI=GetWorld()->GetGameInstance();auto* G=GI?GI->GetSubsystem<UAlchemyGameplaySubsystem>():nullptr;
-   const bool bHasGuide=bUnlocked && ForestAlchemyGuide::Major(G,D->Id,Guide);
+   const bool Known=Alchemy && Alchemy->HasDiscoveredMajor(D->Id);
+   if(Known && !(bSinglePage && bIndexOpen))bReadFortune=true;
+   const bool Use=Known && bShowUse;
    auto Summary=SNew(SVerticalBox);
-   Summary->AddSlot().AutoHeight().Padding(0,22,0,12)[ElementBook::Text(bUnlocked?D->Id.ToString()+TEXT(" · ")+ForestAlchemyGuide::Name(D->Id,D->Name):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("尚未遇见的日运牌")),TEXT("An undiscovered fortune")),25,true)];
-   Summary->AddSlot().AutoHeight().Padding(0,0,0,24)[ElementBook::Text(bUnlocked?FString::Format(*ForestLanguage::Pick(ForestLanguage::Translate(TEXT("曾经遇见 · 今日持有 {0} 张\n占 1 个槽位 · 花 {1} 点额度")),TEXT("Discovered · Held today: {0}\nUses 1 slot · Costs {1} points")),{A->DailyCount(D->Id),D->Cost}):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("抽到后解锁牌面与说明")),TEXT("Draw this card to reveal its artwork and guide.")),16)];
-   if(bUnlocked)
+   const FString Title=Known?D->Id.ToString()+TEXT("   ")+ForestAlchemyGuide::Name(D->Id,D->Name):L(TEXT("尚未遇见"),TEXT("Undiscovered"));
+   Summary->AddSlot().AutoHeight()[Print(Title,bNarrow?24:30,Pine)];
+   if(Known)
    {
-    Summary->AddSlot().AutoHeight().Padding(0,0,0,8)[ElementBook::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("怎么使用")),TEXT("How to use")),20,true)];
-    Summary->AddSlot().AutoHeight()[ElementBook::Text(bHasGuide?Guide.HowToUse:ForestLanguage::Translate(TEXT("详细书页暂时无法读取。原有运算说明：\n"))+D->Description,19)];
-    if(Alchemy&&Alchemy->GetDay()==1){Summary->AddSlot().AutoHeight().Padding(0,16,0,6)[ElementBook::Text(ForestLanguage::Pick(TEXT("关于魔法的时效"),TEXT("On the timing of magic")),18,true)];Summary->AddSlot().AutoHeight()[ElementBook::Text(ForestLanguage::Pick(TEXT("施术须留意时机。日运的效力仅维持一日，无论是否使用，次日醒来时都需重新占卜。"),TEXT("Timing matters in spellcasting. A fortune's power lasts for a single day. Used or unused, it fades by the next morning, when you must divine your fortunes anew.")),16)];}
+    const bool Held=A->DailyCount(D->Id)>0;
+    Summary->AddSlot().AutoHeight().Padding(0,6,0,12)[Print(Held?L(TEXT("今日持有"),TEXT("In your bag")):L(TEXT("已收录"),TEXT("Recorded")),17,Brass)];
+    Summary->AddSlot().AutoHeight()[Rule()];
+    if(!Use)
+    {
+     const FString Glance=ForestAlchemyGuide::Glance(D->Id);
+     Summary->AddSlot().AutoHeight().Padding(0,16,0,12)[Print(Glance.IsEmpty()?ForestFortuneText::Verse(D->Id):Glance,21)];
+    }
+    Summary->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0,6)
+     [Button(Use?L(TEXT("返回牌面"),TEXT("Back to card")):L(TEXT("炼药用法"),TEXT("Brewing instructions")),
+      FOnClicked::CreateLambda([this](){bShowUse=!bShowUse;Refresh();return FReply::Handled();}))];
    }
-   else Summary->AddSlot().AutoHeight()[ElementBook::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("这张牌还没有从药瓶中出现过。")),TEXT("This fortune has not yet appeared from a bottle.")),19)];
+   else Summary->AddSlot().AutoHeight().Padding(0,14)[Print(L(TEXT("从药瓶中抽到这张牌，它就会留在书里。"),TEXT("Draw this card from a bottle to add it to your book.")),19)];
+   const float H=Use?(bNarrow?174.f:222.f):(bNarrow?258.f:bShort?332.f:446.f);
+   auto Art=PrintCard(D->Id,Known,H);
    auto Feature=SNew(SHorizontalBox);
-   if(const FSlateBrush* Art=ForestMajorArt::BrushFor(D->Id))
-    Feature->AddSlot().AutoWidth().Padding(0,0,24,0)
-     [SNew(SBox).WidthOverride(bSinglePage?70:92).HeightOverride(bSinglePage?252:331)
-      [SNew(SOverlay)+SOverlay::Slot()[SNew(SImage).Image(Art)]
-       +SOverlay::Slot()[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(bUnlocked?FLinearColor(0,0,0,0):FLinearColor(0,0,0,.82f))]]];
-   Feature->AddSlot().FillWidth(1)[Summary];
-   Detail->AddSlot().AutoHeight().Padding(0,12,0,24)[Feature];
-   if(bHasGuide)
+   Feature->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,bNarrow?14:32,0)[Art];
+   Feature->AddSlot().FillWidth(1).VAlign(VAlign_Center)[Summary];
+   Sheet->AddSlot().AutoHeight().Padding(0,Use?6:18,0,16)[Feature];
+   if(Use)
    {
-    Detail->AddSlot().AutoHeight().Padding(0,0,0,12)[SNew(SBox).HeightOverride(1)[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(ForestTheme::Edge)]];
-    const FString Titles[]={ForestLanguage::Pick(ForestLanguage::Translate(TEXT("试一次就明白")),TEXT("Worked example")),ForestLanguage::Pick(ForestLanguage::Translate(TEXT("前面接「恶魔」时")),TEXT("When preceded by The Devil")),ForestLanguage::Pick(ForestLanguage::Translate(TEXT("放置提醒")),TEXT("Placement notes"))};
-    const FString Texts[]={Guide.Example,Guide.Reverse,Guide.Caution};
-    for(int32 I=0;I<3;++I){Detail->AddSlot().AutoHeight().Padding(0,14,0,8)[ElementBook::Text(Titles[I],20,true)];Detail->AddSlot().AutoHeight().Padding(0,0,0,16)[ElementBook::Text(Texts[I],19)];}
+    FForestMajorGuide Guide;
+    auto* GI=GetWorld()->GetGameInstance();
+    const bool Loaded=ForestAlchemyGuide::Major(GI?GI->GetSubsystem<UAlchemyGameplaySubsystem>():nullptr,D->Id,Guide);
+    Sheet->AddSlot().AutoHeight()[Rule()];
+    Sheet->AddSlot().AutoHeight().Padding(0,12,0,6)
+     [Print(FString::Format(*L(TEXT("占 1 个槽位 · 花费 {0} 点额度"),TEXT("1 slot · Cost {0}")),{D->Cost}),17,Brass)];
+    Sheet->AddSlot().AutoHeight()[Print(Loaded?Guide.HowToUse:L(TEXT("暂时读不到这张牌的用法。"),TEXT("The instructions are unavailable.")),20)];
+    if(Loaded)
+    {
+     const FString Titles[]={L(TEXT("试配示例"),TEXT("Example")),L(TEXT("放置提醒"),TEXT("Placement")),L(TEXT("前面接「恶魔」时"),TEXT("After the Devil"))};
+     const FString Texts[]={Guide.Example,Guide.Caution,Guide.Reverse};
+     for(int32 I=0;I<3;++I)
+     {
+      Sheet->AddSlot().AutoHeight().Padding(0,18,0,5)[Print(Titles[I],20,Pine)];
+      Sheet->AddSlot().AutoHeight()[Print(Texts[I],18)];
+     }
+     Sheet->AddSlot().AutoHeight().Padding(0,16,0,4)[Print(ForestAlchemyGuide::Notes(),17,Brass)];
+    }
    }
   }
-  else
-  {
-   const int32 Drawn=Alchemy?Alchemy->GetTodayDrawCount():0,Limit=Alchemy?Alchemy->GetMaxDailyDraws():3;
-   const FString Empty=Alchemy && Alchemy->IsCampaignCompleted()?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("三日旅程已经结束，日运牌随结局退去。")),TEXT("The three-day journey is over. Your daily fortunes have faded.")):
-    Limit>0 && Drawn>=Limit?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("今天的日运牌已经用在药里，抽取次数不会补回。")),TEXT("Today's fortunes have already been used. Using a card does not restore a draw.")):
-    ForestFortuneText::BeforeDraw();
-   Detail->AddSlot().AutoHeight().Padding(0,18)[ElementBook::Text(Empty,20)];
-  }
+  else Sheet->AddSlot().AutoHeight()[Print(L(TEXT("暂时读不到日运图鉴。"),TEXT("The fortune collection is unavailable.")),19)];
  }
  else
  {
-  auto Tabs=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,4));
-  for(int32 E=0;E<3;++E)Tabs->AddSlot()[ElementBook::Button(ForestLanguage::IsEnglish()?ElementBook::Name(E)+TEXT(" volume"):ElementBook::Name(E)+ForestLanguage::Translate(TEXT("之卷")),FOnClicked::CreateLambda([this,E](){if(Owner.IsValid())Owner->Select(E,1);return FReply::Handled();}),A->SelectedElement==E)];
-  Detail->AddSlot().AutoHeight().Padding(0,12)[ElementBook::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("元素手札")),TEXT("Element handbook")),24,true)];
-  Detail->AddSlot().AutoHeight().Padding(0,10,0,12)[Tabs];
+  Head->AddSlot().AutoHeight().Padding(0,0,0,12)[Print(L(TEXT("元素手札"),TEXT("Element handbook")),26,Pine)];
+  for(const auto& E:A->Entries)if(E.Element==ElementBook::Keys[A->SelectedElement])
+  {
+   const int32 Level=E.Strength;
+   Index->AddSlot().AutoHeight().HAlign(HAlign_Left)[Link(FString::Printf(TEXT("%02d    %s"),Level,*E.Title),
+    FOnClicked::CreateLambda([this,Level](){bIndexOpen=false;if(Owner.IsValid())Owner->Select(Owner->SelectedElement,Level);return FReply::Handled();}),Level==A->SelectedStrength)];
+  }
   if(const auto* E=A->CurrentEntry())
   {
-   Detail->AddSlot().AutoHeight().Padding(0,8)[SNew(SBox).WidthOverride(66).HeightOverride(66).HAlign(HAlign_Left)[SNew(SImage).Image(ForestTheme::ElementIcon(A->SelectedElement))]];
-   Detail->AddSlot().AutoHeight().Padding(0,12)[ElementBook::Text(E->Title,25,true)];
-   Detail->AddSlot().AutoHeight().Padding(0,0,0,22)[ElementBook::Text(FString::Format(*ForestLanguage::Pick(ForestLanguage::Translate(TEXT("{0} · 效果档位 {1}")),TEXT("{0} · Effect level {1}")),{ElementBook::Name(A->SelectedElement),E->Strength}),16)];
-   Detail->AddSlot().AutoHeight().Padding(0,0,0,20)[ElementBook::Text(E->Description,20)];
-   Detail->AddSlot().AutoHeight().Padding(0,0,0,26)[ElementBook::Text(E->Reference,18)];
+   Sheet->AddSlot().AutoHeight().Padding(0,12,0,18)
+    [SNew(SHorizontalBox)
+     +SHorizontalBox::Slot().AutoWidth().Padding(0,0,14,0)[SNew(SBox).WidthOverride(54).HeightOverride(54)[SNew(SImage).Image(ForestTheme::ElementIcon(A->SelectedElement))]]
+     +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Print(FString::Printf(TEXT("%s %d   %s"),*ElementBook::Name(A->SelectedElement),E->Strength,*E->Title),26,Pine)]];
+   Sheet->AddSlot().AutoHeight().Padding(0,0,0,18)[Print(E->Description,20)];
+   Sheet->AddSlot().AutoHeight().Padding(0,0,0,20)[Print(E->Reference,19)];
+   Sheet->AddSlot().AutoHeight().HAlign(HAlign_Left)[Link(bElementHelp?L(TEXT("收起说明"),TEXT("Hide notes")):L(TEXT("怎样看档位？"),TEXT("How do levels work?")),
+    FOnClicked::CreateLambda([this](){bElementHelp=!bElementHelp;Refresh();return FReply::Handled();}))];
+   if(bElementHelp)
+   {
+    Sheet->AddSlot().AutoHeight().Padding(0,12)[Print(A->Introduction,18)];
+    Sheet->AddSlot().AutoHeight()[Print(A->Notes,18)];
+   }
   }
-  else Detail->AddSlot().AutoHeight().Padding(0,18)[ElementBook::Text(A->LoadError.IsEmpty()?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("这一页尚未记下内容。")),TEXT("This page has no entry yet.")):A->LoadError,20)];
- }
- if(bSinglePage)
- {
-  if(!A->bDailyMajors)Detail->AddSlot().AutoHeight().Padding(0,16)[ElementBook::Text(Intro,16)];
-  Detail->AddSlot().AutoHeight().Padding(0,14)[ElementBook::Text(Notes,16)];
- }
- auto Right=SNew(SVerticalBox);
- auto Sections=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,4));
- const auto ShowElements=FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->ShowDailyMajors(false);return FReply::Handled();});
- const auto ShowFortunes=FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->ShowDailyMajors(true);return FReply::Handled();});
- if(A->bDailyMajors)
- {
-  Sections->AddSlot()[ElementBook::FortuneButton(ForestLanguage::Pick(TEXT("元素"),TEXT("Elements")),ShowElements)];
-  Sections->AddSlot()[ElementBook::FortuneButton(ForestLanguage::Pick(TEXT("日运图鉴"),TEXT("Fortunes")),ShowFortunes,true)];
- }
- else
- {
-  Sections->AddSlot()[ElementBook::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("元素效果")),TEXT("Element effects")),ShowElements,true)];
-  Sections->AddSlot()[ElementBook::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("日运牌图鉴")),TEXT("Fortune collection")),ShowFortunes)];
- }
- Right->AddSlot().AutoHeight().Padding(0,0,0,8)[Sections];
- Right->AddSlot().FillHeight(1)[SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()[Detail]];
- auto PageNavigation=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5,5));
- const auto Prev=FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->TurnPage(-1);return FReply::Handled();});
- const auto Next=FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->TurnPage(1);return FReply::Handled();});
- const auto Close=FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->Close();return FReply::Handled();});
- const auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>();
- const bool bBrewing=Alchemy && Alchemy->IsWorkbenchGuideSuspended();
- if(A->bDailyMajors)
- {
-  const int32 MajorPage=Cards.IndexOfByPredicate([A](const auto& C){return C.Id==A->SelectedMajor;})+1;
-  PageNavigation->AddSlot()[ElementBook::FortuneButton(ForestLanguage::Pick(TEXT("← 前页"),TEXT("← Prev")),Prev)];
-  PageNavigation->AddSlot().VAlign(VAlign_Center)[ElementBook::Text(FString::Printf(TEXT("%d / %d"),MajorPage,Cards.Num()),14)];
-  PageNavigation->AddSlot()[ElementBook::FortuneButton(ForestLanguage::Pick(TEXT("后页 →"),TEXT("Next →")),Next)];
-  PageNavigation->AddSlot()[ElementBook::FortuneButton(bBrewing?ForestLanguage::Pick(TEXT("回到调配"),TEXT("Back to brew")):ForestLanguage::Pick(TEXT("合上书"),TEXT("Close book")),Close)];
-  Right->AddSlot().AutoHeight().Padding(0,8,0,0)[PageNavigation];
- }
- else
- {
-  PageNavigation->AddSlot()[ElementBook::Button(ForestLanguage::Translate(TEXT("← 前页")),Prev)];
-  PageNavigation->AddSlot()[ElementBook::Button(ForestLanguage::Translate(TEXT("后页 →")),Next)];
-  PageNavigation->AddSlot()[ElementBook::Button(bBrewing?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("回到调配 · J / Esc")),TEXT("Return to brewing · J / Esc")):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("合上书 · J / Esc")),TEXT("Close book · J / Esc")),Close)];
-  Right->AddSlot().AutoHeight().Padding(0,12)[PageNavigation];
-  const FString Page=FString::Printf(TEXT("— %d —"),A->SelectedElement*10+A->SelectedStrength);
-  Right->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0,10,0,0)[ElementBook::Text(Page,16)];
+  else Sheet->AddSlot().AutoHeight()[Print(A->LoadError,18)];
  }
  auto Spread=SNew(SHorizontalBox);
- if(!bSinglePage)
+ if(bSinglePage)
  {
-  auto Index=SNew(SVerticalBox);Index->AddSlot().AutoHeight().Padding(0,0,0,18)[ElementBook::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("查阅目录")),TEXT("Contents")),24,true)];
-  Index->AddSlot().AutoHeight().Padding(0,0,0,16)[ElementBook::Text(Intro,16)];
-  if(A->bDailyMajors)
-  {auto Shelf=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(5,5));for(const auto& D:Cards)Shelf->AddSlot()[MakeMajorTile(D)];Index->AddSlot().AutoHeight()[Shelf];}
-  if(!A->bDailyMajors)for(const auto& E:A->Entries)if(E.Element==ElementBook::Keys[A->SelectedElement])
-  {const int32 Strength=E.Strength;Index->AddSlot().AutoHeight().Padding(0,3)[ElementBook::Button(FString::Printf(TEXT("%d   %s"),Strength,*E.Title),FOnClicked::CreateLambda([this,Strength](){if(Owner.IsValid())Owner->Select(Owner->SelectedElement,Strength);return FReply::Handled();}),Strength==A->SelectedStrength)];}
-  Index->AddSlot().AutoHeight().Padding(0,22,0,0)[ElementBook::Text(Notes,16)];
-  Spread->AddSlot().FillWidth(A->bDailyMajors?.34f:.43f)[SNew(SBorder).BorderImage(ElementBook::PagePaper()).Padding(FMargin(34,32,28,24))[SNew(SScrollBox)+SScrollBox::Slot()[Index]]];
-  // A dark fold and lighter inner edges give the two paper surfaces a visible binding.
-  auto Fold=SNew(SHorizontalBox);
-  const FLinearColor Shades[]={FLinearColor(.53f,.43f,.29f),FLinearColor(.32f,.23f,.14f),ElementBook::Spine,FLinearColor(.32f,.23f,.14f),FLinearColor(.53f,.43f,.29f)};
-  for(const auto& Shade:Shades)Fold->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(4)[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(Shade)]];
-  Spread->AddSlot().AutoWidth()[Fold];
+  Scroll->AddSlot().AutoHeight()[Head];
+  Scroll->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0,0,0,8)
+   [Link(bIndexOpen?L(TEXT("返回书页"),TEXT("Back to page")):(Daily?L(TEXT("全部牌面"),TEXT("All cards")):L(TEXT("全部档位"),TEXT("All levels"))),
+    FOnClicked::CreateLambda([this](){bIndexOpen=!bIndexOpen;Refresh();return FReply::Handled();}),bIndexOpen)];
+  Scroll->AddSlot().AutoHeight()[bIndexOpen?Index:Sheet];
  }
- const FMargin RightPadding=A->bDailyMajors?FMargin(20,18,20,16):
-  bSinglePage?FMargin(22,28,22,22):FMargin(30,32,34,24);
- Spread->AddSlot().FillWidth(A->bDailyMajors?.66f:.57f)
-  [SNew(SBorder).BorderImage(ElementBook::PagePaper()).Padding(RightPadding)[Right]];
+ else
+ {
+  auto Left=SNew(SVerticalBox);
+  Left->AddSlot().AutoHeight()[Head];
+  Left->AddSlot().AutoHeight().Padding(0,0,0,10)[Rule()];
+  Left->AddSlot().FillHeight(1)[SNew(SScrollBox)+SScrollBox::Slot()[Index]];
+  Spread->AddSlot().FillWidth(Daily?.45f:.4f)[SNew(SBorder).BorderImage(PagePaper()).Padding(FMargin(30,28,24,20))[Left]];
+  auto Fold=SNew(SHorizontalBox);
+  const FLinearColor Shades[]={FLinearColor(.53f,.43f,.29f),FLinearColor(.32f,.23f,.14f),Spine,FLinearColor(.32f,.23f,.14f),FLinearColor(.53f,.43f,.29f)};
+  for(const auto& Shade:Shades)Fold->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(4)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush")).ColorAndOpacity(Shade)]];
+  Spread->AddSlot().AutoWidth()[Fold];
+  Scroll->AddSlot().AutoHeight()[Sheet];
+ }
+ Right->AddSlot().FillHeight(1)[SNew(SScrollBox)+SScrollBox::Slot()[Scroll]];
+ auto Footer=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(6,2));
+ for(int32 Dir:{-1,1})
+  Footer->AddSlot()[Link(Dir<0?L(TEXT("← 前页"),TEXT("← Prev")):L(TEXT("后页 →"),TEXT("Next →")),FOnClicked::CreateLambda([this,Dir](){
+   bIndexOpen=false;if(Owner.IsValid())Owner->TurnPage(Dir);return FReply::Handled();}))];
+ Footer->AddSlot()[Link(Brewing?L(TEXT("回到调配"),TEXT("Back to brew")):L(TEXT("合上书"),TEXT("Close book")),
+  FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->Close();return FReply::Handled();}))];
+ Right->AddSlot().AutoHeight().Padding(0,6,0,5)[Rule()];
+ Right->AddSlot().AutoHeight()[Footer];
+ Spread->AddSlot().FillWidth(Daily?.55f:.6f)
+  [SNew(SBorder).BorderImage(PagePaper()).Padding(bNarrow?FMargin(14):FMargin(28,20,30,16))[Right]];
  Body->AddSlot().FillHeight(1)[Spread];
 }
+
 FReply UForestElementCodexWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E)
 {
  if(Owner.IsValid())
