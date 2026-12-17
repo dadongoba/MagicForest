@@ -1,21 +1,69 @@
 #pragma once
 
-// Only the validated, persisted action can bridge the two conversations.
-// Offer and Brew are free-text turns, never automatic player choices.
 namespace ForestMessenger
 {
- enum class EStep { Idle, Greeting, Cabin, Offer, Gather, Neighbours, Brew };
+ enum class EStep
+ {
+  Idle, Greeting, Topics,
+  Boat, Offer,
+  Materials, Elements, Extract,
+  Recipe, Amounts, Compare, Listen,
+  FreeTalk,
+  Gather, Neighbours, Brew
+ };
+ constexpr int TopicCount=3;
+ inline int TopicOf(EStep Step)
+ {
+  switch(Step)
+  {
+   case EStep::Boat:case EStep::Offer:return 0;
+   case EStep::Materials:case EStep::Elements:case EStep::Extract:return 1;
+   case EStep::Recipe:case EStep::Amounts:case EStep::Compare:case EStep::Listen:return 2;
+   default:return -1;
+  }
+ }
  inline EStep Next(EStep Step)
  {
   switch(Step)
   {
-   case EStep::Greeting:return EStep::Cabin;
-   case EStep::Cabin:return EStep::Offer;
+   case EStep::Greeting:return EStep::Topics;
+   case EStep::Boat:return EStep::Offer;
+   case EStep::Materials:return EStep::Elements;
+   case EStep::Elements:return EStep::Extract;
+   case EStep::Recipe:return EStep::Amounts;
+   case EStep::Amounts:return EStep::Compare;
+   case EStep::Compare:return EStep::Listen;
+   case EStep::Offer:case EStep::Extract:case EStep::Listen:return EStep::Topics;
    case EStep::Gather:return EStep::Neighbours;
    case EStep::Neighbours:return EStep::Brew;
    default:return EStep::Idle;
   }
  }
+
+ // Session-local reading progress is independent of familiarity and quest acceptance.
+ struct FTopics
+ {
+  int ReadMask=0;
+  bool HasRead(int Index) const {return Index>=0 && Index<TopicCount && (ReadMask&(1<<Index))!=0;}
+  bool Complete() const {return ReadMask==(1<<TopicCount)-1;}
+  bool Advance(EStep& Step,int Choice=-1)
+  {
+   if(Step==EStep::Topics)
+   {
+    constexpr EStep First[TopicCount]={EStep::Boat,EStep::Materials,EStep::Recipe};
+    if(Choice>=0 && Choice<TopicCount)Step=First[Choice];
+    else if(Choice==-1 && Complete())Step=EStep::FreeTalk;
+    else return false;
+    return true;
+   }
+   const EStep Destination=Next(Step);
+   if(Choice!=-1 || Destination==EStep::Idle)return false;
+   const int Index=TopicOf(Step);
+   if(Destination==EStep::Topics && Index>=0)ReadMask|=1<<Index;
+   Step=Destination;
+   return true;
+  }
+ };
  inline bool StartsGuide(int Day,bool Messenger,bool NewlySaved)
  {
   return Day==1 && Messenger && NewlySaved;

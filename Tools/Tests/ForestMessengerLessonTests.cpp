@@ -2,20 +2,54 @@
 #include "ForestCommissionAcceptance.h"
 #include "ForestDayClock.h"
 #include <cassert>
+#include <algorithm>
 #include <iostream>
 
 int main()
 {
  using namespace ForestMessenger;
- assert(Next(EStep::Greeting)==EStep::Cabin);
- assert(Next(EStep::Cabin)==EStep::Offer);
- assert(Next(EStep::Offer)==EStep::Idle);
- assert(Next(EStep::Idle)==EStep::Idle);
- // Opening: greeting / question / cabin / question / offer. The two clicks
- // both precede the offer and neither can count as a player's acceptance.
- for(int Click:{1,3})
-  assert(!ForestCommissionAcceptance::EvidenceIsValid(true,4,Click,5,true,true,true,true));
- assert(ForestCommissionAcceptance::EvidenceIsValid(true,4,5,6,true,true,true,true));
+ int Order[]={0,1,2};
+ int Routes=0;
+ do
+ {
+  FTopics Topics;
+  EStep Step=EStep::Greeting;
+  assert(!Topics.Advance(Step,0));
+  assert(Topics.Advance(Step) && Step==EStep::Topics);
+  assert(!Topics.Advance(Step) && !Topics.Advance(Step,TopicCount));
+  auto Read=[&](int Topic)
+  {
+   const int Before=Topics.ReadMask;
+   assert(Topics.Advance(Step,Topic));
+   int Exchanges=0;
+   while(Step!=EStep::Topics)
+   {
+    assert(TopicOf(Step)==Topic && Topics.ReadMask==Before);
+    assert(!Topics.Advance(Step,1));
+    assert(Topics.Advance(Step));
+    ++Exchanges;
+   }
+   assert(Exchanges==Topic+2);
+   assert(Topics.HasRead(Topic));
+  };
+  for(int I=0;I<TopicCount;++I)
+  {
+   assert(!Topics.Complete() && !Topics.Advance(Step));
+   Read(Order[I]);
+   const int Mask=Topics.ReadMask;
+   Read(Order[I]);
+   assert(Topics.ReadMask==Mask);
+  }
+  assert(Topics.Complete());
+  Read(Order[0]);
+  assert(Topics.Advance(Step) && Step==EStep::FreeTalk);
+  assert(!Topics.Advance(Step) && !Topics.Advance(Step,0));
+  ++Routes;
+ }while(std::next_permutation(Order,Order+TopicCount));
+ assert(Routes==6);
+ // Only a fresh human turn can follow the offer and invitation as agreement.
+ assert(!ForestCommissionAcceptance::EvidenceIsValid(true,0,1,2,true,false,true,true));
+ assert(ForestCommissionAcceptance::EvidenceIsValid(true,0,2,3,true,true,true,true));
  int Started=0;
  for(int Day=1;Day<=3;++Day)
   for(int Mask=0;Mask<8;++Mask)
@@ -39,5 +73,5 @@ int main()
  assert(Clock.Phase()==ForestDay::EPhase::Dusk && !Clock.IsBrewingTime(1));
  Clock.Update(1,1,10+ForestDay::Moonlight);
  assert(Clock.IsBrewingTime(1));
- std::cout<<"PASS: scripted questions, 24 acceptance cases, 4 neighbour routes, dusk return and indoor moonrise\n";
+ std::cout<<"PASS: 6 reading orders, repeated topics, free chat gate, 24 acceptance cases, 4 neighbour routes, dusk return and indoor moonrise\n";
 }

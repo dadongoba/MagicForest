@@ -5,7 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "ForestTravelNarrativeSubsystem.h"
 #include "ForestNPCInteraction.generated.h"
-class SButton;class SEditableTextBox;class SScrollBox;class STextBlock;class SWidgetSwitcher;class SBox;class SWrapBox;
+class SVerticalBox;class SButton;class SEditableTextBox;class SScrollBox;class STextBlock;class SWidgetSwitcher;class SBox;class SWrapBox;
 class AAIController;class ACharacter;class APlayerController;class AForestRoadAIController;class AForestNPCInteraction;class UForestNPCDialogueSubsystem;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FForestNPCItemPresented,ACharacter*,Npc,const FString&,ItemKey);
 UCLASS()
@@ -38,7 +38,9 @@ private:
  TSharedPtr<SEditableTextBox> Input;
  TSharedPtr<SButton> Send,Present,LessonButton;
  TSharedPtr<STextBlock> LessonText;
- void LessonClicked();
+ TSharedPtr<SVerticalBox> TopicList;
+ TSharedPtr<STextBlock> TopicLabels[3],LessonHint,LessonLeadIn;
+ void LessonClicked(int32 Choice=-1);
  TSharedPtr<SScrollBox> Scroll;
  TSharedPtr<SScrollBox> HistoryScroll;
  TSharedPtr<STextBlock> HistoryText;

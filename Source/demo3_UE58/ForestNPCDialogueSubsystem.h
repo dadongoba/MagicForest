@@ -93,7 +93,12 @@ public:
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") bool BeginConversation(FName NpcId);
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") bool BeginFirstDayMessengerTutorial();
  FString MessengerQuestion() const;
- void AdvanceMessengerLesson();
+ bool ShowsMessengerTopics() const;
+ FString MessengerTopicLabel(int32 Index) const;
+ FString MessengerHeading() const;
+ FString MessengerHint() const;
+ FString MessengerLeadIn() const;
+ void AdvanceMessengerLesson(int32 Choice=-1);
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") bool IsFirstDayMessengerTutorialPending() const;
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") bool SendPlayerMessage(const FString& Text);
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") void EndConversation();
@@ -121,6 +126,7 @@ private:
  UPROPERTY(Transient) TMap<FName,FString> RoundMemoryContexts;
  FName ActiveNpc;
  ForestMessenger::EStep Lesson=ForestMessenger::EStep::Idle;
+ ForestMessenger::FTopics Topics;
  FString MessengerLine() const;
  void SpeakLesson(FForestConversationRow& R);
  FString Slot=TEXT("ForestNPCConversations"),Status;

@@ -82,7 +82,7 @@ void UForestNPCDialogueSubsystem::RegisterForestPersonas()
 bool UForestNPCDialogueSubsystem::ConfigurePersistence(const FString& ConversationSlot,const FString& MemorySlot)
 {
  if(!ActiveNpc.IsNone() || !Requests.IsEmpty() || ConversationSlot.IsEmpty() || MemorySlot.IsEmpty())return false;
- Lesson=ForestMessenger::EStep::Idle;ReadbackByNpc.Reset();Slot=ConversationSlot;Save=nullptr;
+ Topics={};Lesson=ForestMessenger::EStep::Idle;ReadbackByNpc.Reset();Slot=ConversationSlot;Save=nullptr;
  if(UDialogueSessionStorage::Exists(this,Slot,0))Save=Cast<UForestConversationSave>(UDialogueSessionStorage::Load(this,Slot,0));
  else Save=Cast<UForestConversationSave>(UGameplayStatics::CreateSaveGameObject(UForestConversationSave::StaticClass()));
  auto* Memory=GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>();Memory->ConfigureSaveSlot(MemorySlot,0);FString Error;
@@ -123,7 +123,7 @@ bool UForestNPCDialogueSubsystem::BeginConversation(FName Id)
  if(R.HistoryDay!=WorldDay){R.History.Reset();R.HistoryDay=WorldDay;}R.NextSession=FMath::Max(R.NextSession,Last+1);
  ActiveNpc=Id;bWaiting=false;++Generation;
  Status=bOfflineTest?TEXT("离线联调：模拟回复，不调用 AI"):TEXT("输入内容，按 Enter 发送");
- if(WorldDay!=1)Lesson=ForestMessenger::EStep::Idle;
+ if(WorldDay!=1){Lesson=ForestMessenger::EStep::Idle;Topics={};}
  if(Id==TEXT("fawnia") && Lesson!=ForestMessenger::EStep::Idle)SpeakLesson(R);
  else OnConversationUpdated.Broadcast();
  RetryPendingSummaries();return true;
@@ -137,9 +137,87 @@ bool UForestNPCDialogueSubsystem::IsFirstDayMessengerTutorialPending() const
 bool UForestNPCDialogueSubsystem::BeginFirstDayMessengerTutorial()
 {
  if(!IsFirstDayMessengerTutorialPending() || !BeginConversation(TEXT("fawnia")))return false;
- Lesson=ForestMessenger::EStep::Greeting;
+ Topics={};Lesson=ForestMessenger::EStep::Greeting;
  Save->bFirstDayMessengerTutorialDelivered=true;
  SpeakLesson(Row(ActiveNpc));return true;
+}
+
+namespace ForestMessengerCopy
+{
+ FString TopicName(int32 Index)
+ {
+  const auto L=ForestLanguage::Pick;
+  switch(Index)
+  {
+   case 0:return L(TEXT("Fawnia 的小船"),TEXT("Fawnia’s boat"));
+   case 1:return L(TEXT("森林里的魔法"),TEXT("Forest magic"));
+   case 2:return L(TEXT("女巫的药方"),TEXT("A witch’s recipe"));
+   default:return {};
+  }
+ }
+ FString OpeningQuestion(int32 Index)
+ {
+  const auto L=ForestLanguage::Pick;
+  switch(Index)
+  {
+   case 0:return L(TEXT("你刚才说，你的船怎么了？"),TEXT("You mentioned your boat. What happened?"));
+   case 1:return L(TEXT("我刚搬进小屋，手边还没有什么炼药的材料。附近有什么地方可以找到吗？"),
+                   TEXT("I’ve only just moved in and I haven’t got any ingredients yet. Where can I find some?"));
+   case 2:return L(TEXT("来找我调药的人，会带着自己的药方来吗？"),TEXT("When people ask me for a potion, do they bring a recipe?"));
+   default:return {};
+  }
+ }
+}
+
+bool UForestNPCDialogueSubsystem::ShowsMessengerTopics() const
+{
+ return ActiveNpc==TEXT("fawnia") && !bWaiting && Lesson==ForestMessenger::EStep::Topics;
+}
+
+FString UForestNPCDialogueSubsystem::MessengerTopicLabel(int32 Index) const
+{
+ if(!ShowsMessengerTopics() || Index<0 || Index>=ForestMessenger::TopicCount)return {};
+ const auto L=ForestLanguage::Pick;
+ const FString Subtitles[]={L(TEXT("关于委托"),TEXT("The commission")),L(TEXT("关于采集与元素"),TEXT("Gathering and elements")),L(TEXT("关于交谈与推理"),TEXT("Finding clues in conversation"))};
+ return FString::FromInt(Index+1)+TEXT("    ")+ForestMessengerCopy::TopicName(Index)+TEXT("  ·  ")+Subtitles[Index]+
+        (Topics.HasRead(Index)?L(TEXT("    已读"),TEXT("    Read")):FString());
+}
+
+FString UForestNPCDialogueSubsystem::MessengerHeading() const
+{
+ if(ActiveNpc!=TEXT("fawnia") || bWaiting)return {};
+ if(ShowsMessengerTopics())
+ {
+  int32 Count=0;
+  for(int32 I=0;I<ForestMessenger::TopicCount;++I)if(Topics.HasRead(I))++Count;
+  return ForestLanguage::Pick(TEXT("交谈话题"),TEXT("Topics"))+FString::Printf(TEXT("  %d / %d"),Count,ForestMessenger::TopicCount);
+ }
+ return ForestMessengerCopy::TopicName(ForestMessenger::TopicOf(Lesson));
+}
+
+FString UForestNPCDialogueSubsystem::MessengerLeadIn() const
+{
+ using ForestMessenger::EStep;
+ if(ActiveNpc!=TEXT("fawnia") || bWaiting ||
+   (Lesson!=EStep::Boat && Lesson!=EStep::Materials && Lesson!=EStep::Recipe))return {};
+ return ForestLanguage::Pick(TEXT("你："),TEXT("You: "))+ForestMessengerCopy::OpeningQuestion(ForestMessenger::TopicOf(Lesson));
+}
+
+FString UForestNPCDialogueSubsystem::MessengerHint() const
+{
+ if(ActiveNpc!=TEXT("fawnia") || bWaiting)return {};
+ using ForestMessenger::EStep;
+ const auto L=ForestLanguage::Pick;
+ switch(Lesson)
+ {
+  case EStep::Extract:return L(TEXT("靠近蘑菇或贝壳，按 E 采集。按 B 查看获得的物品和元素属性。"),
+    TEXT("Press E near a mushroom or shell to gather it. Press B to see the item and its element."));
+  case EStep::Listen:return L(TEXT("按 J 打开魔法书，查阅三种元素在不同强度下的性质与用途。"),
+    TEXT("Press J to open your spellbook and see what each element can do at different strengths."));
+  case EStep::FreeTalk:return L(TEXT("你可以直接输入任何想问的问题。试着追问委托的细节，判断需要哪些元素，以及各自需要多大的分量。\n当你愿意接受委托时，直接告诉对方即可。"),
+    TEXT("Type your own questions. Ask for details to work out which elements you need and how strong each should be.\nWhen you’re ready to take the commission, just tell her you’ll help."));
+  default:return {};
+ }
 }
 
 FString UForestNPCDialogueSubsystem::MessengerQuestion() const
@@ -149,8 +227,16 @@ FString UForestNPCDialogueSubsystem::MessengerQuestion() const
  const auto L=ForestLanguage::Pick;
  switch(Lesson)
  {
-  case EStep::Greeting:return L(TEXT("你是来给我送信的？"),TEXT("Do you have a letter for me?"));
-  case EStep::Cabin:return L(TEXT("你想请我调什么药？"),TEXT("What would you like me to brew?"));
+  case EStep::Greeting:return L(TEXT("大家为什么想见我？"),TEXT("Why does everyone want to meet me?"));
+  case EStep::Topics:return Topics.Complete()?L(TEXT("开始自由交谈"),TEXT("Talk freely")):FString();
+  case EStep::Boat:return L(TEXT("那今天的信岂不是送不成了？"),TEXT("Does that mean you can’t deliver today’s letters?"));
+  case EStep::Materials:return L(TEXT("蘑菇和贝壳都可以拿来调药？"),TEXT("I can brew potions with mushrooms and shells?"));
+  case EStep::Elements:return L(TEXT("要怎么把这些力量取出来呢？"),TEXT("How do I get the magic out?"));
+  case EStep::Recipe:return L(TEXT("也就是说，我得自己判断该用哪些元素？"),TEXT("So it’s up to me to work out which elements to use?"));
+  case EStep::Amounts:return L(TEXT("可我怎么知道，多大的风才合适？"),TEXT("How can I tell how much wind is enough?"));
+  case EStep::Compare:return L(TEXT("看来，调药之前还得先学会听人说话。"),TEXT("I suppose the first thing a witch learns is how to listen."));
+  case EStep::Offer:case EStep::Extract:case EStep::Listen:
+   return L(TEXT("返回交谈话题"),TEXT("Back to topics"));
   case EStep::Gather:return L(TEXT("这林子里还住着谁？"),TEXT("Who else lives in these woods?"));
   case EStep::Neighbours:return L(TEXT("那我什么时候回来？药怎么给你？"),TEXT("When should I head home? How do I get the potion to you?"));
   default:return {};
@@ -166,14 +252,42 @@ FString UForestNPCDialogueSubsystem::MessengerLine() const
  switch(Lesson)
  {
   case EStep::Greeting:
-   return L(TEXT("哎，等等！你就是刚搬进那间小屋的女巫吧？我叫 Fawnia，林子里的信都归我送。"),
-            TEXT("Oh, wait up! You’re the witch who just moved into the cabin, aren’t you? I’m Fawnia. I deliver the mail around here."));
-  case EStep::Cabin:
-   return L(TEXT("给你的信？我翻翻……哎呀，瞧我这记性！我是来求你帮忙的。林子里的人遇上难事，常来这间小屋请女巫调药。"),
-            TEXT("A letter for you? Let me check… Oh, there I go again! I came to ask a favour. When folks here are in a bind, they come to the cabin for a witch’s brew."));
+   return L(TEXT("可算找到你了！你就是住进小屋的女巫吧？我是 Fawnia，在这片林子里送信。\n听说来了位女巫，大家都盼着见你呢！"),
+            TEXT("There you are! You’re the witch who moved into the cabin, aren’t you? I’m Fawnia. I deliver letters in these woods.\nEveryone’s been hoping to meet you ever since they heard a witch had moved in!"));
+  case EStep::Topics:
+   if(Topics.ReadMask!=0)return {};
+   return L(TEXT("当然是因为你会调药呀！生不起来的炉火、怎么也晒不干的纸，还有我那条纹丝不动的小船……林子里可有不少事情得仰仗女巫的魔法。\n不过，你才刚搬来，想必还有不少想问的事情吧？"),
+            TEXT("Because you can brew potions, of course! A furnace that won’t light, paper that won’t dry, and my little boat that won’t budge… We could really use a witch’s magic around here.\nBut you’ve only just arrived. I bet you’ve got questions of your own!"));
+  case EStep::Boat:
+   return L(TEXT("我有一条小帆船，平日里就靠它往返河岸，给住在河对面的人送信。\n可今天从清早到现在，河面上连一丝风都没有。帆倒是升起来了，软绵绵地挂在桅杆上，船却一步也没挪。"),
+            TEXT("I’ve got a little sailboat. I take it back and forth across the river to deliver letters to the folks on the far bank.\nThere hasn’t been a breath of wind on the river since dawn. I hoisted the sail, but it just hung limp against the mast. The boat hasn’t moved an inch."));
   case EStep::Offer:
-   return L(TEXT("河对岸还等着这一袋信呢。可我在岸边站了半天，连帆角都没动一下。你能替我调一瓶让小船过河的药吗？"),
-            TEXT("They’re waiting for this whole bag of letters across the river. I stood on the bank for hours and not a corner of my sail stirred. Could you brew me something to get my boat across?"));
+   return L(TEXT("可不是嘛！我在岸边等了好久，后来才想起来，森林里已经有一位女巫了。\n你能不能替我调一瓶药，让我的小船顺利渡过河去？"),
+            TEXT("Exactly! I waited on the bank for ages before I remembered we’ve got a witch in the woods now.\nCould you brew a potion to get my little boat safely across the river?"));
+  case EStep::Materials:
+   return L(TEXT("那可太多了！林子里长着各式各样的蘑菇，河水里还漂着不少贝壳。你别看它们寻常，其实里面都藏着魔法。"),
+            TEXT("Oh, there’s plenty! All sorts of mushrooms grow in the woods, and you’ll find shells floating in the river. They look ordinary enough, but there’s magic tucked away inside them."));
+  case EStep::Elements:
+   return L(TEXT("准确地说，是藏在它们里面的元素。\n这片森林里有三种元素，火、风和水。不同的蘑菇和贝壳，蕴含的元素各不相同。即使是同一种元素，力量也有强有弱。"),
+            TEXT("Well, you use the elements inside them.\nThere are three in these woods. Fire, Wind and Water. Different mushrooms and shells hold different elements. Even two of the same element can be quite different in strength."));
+  case EStep::Extract:
+   return L(TEXT("你不是带着一本魔法书吗？听说女巫采集的时候，魔法书会把里面的元素提炼出来，变成一件小小的魔法物品。\n至于会变成什么……我倒是一直挺好奇的。下次有机会，让我也瞧瞧吧！"),
+            TEXT("You’ve got a spellbook with you, haven’t you? I hear that when a witch gathers something, her book draws out the element and turns it into a little magical object.\nI’ve always wondered what those look like… Show me one sometime, will you?"));
+  case EStep::Recipe:
+   return L(TEXT("药方？要是我们连药方都知道，恐怕也能当上半个女巫了！\n我们顶多能告诉你，自己遇到了什么麻烦，想让事情变成什么样。"),
+            TEXT("A recipe? If we knew that much, we’d be halfway to being witches ourselves!\nAll we can tell you is what’s gone wrong and how we’d like things to turn out."));
+  case EStep::Amounts:
+   return L(TEXT("对呀。有些事情只需要一种元素，有些却得让两三种元素一同起作用。\n就连分量也很有讲究。能让一片树叶飘起来的风，未必能吹动一条船。可要是风大得连树都能拔起来，我也不敢出门送信了呀！"),
+            TEXT("That’s right. Sometimes one element will do. Sometimes it takes two, or even all three working together.\nAnd the amount matters! A breeze that lifts a leaf might barely stir a boat. But if the wind could uproot a tree, I’d be too scared to go out on my rounds!"));
+  case EStep::Compare:
+   return L(TEXT("那你就得多问问我了。我的船有多大，平时载着些什么，河面又是什么样子……这些事情，我可比你清楚得多。\n还有你的魔法书！里面应该记着不同强度的元素各自能做到些什么。把听来的事情和书里的记载对照一下，说不定就能找到合适的分量。"),
+            TEXT("Well, ask me! How big is my boat? What do I carry? What’s the river like? Those are things I know a fair bit about.\nOh, and your spellbook! It should tell you what each element can do at different strengths. Compare what you hear with what’s in the book, and you might find just the right amount."));
+  case EStep::Listen:
+   return L(TEXT("那当然啦！不过有些人可没有我这么健谈。遇上她们，你得多费点心思。"),
+            TEXT("Of course! Mind you, some people aren’t quite as chatty as I am. You’ll have to draw them out a little."));
+  case EStep::FreeTalk:
+   return L(TEXT("好啦，说了这么多，差点把我的小船给忘了！\n关于这次的委托，你还有什么想知道的吗？"),
+            TEXT("Well, I’ve talked so much I nearly forgot about my boat!\nIs there anything else you’d like to know before you decide?"));
   case EStep::Gather:
    return (Night?L(TEXT("要是还缺材料，"),TEXT("If you still need supplies, ")):L(TEXT("趁天还亮，"),TEXT("While there’s daylight, ")))+
     L(TEXT("去风符文石旁找找风息蘑菇。走近按 E，魔法书就会把蘑菇里的风炼成一件小物。按 B 翻翻背包，它就在里面。"),
@@ -204,7 +318,14 @@ FString UForestNPCDialogueSubsystem::MessengerLine() const
 void UForestNPCDialogueSubsystem::SpeakLesson(FForestConversationRow& R)
 {
  const FString Line=MessengerLine();
- RecordLine(R,ForestDialogue::Message(TEXT("assistant"),Line));
+ // Keep the full script in Tab history. Only the actual request and invitation
+ // belong in the AI context when the player starts typing.
+ if(Lesson==ForestMessenger::EStep::FreeTalk)
+ {
+  R.History.Reset();
+  if(!R.OfferText.IsEmpty())R.History.Add(ForestDialogue::Message(TEXT("assistant"),R.OfferText));
+ }
+ if(!Line.IsEmpty())RecordLine(R,ForestDialogue::Message(TEXT("assistant"),Line));
  Status=TEXT("可以交谈");
  if(Lesson==ForestMessenger::EStep::Offer)
  {
@@ -212,19 +333,21 @@ void UForestNPCDialogueSubsystem::SpeakLesson(FForestConversationRow& R)
   R.KnowledgeFingerprint=AlchemyDialogueKnowledge::Fingerprint();
   R.OfferText=Line;R.OfferDay=1;R.OfferCommissionId=AlchemyCampaign::CommissionId(3,1);
   R.OfferQuote.Reset();R.OfferFactIds.Reset();
-  Status=ForestLanguage::Pick(TEXT("可以问问她小船的情况，或告诉她你愿意帮忙。"),TEXT("Ask about the boat, or tell Fawnia you’ll help."));
  }
- if(ForestMessenger::Next(Lesson)==ForestMessenger::EStep::Idle)Lesson=ForestMessenger::EStep::Idle;
+ if(Lesson==ForestMessenger::EStep::Brew)Lesson=ForestMessenger::EStep::Idle;
  Persist();OnConversationUpdated.Broadcast();
 }
 
-void UForestNPCDialogueSubsystem::AdvanceMessengerLesson()
+void UForestNPCDialogueSubsystem::AdvanceMessengerLesson(int32 Choice)
 {
- const FString Question=MessengerQuestion();
- if(!Save || Question.IsEmpty())return;
+ if(!Save || ActiveNpc!=TEXT("fawnia") || bWaiting)return;
+ using ForestMessenger::EStep;
+ const EStep Before=Lesson;
+ const FString Question=Before==EStep::Topics?ForestMessengerCopy::OpeningQuestion(Choice):MessengerQuestion();
+ if(!Topics.Advance(Lesson,Choice))return;
  auto& R=Row(ActiveNpc);
- RecordLine(R,ForestDialogue::Message(TEXT("user"),Question));
- Lesson=ForestMessenger::Next(Lesson);
+ // Neither navigation nor the free-talk button is a spoken player message.
+ if((Lesson!=EStep::Topics || Before==EStep::Greeting) && !Question.IsEmpty())RecordLine(R,ForestDialogue::Message(TEXT("user"),Question));
  SpeakLesson(R);
 }
 void UForestNPCDialogueSubsystem::RecordLine(FForestConversationRow& R,const FDialogueMessage& M,const FString& DisplayText)
@@ -244,6 +367,7 @@ FString UForestNPCDialogueSubsystem::Readback() const
 }
 FString UForestNPCDialogueSubsystem::CurrentLine() const
 {
+ if(ShowsMessengerTopics() && Topics.ReadMask!=0)return {};
  const auto* Lines=ReadbackByNpc.Find(ActiveNpc);
  if(!Lines || Lines->IsEmpty() || !Save)return FString();
  const auto* R=Save->Rows.FindByPredicate([this](const auto& Row){return Row.NpcId==ActiveNpc;});
@@ -284,7 +408,7 @@ bool UForestNPCDialogueSubsystem::SendPresentedItem(const FString& Raw,const FSt
 bool UForestNPCDialogueSubsystem::SendPlayerMessageInternal(const FString& Raw,bool bPresentation,const FString& ItemName)
 {
  if(const auto* D=GetGameInstance()->GetSubsystem<UDailyMushroomSubsystem>();D && D->IsCampaignCompleted())return false;
- const FString Text=Raw.TrimStartAndEnd();if(ActiveNpc.IsNone() || bWaiting || !MessengerQuestion().IsEmpty() || Text.IsEmpty() || Text.Len()>500)return false;
+ const FString Text=Raw.TrimStartAndEnd();if(ActiveNpc.IsNone() || bWaiting || ShowsMessengerTopics() || !MessengerQuestion().IsEmpty() || Text.IsEmpty() || Text.Len()>500)return false;
  auto* AI=GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();
  if(!bOfflineTest && !AI->HasApiKey()){Status=ForestLanguage::Pick(TEXT("请在主菜单的 AI 设置中配置接口和密钥，再开始交谈。"),TEXT("Configure your provider and API key in the main menu’s AI settings before starting a conversation."));OnConversationUpdated.Broadcast();return false;}
  auto* Gameplay=GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>();
@@ -293,6 +417,7 @@ bool UForestNPCDialogueSubsystem::SendPlayerMessageInternal(const FString& Raw,b
  // Online progression is proposed by semantic analysis, then validated below.
  if(bOfflineTest)
  {int32 L=1,T=0;FString E;if(!Gameplay->AdvancePersonaFromPlayerText(ActiveNpc,Text,0,WorldDay,true,L,T,E))return false;}
+ if(ActiveNpc==TEXT("fawnia") && Lesson==ForestMessenger::EStep::FreeTalk)Lesson=ForestMessenger::EStep::Idle;
  auto& R=Row(ActiveNpc);const auto M=ForestDialogue::Message(TEXT("user"),Text);
  const FString Shown=bPresentation?FString::Format(*ForestLanguage::Pick(TEXT("展示了「{0}」。"),TEXT("Showing {0}.")),{ItemName}):FString();
  RecordLine(R,M,Shown);bWaiting=true;Status=TEXT("对方正在回答…");Persist();OnConversationUpdated.Broadcast();
