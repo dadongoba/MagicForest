@@ -12,6 +12,7 @@ namespace ForestTheme
  const FSlateBrush* Fill();
  const FSlateBrush* PaperSheet();
  const FSlateBrush* ElementIcon(int32 Index);
+ const FSlateBrush* ItemBrush(int32 Element,int32 Points);
  TSharedRef<SWidget> ItemIcon(int32 Element,int32 Points,float Size);
  const FButtonStyle& PrimaryButton();
  const FButtonStyle& SecondaryButton();

@@ -48,7 +48,7 @@ namespace ForestTheme
   }();
   return Brushes.IsValidIndex(Index)?Brushes[Index].Get():FCoreStyle::Get().GetBrush(TEXT("NoBrush"));
  }
- TSharedRef<SWidget> ItemIcon(int32 Element,int32 Points,float Size)
+ const FSlateBrush* ItemBrush(int32 Element,int32 Points)
  {
   static const auto Brushes=[](){
    TArray<TSharedPtr<FSlateDynamicImageBrush>> Result;
@@ -66,11 +66,16 @@ namespace ForestTheme
    return Result;
   }();
   const auto C=ForestItemTiers::Resolve(Element,Points);
-  if(C.WidthRatio<=0 || Brushes.IsEmpty())
+  return C.WidthRatio>0 && !Brushes.IsEmpty()?Brushes[10*Element+Points-1].Get():ElementIcon(Element);
+ }
+ TSharedRef<SWidget> ItemIcon(int32 Element,int32 Points,float Size)
+ {
+  const auto C=ForestItemTiers::Resolve(Element,Points);
+  if(C.WidthRatio<=0)
    return SNew(SBox).WidthOverride(Size).HeightOverride(Size)[SNew(SImage).Image(ElementIcon(Element))];
   return SNew(SBox).WidthOverride(Size).HeightOverride(Size).HAlign(HAlign_Center).VAlign(VAlign_Center)
    [SNew(SBox).WidthOverride(Size*C.WidthRatio).HeightOverride(Size*C.HeightRatio)
-    [SNew(SImage).Image(Brushes[10*Element+Points-1].Get())]];
+    [SNew(SImage).Image(ItemBrush(Element,Points))]];
  }
  const FSlateBrush* Fill(){static const FSlateRoundedBoxBrush Brush(FLinearColor::White,8.f);return &Brush;}
  static FButtonStyle MakeButton(bool Primary)

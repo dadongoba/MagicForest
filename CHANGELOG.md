@@ -2,6 +2,14 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-20-05 合成台、第一晚教学与书页及地图导航
+
+基于 83e17df，前置批次 2026-12-20-04。[接入与复验说明](Docs/BrewStage-20261220.md)。合成台将药性轨迹和投料反馈叠在锅上，按实际操作提示。魔法书更新翻页和关闭入口，小地图显示昼夜进度。
+
+- Source/demo3_UE58/ 修改 ForestAlchemy.h/.cpp、ForestAlchemyUI.cpp、ForestWorkbenchUI.cpp、ForestBrewGraph.h/.cpp、ForestUITheme.h/.cpp、ForestElementCodex.cpp、ForestMinimap.cpp，新增 ForestBrewMotion.h、ForestFirstBrew.h。
+- Content/UI/Textures/Workbench/ 新增 BrewPot.png、BrewMist.png、BrewDusk.png、BookSeal.png、Spellbook.png。Tools/Tests/ 新增 ForestBrewMotionTests.cpp、ForestFirstBrewTests.cpp。依赖原工程合成轨迹、委托条、昼夜时钟和地图贴图。按路径增补及覆盖后重编 UE 5.8，沿用现有资源打包规则，无地图或存档迁移。
+- 本次 Mac arm64 Development 编译及链接通过。离线验证双语教学、动效时序、时钟、日运、委托条、元素图标、合成运算及材料快照。未启动 UE 实玩，未做真机视觉、完整打包或在线 AI 验收。提交时待核对远端。
+
 ## 2026-12-20-04 小物分档图、寻人阅读时间与结算材料
 
 基于 b19b087，前置批次 2026-12-20-03。[功能范围与复验步骤](Docs/ItemTravelBrew-20261220.md)。分档图沿用已预览的原图。未提交新版合成台或第一晚教学，未改评分与退费规则。

@@ -111,6 +111,7 @@ private:
  TSharedPtr<SBorder> Paper;
  bool bCompact=false;
  bool bGuideExpanded=false;
+ bool bHideBrewTips=false;
  bool bLanguageSettingsOpen=false;
  TSharedPtr<SForestDawnJournal> DawnJournal;
  bool bEndingPreview=false;
@@ -210,6 +211,7 @@ public:
  FString CommissionNote(int32 Id) const;
  FString TaskStatusForNpc(FName NpcId) const;
  void ChooseCommission(int32 Id);
+ void ReturnToRequests();
  void AddChoice(const FForestBrewChoice& Choice);
  void RemoveSlot();void MoveSlot(int32 Direction);void ClearSequence();
  bool Evaluate(FAlchemyEvaluationResult& Out) const;

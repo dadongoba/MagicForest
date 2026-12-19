@@ -440,6 +440,11 @@ TArray<FAlchemyCommissionDefinition> UForestAlchemy::Commissions() const
  TArray<FAlchemyCommissionDefinition> Out;if(IsCampaignCompleted())return Out;for(const auto& C:GetWorld()->GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>()->GetCommissions())if(C.CustomerOrderIndex==GetDay() && RequiredCommissions(GetDay()).Contains(C.OrderIndex) && IsCommissionAccepted(C.OrderIndex) && !IsCommissionResolved(C.OrderIndex) && GetDay()>=1 && GetDay()<=AlchemyCampaign::LastDay)Out.Add(C);return Out;
 }
 bool UForestAlchemy::CurrentCommission(FAlchemyCommissionDefinition& Out) const{return !IsCampaignCompleted() && RequiredCommissions(GetDay()).Contains(CommissionId) && IsCommissionAccepted(CommissionId) && !IsCommissionResolved(CommissionId) && GetWorld()->GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>()->GetCommission(CommissionId,Out) && Out.CustomerOrderIndex==GetDay();}
+void UForestAlchemy::ReturnToRequests()
+{
+ if(!IsWorkbenchOpen() || PendingResult() || IsCampaignCompleted())return;
+ CommissionId=0;Status.Reset();ClearSequence();
+}
 void UForestAlchemy::ChooseCommission(int32 Id){if(!Commissions().ContainsByPredicate([Id](const auto& C){return C.OrderIndex==Id;}))return;CommissionId=Id;Sequence.Reset();SelectedSlot=INDEX_NONE;bConfirming=false;Status=TEXT("点击素材或大牌，按顺序放入调配槽。移除或退出不会扣除物品。");RefreshUI();}
 void UForestAlchemy::AddChoice(const FForestBrewChoice& C)
 {
