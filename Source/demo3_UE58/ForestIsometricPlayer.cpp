@@ -324,6 +324,8 @@ void UForestIsometricPlayer::InteractNearby()
 {
  auto* C=Character.Get();if(!C || MenuOpen() || ActionBusy())return;
  auto* Manager=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass()));
+ // The finder owns E through arrival. Do not open a different NPC or harvest first.
+ if(Manager && Manager->IsFinderActive())return;
  if(Manager)
  {
   TArray<ACharacter*> Nearby;

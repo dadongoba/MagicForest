@@ -173,7 +173,7 @@ bool UForestAlchemy::OtherMenuOpen() const
  if(DrawReveal && DrawReveal->IsInViewport())return true;
  if(auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();Book && (Book->IsOpen() || Book->IsTaskJournalOpen()))return true;
  if(auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>();H && H->IsInventoryOpen())return true;
- if(auto* M=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass()));M && (M->IsDialogueOpen() || M->IsFinderMenuOpen()))return true;
+ if(auto* M=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass()));M && (M->IsDialogueOpen() || M->IsFinderActive()))return true;
  return false;
 }
 bool UForestAlchemy::CanStartBrewing() const
@@ -507,9 +507,23 @@ void UForestAlchemy::ConfirmBrew()
  if(!bConfirming){bConfirming=true;Status=TEXT("确认将消耗槽内的元素小物及大牌，并在此交付当前委托。今日仍有效的委托全部结算后才会结束当天。再次点击「确认封瓶」继续。");RefreshUI();return;}
  FString RulesError;if(!ForestOutcome::Ready(RulesError)){Status=RulesError;bConfirming=false;RefreshUI();return;}
  const auto BeforeBag=ReadBag();auto AfterBag=BeforeBag;const auto BeforeCards=Save->Majors;
+ // Resolve the final, localized identities before any inventory write. Draft
+ // labels may be stale if naming finished while the workbench was open.
+ const auto* Harvest=GetWorld()->GetSubsystem<UForestHarvestMagic>();
+ TArray<FForestMagicItem> Ingredients;
  for(const auto& C:Sequence)
  {
-  if(C.Key.StartsWith(TEXT("pip:"))){const FString K=C.Key.Mid(4);if(AfterBag.FindRef(K)<=0){Status=TEXT("背包数量已变化，请重新调配。");bConfirming=false;RefreshUI();return;}--AfterBag.FindOrAdd(K);}
+  if(C.Key.StartsWith(TEXT("pip:")))
+  {
+   const FString K=C.Key.Mid(4);FForestMagicItem I;
+   if(AfterBag.FindRef(K)<=0 || !Harvest || !Harvest->FindItem(K,I) || FName(*I.Id)!=C.Card.CardId ||
+      I.Element!=C.Card.Element || I.PipValue!=C.Card.PipValue)
+   {
+    Status=ForestLanguage::Pick(TEXT("背包里的材料有变，请重新选择。"),TEXT("The ingredients changed. Please choose them again."));
+    bConfirming=false;RefreshUI();return;
+   }
+   Ingredients.Add(MoveTemp(I));--AfterBag.FindOrAdd(K);
+  }
   if(C.Key.StartsWith(TEXT("major:")) && !Save->Majors.ContainsByPredicate([&C](const auto& M){return M.InstanceId==C.Key.Mid(6);})){Status=TEXT("今日大牌已变化，请重新调配。");bConfirming=false;RefreshUI();return;}
  }
  if(!WriteBag(AfterBag)){Status=TEXT("背包不可写，未完成合成。");bConfirming=false;RefreshUI();return;}
@@ -522,7 +536,9 @@ void UForestAlchemy::ConfirmBrew()
  const FName MemoryId=Comm.CharacterId==TEXT("blacksmith")?FName(TEXT("natta")):Comm.CharacterId==TEXT("operator")?FName(TEXT("fawnia")):FName(TEXT("forest_witch"));
  auto* Memory=GetWorld()->GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>();
  if(!ForestOutcome::Build(CommissionId,Result,PreviousRegionState(Comm.CharacterId,GetDay()),R.WorldOutcome)){WriteBag(BeforeBag);Save->Majors=BeforeCards;Status=TEXT("委托后果配置无效，未封瓶。");return;}
- R.ConsequencePrompt=ForestNarrativePrompt::Build(Gameplay,R,Memory?Memory->GetCompactMemoryJson(MemoryId):TEXT(""),OutcomeMemory(MemoryId));for(const auto& C:Sequence)R.Sequence.Add(C.Card);Save->Brews.Add(R);Save->PendingResultId=R.ReceiptId;
+ for(const auto& C:Sequence)R.Sequence.Add(C.Card);
+ R.ConsequencePrompt=ForestNarrativePrompt::Build(Gameplay,R,Memory?Memory->GetCompactMemoryJson(MemoryId):TEXT(""),OutcomeMemory(MemoryId),Ingredients);
+ Save->Brews.Add(R);Save->PendingResultId=R.ReceiptId;
  if(!Persist())
  {
   WriteBag(BeforeBag);Save->Majors=BeforeCards;Save->Brews.Pop();Save->PendingResultId.Reset();Persist();Status=TEXT("保存失败，已撤回本次扣料，请重试。");bConfirming=false;RefreshUI();return;

@@ -71,7 +71,7 @@ protected:
  virtual void NativeTick(const FGeometry&,float) override;
 private:
  TSharedPtr<SBox> Frame;
- TSharedPtr<SImage> ElementImage;
+ TSharedPtr<SBox> ElementImage;
  TSharedPtr<STextBlock> ItemName,Attribute;
 };
 UCLASS()

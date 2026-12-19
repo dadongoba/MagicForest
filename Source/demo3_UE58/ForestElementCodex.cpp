@@ -139,7 +139,7 @@ bool UForestElementCodex::OtherMenuOpen() const
  if(IsTaskJournalOpen())return true;
  if(auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>();H && H->IsInventoryOpen())return true;
  if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && (A->IsCampaignCompleted() || (A->IsWorkbenchOpen() && !A->IsWorkbenchGuideSuspended())))return true;
- if(auto* M=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(this,AForestNPCInteraction::StaticClass()));M && (M->IsDialogueOpen() || M->IsFinderMenuOpen()))return true;
+ if(auto* M=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(this,AForestNPCInteraction::StaticClass()));M && (M->IsDialogueOpen() || M->IsFinderActive()))return true;
  return false;
 }
 void UForestElementCodex::Open()
@@ -415,7 +415,7 @@ void UForestElementCodexWidget::Refresh()
   {
    Sheet->AddSlot().AutoHeight().Padding(0,12,0,18)
     [SNew(SHorizontalBox)
-     +SHorizontalBox::Slot().AutoWidth().Padding(0,0,14,0)[SNew(SBox).WidthOverride(54).HeightOverride(54)[SNew(SImage).Image(ForestTheme::ElementIcon(A->SelectedElement))]]
+     +SHorizontalBox::Slot().AutoWidth().Padding(0,0,14,0)[ForestTheme::ItemIcon(A->SelectedElement,E->Strength,54)]
      +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Print(FString::Printf(TEXT("%s %d   %s"),*ElementBook::Name(A->SelectedElement),E->Strength,*E->Title),26,Pine)]];
    Sheet->AddSlot().AutoHeight().Padding(0,0,0,18)[Print(E->Description,20)];
    Sheet->AddSlot().AutoHeight().Padding(0,0,0,20)[Print(E->Reference,19)];

@@ -265,7 +265,7 @@ TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
     +SVerticalBox::Slot().AutoHeight()
     [SNew(SHorizontalBox)
      +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,18,0)
-      [SNew(SBox).WidthOverride(64).HeightOverride(64)[SAssignNew(ElementImage,SImage)]]
+      [SAssignNew(ElementImage,SBox).WidthOverride(64).HeightOverride(64)]
      +SHorizontalBox::Slot().FillWidth(1)
       [SNew(SVerticalBox)
        +SVerticalBox::Slot().AutoHeight()[SAssignNew(ItemName,STextBlock).Font(HarvestMagic::Font(21,true)).ColorAndOpacity(HarvestMagic::Ink).AutoWrapText(true)]
@@ -277,7 +277,7 @@ void UForestHarvestNoticeWidget::ShowItem(const FForestMagicItem& RawItem)
  FForestMagicItem Item=RawItem;ForestItemNarrativePolicy::LocalizeDisplay(Item,ForestLanguage::IsEnglish());
  if(!Text.IsValid())return;
  const int32 Icon=Item.Element==EAlchemyElement::Fire?0:Item.Element==EAlchemyElement::Water?2:1;
- ElementImage->SetImage(ForestTheme::ElementIcon(Icon));
+ ElementImage->SetContent(ForestTheme::ItemIcon(Icon,Item.PipValue,64));
  ItemName->SetText(FText::FromString(ForestLanguage::Display(Item.Name)));
  const FString Element=ForestLanguage::IsEnglish()?(Item.Element==EAlchemyElement::Fire?TEXT("Fire"):Item.Element==EAlchemyElement::Wind?TEXT("Wind"):TEXT("Water")):UForestHarvestMagic::ElementText(Item.Element);
  Attribute->SetText(FText::FromString(ForestLanguage::Display(FString::Printf(TEXT("%s × %d"),*Element,Item.PipValue))));
@@ -420,7 +420,7 @@ void UForestMagicInventoryWidget::Refresh()
     .ToolTipText(FText::FromString(ForestLanguage::Display(Name+TEXT(" · ")+Attribute))).OnClicked_Lambda([this,Key](){Select(Key);return FReply::Handled();})
     [SNew(SVerticalBox)
      +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-      [SNew(SBox).WidthOverride(48).HeightOverride(48)[SNew(SImage).Image(ForestTheme::ElementIcon(Known?(Item.Element==EAlchemyElement::Fire?0:Item.Element==EAlchemyElement::Water?2:1):-1))]]
+      [ForestTheme::ItemIcon(Known?(Item.Element==EAlchemyElement::Fire?0:Item.Element==EAlchemyElement::Water?2:1):-1,Known?Item.PipValue:0,48)]
      +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
       [SNew(SBorder).BorderImage(HarvestMagic::Fill()).BorderBackgroundColor(Accent.CopyWithNewOpacity(.12f)).Padding(FMargin(8,1))
        [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Attribute))).Font(HarvestMagic::Font(12,true)).ColorAndOpacity(HarvestMagic::Ink)]]
@@ -532,14 +532,14 @@ bool UForestHarvestMagic::TryDismissNoticeWithEscape()
  auto* Viewport=GetWorld()->GetGameViewport();
  if(!Viewport || !Viewport->Viewport || !Viewport->Viewport->HasFocus())return false;
  if(auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>();Alchemy && Alchemy->IsWorkbenchOpen())return false;
- if(auto* Manager=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass()));Manager && (Manager->IsDialogueOpen() || Manager->IsFinderMenuOpen()))return false;
+ if(auto* Manager=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass()));Manager && (Manager->IsDialogueOpen() || Manager->IsFinderActive()))return false;
  DismissNotice();return true;
 }
 void UForestHarvestMagic::ToggleInventory()
 {
  if(auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();Book && Book->IsOpen())return;
  auto* PC=Player.Get();if(!PC)return;if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->IsWorkbenchOpen())return;if(Inventory && Inventory->IsInViewport()){Inventory->RemoveFromParent();PC->SetInputMode(FInputModeGameOnly());PC->bShowMouseCursor=bOldCursor;return;}
- if(auto* Manager=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass()));Manager && (Manager->IsDialogueOpen() || Manager->IsFinderMenuOpen()))return;
+ if(auto* Manager=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass()));Manager && (Manager->IsDialogueOpen() || Manager->IsFinderActive()))return;
  if(!Inventory){Inventory=CreateWidget<UForestMagicInventoryWidget>(PC);Inventory->Owner=this;}bOldCursor=PC->bShowMouseCursor;Inventory->AddToViewport(100);Inventory->Refresh();FInputModeUIOnly Mode;Mode.SetWidgetToFocus(Inventory->TakeWidget());PC->SetInputMode(Mode);PC->bShowMouseCursor=true;
 }
 FString UForestHarvestMagic::Prompt(const FForestMagicItem& I)

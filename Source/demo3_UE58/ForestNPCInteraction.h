@@ -4,6 +4,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "ForestTravelNarrativeSubsystem.h"
+#include "ForestTravelTiming.h"
 #include "ForestNPCInteraction.generated.h"
 class SVerticalBox;class SButton;class SEditableTextBox;class SScrollBox;class STextBlock;class SWidgetSwitcher;class SBox;class SWrapBox;
 class AAIController;class ACharacter;class APlayerController;class AForestRoadAIController;class AForestNPCInteraction;class UForestNPCDialogueSubsystem;
@@ -21,7 +22,7 @@ public:
  void ShowFinderConfirmation(const FString& CharacterName,const TArray<FString>& Items);
  void ShowSelectedFee(const FString& FeeItem);
  void ShowItemPresentation(const FString& CharacterName,const TArray<FString>& Items);
- void ShowTravel(const FString& CharacterName,const FString& FeeItem,const FString& Story);
+ void ShowTravel(const FString& CharacterName,const FString& FeeItem,const FString& Story,bool Arrived=false);
  bool IsFinderVisible() const{return bFinderVisible;}
  void FocusInput();
  void ShowHistory(const FString& Name,const FString& Body);
@@ -53,7 +54,8 @@ private:
  TSharedPtr<STextBlock> Subtitle;
  TSharedPtr<SWrapBox> FinderGrid;
  TSharedPtr<STextBlock> FinderTargetName,FinderItemName,FinderItemAttribute,FinderItemDescription,FinderFee;
- TSharedPtr<STextBlock> TravelTarget,TravelStory,TravelFee;
+ TSharedPtr<STextBlock> TravelTarget,TravelStory,TravelFee,TravelHint;
+ bool bLastTravelArrived=false;
  TSharedPtr<SButton> FinderConfirm;
  FName SelectedFinderPersona;
  FName DisplayPortraitPersona;
@@ -114,7 +116,10 @@ private:
  FString PendingFeeItem,SpentFeeItem,FinderNotice;
  bool bItemPresentationOpen=false;
  float IgnoreDialogueEscapeUntil=0;
- FString EmergentTravelItemName,TravelNarrativeText;
+ FString EmergentTravelItemName,TravelNarrativeText,TravelFallback;
+ FForestTravelTiming TravelTiming;
+ TWeakObjectPtr<AForestRoadAIController> WaitingAtDestination;
+ void ReleaseFinderHold();
  TWeakObjectPtr<ACharacter> FinderTarget;
  bool bFinderPreviousMouse=false;
  double FinderNextMove=0,FinderNoticeUntil=0;

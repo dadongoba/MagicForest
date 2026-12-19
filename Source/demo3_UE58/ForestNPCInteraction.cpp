@@ -51,7 +51,7 @@ namespace ForestUI
  struct FItemView
  {
   FString Name,Attribute,Description;
-  int32 Icon=-1,Count=0;
+  int32 Icon=-1,Count=0,Points=0;
  };
  FItemView ReadItem(UWorld* World,const FString& Key)
  {
@@ -64,6 +64,7 @@ namespace ForestUI
    {
     View.Name=Item.Name;View.Description=Item.Description;
     View.Attribute=FString::Printf(TEXT("%s%d"),ForestLanguage::Translate(*UForestHarvestMagic::ElementText(Item.Element)),Item.PipValue);
+    View.Points=Item.PipValue;
     View.Icon=Item.Element==EAlchemyElement::Fire?0:Item.Element==EAlchemyElement::Water?2:1;
    }
   }
@@ -153,7 +154,7 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
  auto TravelProse=SAssignNew(TravelStory,STextBlock).Font(ForestUI::FinderFont(16)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true);
  auto TravelFooter=SNew(SVerticalBox)
   +SVerticalBox::Slot().AutoHeight()[SAssignNew(TravelFee,STextBlock).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true)]
-  +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[Text(ForestLanguage::Translate(TEXT("WASD / Esc　停止跟随")),10)];
+  +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[SAssignNew(TravelHint,STextBlock).Font(ForestUI::FinderFont(11)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)];
  TSharedRef<SWidget> Travel=ForestNarrativePanel::Content(TravelHeader,TravelProse,TravelFooter);
  auto Toggle=FOnClicked::CreateLambda([this](){if(Manager.IsValid())Manager->ToggleHistory();return FReply::Handled();});
  TSharedRef<SWidget> HistoryPanel=SNew(SVerticalBox)
@@ -308,7 +309,7 @@ void UForestNPCInteractionWidget::ShowFinderConfirmation(const FString& Characte
     .ButtonColorAndOpacity_Lambda([this,Key](){return SelectedFee==Key?ForestTheme::SelectedPaper:FLinearColor::White;})
     .OnClicked_Lambda([this,Key](){if(Manager.IsValid())Manager->SelectFeeItem(Key);return FReply::Handled();})
     [SNew(SVerticalBox)
-     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(54).HeightOverride(54)[SNew(SImage).Image(ForestTheme::ElementIcon(View.Icon))]]
+     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[ForestTheme::ItemIcon(View.Icon,View.Points,54)]
      +SVerticalBox::Slot().FillHeight(1).VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(View.Name))).Font(ForestUI::FinderFont(12)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true).Justification(ETextJustify::Center)]
      +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(View.Attribute+(View.Count>0?FString::Format(ForestLanguage::Translate(TEXT(" · 持有{0}个")),{View.Count}):ForestLanguage::Translate(TEXT(" · 可交付1个")))))).Font(ForestUI::FinderFont(9)).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true)]]]];
  }
@@ -327,13 +328,18 @@ void UForestNPCInteractionWidget::ShowSelectedFee(const FString& FeeItem)
  FinderItemName->SetText(FText::FromString(ForestLanguage::Display(View.Name)));FinderItemAttribute->SetText(FText::FromString(ForestLanguage::Display(View.Attribute)));FinderItemDescription->SetText(FText::FromString(ForestLanguage::Display(View.Description)));
  FinderFee->SetText(FText::FromString(ForestLanguage::Display(bPresentingItem?FString():FString::Format(ForestLanguage::Translate(TEXT("本次交付：{0} ×1")),{*View.Name}))));
 }
-void UForestNPCInteractionWidget::ShowTravel(const FString& CharacterName,const FString& FeeItem,const FString& Story)
+void UForestNPCInteractionWidget::ShowTravel(const FString& CharacterName,const FString& FeeItem,const FString& Story,bool Arrived)
 {
  if(!TravelTarget.IsValid())return;
- if(Panel==EPanel::Travelling && LastTravelTarget==CharacterName && LastTravelFee==FeeItem && LastTravelStory==Story)return;
+ if(Panel==EPanel::Travelling && LastTravelTarget==CharacterName && LastTravelFee==FeeItem && LastTravelStory==Story && bLastTravelArrived==Arrived)return;
+ bLastTravelArrived=Arrived;
+ TravelHint->SetText(FText::FromString(Arrived?ForestLanguage::Pick(TEXT("E  直接交谈     Esc  离开"),TEXT("E  Talk now     Esc  Leave")):
+  ForestLanguage::Pick(TEXT("WASD / Esc  停止跟随"),TEXT("WASD / Esc  Stop following"))));
  LastTravelTarget=CharacterName;LastTravelFee=FeeItem;LastTravelStory=Story;DisplayPortraitPersona=ForestNPCPortraits::CanonicalId(FName(*CharacterName));SetPanel(EPanel::Travelling);
- TravelTarget->SetText(FText::FromString(ForestLanguage::Display(FString::Format(ForestLanguage::Translate(TEXT("去见 {0}")),{*CharacterName}))));
- TravelStory->SetText(FText::FromString(ForestLanguage::Display(Story.IsEmpty()?ForestLanguage::Translate(TEXT("小物轻轻一颤，正在为你辨认林间的方向……")):Story)));
+ TravelTarget->SetText(FText::FromString(Arrived?CharacterName:FString::Format(*ForestLanguage::Pick(TEXT("去见 {0}"),TEXT("Find {0}")),{CharacterName})));
+ TravelStory->SetText(FText::FromString(Story.IsEmpty()?
+  (Arrived?ForestLanguage::Pick(TEXT("掌心还留着一点引路的魔法……"),TEXT("A trace of the guiding spell lingers in your palm…")):
+   ForestLanguage::Pick(TEXT("小物轻轻一颤，正为你辨认林间的方向……"),TEXT("The keepsake stirs, feeling out a path through the trees…"))):Story));
  TravelFee->SetText(FText::FromString(ForestLanguage::Display(FString::Format(ForestLanguage::Translate(TEXT("已交付　{0} ×1")),{*ForestUI::ReadItem(GetWorld(),FeeItem).Name}))));
 }
 void UForestNPCInteractionWidget::LessonClicked(int32 Choice)
@@ -453,7 +459,9 @@ bool AForestNPCInteraction::HasCompletePathTo(ACharacter* Character) const
 }
 void AForestNPCInteraction::RequestTravelNarrative(const FString& ConsumedItem,ACharacter* Target)
 {
+ TravelTiming={};TravelNarrativeText.Reset();TravelFallback.Reset();ActiveTravelNarrativeRequestId=0;
  auto* Narrative=GetGameInstance()?GetGameInstance()->GetSubsystem<UForestTravelNarrativeSubsystem>():nullptr;if(!Narrative || !Target)return;
+ TravelTiming.Start(GetWorld()->GetTimeSeconds());
  FForestTravelNarrativeInput Input;Input.RequestId=NextTravelNarrativeRequestId++;Input.ConsumedItemId=ConsumedItem;Input.ConsumedItemName=ConsumedItem;Input.TargetNpcId=PersonaId(Target);Input.TargetNpcName=CharacterName(Target);
  FForestMagicItem MagicItem;
  if(auto* Harvest=GetWorld()->GetSubsystem<UForestHarvestMagic>(); Harvest && Harvest->FindItem(ConsumedItem,MagicItem))
@@ -462,12 +470,15 @@ void AForestNPCInteraction::RequestTravelNarrative(const FString& ConsumedItem,A
  {
   FDailyMushroomCardRow Row;if(Daily->GetDailyMushroom(FName(*ConsumedItem),Row)){Input.bHasElementValue=true;Input.Element=Row.Element;Input.PipValue=Row.PipValue;Input.Value=Row.Value;Input.ValueSource=TEXT("current_day_mushroom_table_placeholder");}
  }
- ActiveTravelNarrativeRequestId=Input.RequestId;const auto Fallback=Narrative->BuildFallback(Input);EmergentTravelItemName=Fallback.EmergentItemName;TravelNarrativeText=Fallback.ShortNarrative;
+ ActiveTravelNarrativeRequestId=Input.RequestId;const auto Fallback=Narrative->BuildFallback(Input);EmergentTravelItemName=Fallback.EmergentItemName;TravelFallback=Fallback.ShortNarrative;
  FForestTravelNarrativeCompletion Completion;Completion.BindDynamic(this,&AForestNPCInteraction::HandleTravelNarrative);Narrative->GenerateTravelNarrative(Input,Completion);
 }
 void AForestNPCInteraction::HandleTravelNarrative(const FForestTravelNarrativeResult& Result)
 {
- if(Result.RequestId!=ActiveTravelNarrativeRequestId)return;EmergentTravelItemName=Result.EmergentItemName;TravelNarrativeText=Result.ShortNarrative;
+ if(!GetWorld() || FinderStage!=EFinderStage::Travelling || Result.RequestId!=ActiveTravelNarrativeRequestId ||
+    !TravelTiming.Accept(GetWorld()->GetTimeSeconds()) || !TravelNarrativeText.IsEmpty())return;
+ EmergentTravelItemName=Result.EmergentItemName;
+ TravelNarrativeText=Result.ShortNarrative.IsEmpty()?TravelFallback:Result.ShortNarrative;
 }
 void AForestNPCInteraction::SelectNpcForFinding(const FName Persona)
 {
@@ -486,8 +497,14 @@ void AForestNPCInteraction::ConfirmNpcFinding()
  const FString Fee=PendingFeeItem;if(!GetFeeItems().Contains(Fee) || !ConsumeFeeItem(Fee)){PendingFeeItem.Reset();if(Widget)Widget->ShowFinderConfirmation(CharacterName(Target),GetFeeItems());return;}
  SpentFeeItem=Fee;FinderTarget=Target;FinderStage=EFinderStage::Travelling;FinderNextMove=0;CloseNpcFinderMenu();if(auto* AI=Cast<AForestRoadAIController>(Target->GetController()))AI->CancelPlayerApproach();RequestTravelNarrative(Fee,Target);UpdateNpcFinder();
 }
+void AForestNPCInteraction::ReleaseFinderHold()
+{
+ if(auto* Road=WaitingAtDestination.Get())Road->EndInteraction();
+ WaitingAtDestination.Reset();
+}
 void AForestNPCInteraction::StopNpcFinder(const FString& Notice,const bool bRefundFee)
 {
+ ReleaseFinderHold();TravelTiming={};TravelFallback.Reset();
  if(auto* PC=Player.Get())PC->StopMovement();if(bRefundFee && !SpentFeeItem.IsEmpty())RefundFeeItem(SpentFeeItem);SpentFeeItem.Reset();FinderTarget.Reset();FinderStage=EFinderStage::Closed;ActiveTravelNarrativeRequestId=0;EmergentTravelItemName.Reset();TravelNarrativeText.Reset();FinderNotice=Notice;FinderNoticeUntil=GetWorld()?GetWorld()->GetTimeSeconds()+4:0;
 }
 void AForestNPCInteraction::UpdateNpcFinderFacing(const float DeltaTime)
@@ -507,23 +524,53 @@ void AForestNPCInteraction::UpdateNpcFinder()
 {
  if(FinderStage!=EFinderStage::Travelling)return;auto* PC=Player.Get();APawn* Pawn=nullptr;if(PC)Pawn=PC->GetPawn();auto* Target=FinderTarget.Get();if(!PC || !Pawn || !Target){StopNpcFinder(ForestLanguage::Translate(TEXT("NPC 已离开，交付的物品已退回。")),true);return;}
  if(PC->WasInputKeyJustPressed(EKeys::W) || PC->WasInputKeyJustPressed(EKeys::A) || PC->WasInputKeyJustPressed(EKeys::S) || PC->WasInputKeyJustPressed(EKeys::D) || PC->WasInputKeyJustPressed(EKeys::Escape)){StopNpcFinder(ForestLanguage::Translate(TEXT("已取消寻找；交付的物品不会退回。")),false);return;}
- if(CanReach(Target))
+ const double Now=GetWorld()->GetTimeSeconds();
+ const bool Arrived=CanReach(Target);
+ if(Arrived)
  {
-  PC->StopMovement();FinderStage=EFinderStage::Closed;FinderTarget.Reset();SpentFeeItem.Reset();ActiveTravelNarrativeRequestId=0;if(TryInteractWith(Target))return;FinderNotice=FString::Format(ForestLanguage::Translate(TEXT("已经找到 {0}。")),{*CharacterName(Target)});FinderNoticeUntil=GetWorld()->GetTimeSeconds()+4;return;
+  PC->StopMovement();
+  // Hold the NPC at the meeting point while the player reads. OpenInteraction
+  // inherits the reservation without beginning a second interaction.
+  if(!WaitingAtDestination.IsValid())
+   if(auto* Road=Cast<AForestRoadAIController>(Target->GetController());Road && Road->BeginInteraction(Pawn))
+    WaitingAtDestination=Road;
  }
- const double Now=GetWorld()->GetTimeSeconds();if(Now>=FinderNextMove)
+ else
  {
-  if(!HasCompletePathTo(Target)){StopNpcFinder(ForestLanguage::Translate(TEXT("路线中断，交付的物品已退回。")),true);return;}
-  UAIBlueprintHelperLibrary::SimpleMoveToActor(PC,Target);FinderNextMove=Now+1;
+  if(WaitingAtDestination.IsValid())ReleaseFinderHold();
+  if(Now>=FinderNextMove)
+  {
+   if(!HasCompletePathTo(Target)){StopNpcFinder(ForestLanguage::Translate(TEXT("路线中断，交付的物品已退回。")),true);return;}
+   UAIBlueprintHelperLibrary::SimpleMoveToActor(PC,Target);FinderNextMove=Now+1;
+  }
  }
- if(Widget)Widget->ShowTravel(CharacterName(Target),SpentFeeItem,TravelNarrativeText);
+ if(TravelTiming.Pending)
+ {
+  if(TravelNarrativeText.IsEmpty() && TravelTiming.Expired(Now))TravelNarrativeText=TravelFallback;
+  if(!TravelNarrativeText.IsEmpty())TravelTiming.Publish(Now,TravelNarrativeText.Len(),ForestLanguage::IsEnglish());
+ }
+ if(Arrived && TravelTiming.CanTalk(Now,PC->WasInputKeyJustPressed(EKeys::E)))
+ {
+  FinderStage=EFinderStage::Closed;FinderTarget.Reset();SpentFeeItem.Reset();ActiveTravelNarrativeRequestId=0;
+  TravelTiming={};TravelFallback.Reset();TravelNarrativeText.Reset();
+  if(TryInteractWith(Target))return;
+  ReleaseFinderHold();
+  FinderNotice=FString::Format(*ForestLanguage::Pick(TEXT("已经找到 {0}。"),TEXT("Found {0}.")),{CharacterName(Target)});
+  FinderNoticeUntil=Now+4;if(Widget)Widget->ShowFinderNotice(FinderNotice);return;
+ }
+ if(Widget)Widget->ShowTravel(CharacterName(Target),SpentFeeItem,TravelNarrativeText,Arrived);
 }
 bool AForestNPCInteraction::OpenInteraction(ACharacter* C,const bool bFirstDayTutorial)
 {
  if(auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();Book && Book->IsOpen())return false;
  auto* PC=Player.Get();auto* AI=C?Cast<AAIController>(C->GetController()):nullptr;auto* RoadAI=Cast<AForestRoadAIController>(AI);
  if(!PC || Active.IsValid() || !AI || !Dialogue || PersonaId(C).IsNone() || !CanReach(C))return false;
- if(RoadAI){if(!RoadAI->BeginInteraction(PC->GetPawn()))return false;}else AI->StopMovement();
+ if(RoadAI)
+ {
+  if(WaitingAtDestination.Get()==RoadAI && RoadAI->IsInteracting())WaitingAtDestination.Reset();
+  else if(!RoadAI->BeginInteraction(PC->GetPawn()))return false;
+ }
+ else AI->StopMovement();
  Dialogue->SetOfflineTestMode(bOfflineTestMode);const bool Began=bFirstDayTutorial?Dialogue->BeginFirstDayMessengerTutorial():Dialogue->BeginConversation(PersonaId(C));if(!Began){if(RoadAI)RoadAI->EndInteraction();return false;}
  Active=AI;if(auto* Performance=UForestNPCPerformance::Ensure(C))Performance->BeginConversation();PC->SetIgnoreMoveInput(true);PC->SetIgnoreLookInput(true);bLockedMovement=true;bPreviousMouse=PC->bShowMouseCursor;PC->bShowMouseCursor=true;
  RefreshConversation();FInputModeUIOnly Mode;Mode.SetWidgetToFocus(Widget->TakeWidget());Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);PC->SetInputMode(Mode);Widget->FocusInput();return true;
@@ -573,7 +620,7 @@ void AForestNPCInteraction::RefreshConversation()
  Widget->ShowConversation(Name,Dialogue->CurrentLine(),Dialogue->GetStatus(),Dialogue->IsWaiting());
  if(Dialogue->IsWaiting())Widget->SetKeyboardFocus();else Widget->FocusInput();
 }
-void AForestNPCInteraction::InteractNearby(){if(!bSuppressInteractUntilRelease && Nearby.IsValid() && !Active.IsValid())TryInteractWith(Nearby.Get());}
+void AForestNPCInteraction::InteractNearby(){if(!IsFinderActive() && !bSuppressInteractUntilRelease && Nearby.IsValid() && !Active.IsValid())TryInteractWith(Nearby.Get());}
 void AForestNPCInteraction::FinishInteraction()
 {
  bItemPresentationOpen=false;PendingFeeItem.Reset();if(Dialogue && Active.IsValid())Dialogue->EndConversation();if(Active.IsValid())if(auto* Performance=Active->GetPawn()?Active->GetPawn()->FindComponentByClass<UForestNPCPerformance>():nullptr)Performance->EndConversation();if(auto* AI=Cast<AForestRoadAIController>(Active.Get()))AI->EndInteraction();Active.Reset();bSuppressInteractUntilRelease=true;

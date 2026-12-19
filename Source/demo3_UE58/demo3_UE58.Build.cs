@@ -18,6 +18,7 @@ public class demo3_UE58 : ModuleRules
 		// File-backed Slate brush must be staged as a loose file in packaged builds.
 		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/WoodlandPaper.png", StagedFileType.NonUFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/ElementEmblems.png", StagedFileType.NonUFS);
+		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/ElementTiers.png", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/Workbench/*.png", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/DawnJournal/*.png", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/Title/*.png", StagedFileType.NonUFS);

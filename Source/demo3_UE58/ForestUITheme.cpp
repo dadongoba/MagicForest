@@ -1,4 +1,7 @@
 #include "ForestUITheme.h"
+#include "ForestItemTiers.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Layout/SBox.h"
 #include "Styling/CoreStyle.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Rendering/DrawElementTypes.h"
@@ -44,6 +47,30 @@ namespace ForestTheme
    return Result;
   }();
   return Brushes.IsValidIndex(Index)?Brushes[Index].Get():FCoreStyle::Get().GetBrush(TEXT("NoBrush"));
+ }
+ TSharedRef<SWidget> ItemIcon(int32 Element,int32 Points,float Size)
+ {
+  static const auto Brushes=[](){
+   TArray<TSharedPtr<FSlateDynamicImageBrush>> Result;
+   const FString Path=FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()/TEXT("UI/Textures/ElementTiers.png"));
+   if(!IFileManager::Get().FileExists(*Path))return Result;
+   using namespace ForestItemTiers;
+   for(int E=0;E<3;++E)for(int P=1;P<=10;++P)
+   {
+    const Cell C=Resolve(E,P);
+    auto B=MakeShared<FSlateDynamicImageBrush>(FName(*Path),FVector2D(Width,Height));
+    B->SetUVRegion(FBox2f(FVector2f((C.Left+.5f)/Width,(C.Top+.5f)/Height),
+                         FVector2f((C.Right-.5f)/Width,(C.Bottom-.5f)/Height)));
+    Result.Add(B);
+   }
+   return Result;
+  }();
+  const auto C=ForestItemTiers::Resolve(Element,Points);
+  if(C.WidthRatio<=0 || Brushes.IsEmpty())
+   return SNew(SBox).WidthOverride(Size).HeightOverride(Size)[SNew(SImage).Image(ElementIcon(Element))];
+  return SNew(SBox).WidthOverride(Size).HeightOverride(Size).HAlign(HAlign_Center).VAlign(VAlign_Center)
+   [SNew(SBox).WidthOverride(Size*C.WidthRatio).HeightOverride(Size*C.HeightRatio)
+    [SNew(SImage).Image(Brushes[10*Element+Points-1].Get())]];
  }
  const FSlateBrush* Fill(){static const FSlateRoundedBoxBrush Brush(FLinearColor::White,8.f);return &Brush;}
  static FButtonStyle MakeButton(bool Primary)

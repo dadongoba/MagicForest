@@ -2,6 +2,13 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-20-04 小物分档图、寻人阅读时间与结算材料
+
+基于 b19b087，前置批次 2026-12-20-03。[功能范围与复验步骤](Docs/ItemTravelBrew-20261220.md)。分档图沿用已预览的原图。未提交新版合成台或第一晚教学，未改评分与退费规则。
+
+- 新增 Content/UI/Textures/ElementTiers.png。Source/demo3_UE58/ 新增 ForestItemTiers.h、ForestTravelTiming.h，修改 ForestUITheme.h/.cpp、ForestElementCodex.cpp、ForestHarvestMagic.h/.cpp、ForestNPCInteraction.h/.cpp、ForestIsometricPlayer.cpp、ForestWorkbenchUI.cpp、ForestAlchemy.cpp、ForestNarrativePrompt.h/.cpp 及 demo3_UE58.Build.cs。依赖原物品记录、日运轨迹、NPC 寻路与共享模型接口。按路径覆盖及添加，重编 UE 5.8，打包需包含新图集，无地图迁移。
+- Tools/Tests/ 新增 ForestTierTravelTests.cpp、run_brew_ingredient_tests.py。Mac arm64 Development 编译通过，离线检查 30 个图标区域、短程与迟到回调、材料快照、47 项运算、22 张日运、九份委托及世界规则。未做 UE 游玩、界面真机验收、线上 AI 或完整打包。提交时待核对远端。
+
 ## 2026-12-20-03 手札和合成台按实际对话补记委托
 
 基于 723eab6，前置批次 2026-12-20-02。[接入核对与样例](Docs/CommissionClues-20261220.md)。按已披露的事实编号整理局内双语委托条，接取后才显示，按人物和天数隔离。J 从调配页翻阅元素图鉴，关书返回原配方。不改配方、目标、评分、地图或 UI 审核稿。

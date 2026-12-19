@@ -48,7 +48,7 @@ namespace WorkbenchUI
  int32 Element(const FForestBrewChoice& C){return C.Card.Element==EAlchemyElement::Fire?0:C.Card.Element==EAlchemyElement::Wind?1:2;}
  TSharedRef<SWidget> Picture(const FForestBrewChoice& C,float CardHeight=190,float IconSize=72)
  {
-  if(C.Card.Type==EAlchemyCardType::Pip)return SNew(SBox).WidthOverride(IconSize).HeightOverride(IconSize)[SNew(SImage).Image(ForestTheme::ElementIcon(Element(C)))];
+  if(C.Card.Type==EAlchemyCardType::Pip)return ForestTheme::ItemIcon(Element(C),C.Card.PipValue,IconSize);
   if(const auto* B=ForestMajorArt::BrushFor(C.Card.CardId))return SNew(SBox).WidthOverride(CardHeight*142.f/512.f).HeightOverride(CardHeight)[SNew(SImage).Image(B)];
   return Text(L(ForestLanguage::Translate(TEXT("仪轨")),TEXT("Ritual")),18);
  }
