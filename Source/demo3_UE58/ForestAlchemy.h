@@ -181,7 +181,7 @@ public:
  bool HasBottleFocus() const;
  bool TutorialBottle(FVector& Location,bool& InReach) const;
  bool CabinHints(FString& Task,FString& Action) const;
- void OpenMajorGuide();
+ void OpenMajorGuide(bool bFortunes=true);
  void CloseMajorDrawReveal();
  bool IsMajorDrawRevealOpen() const;
  bool IsCabinSpawnReady() const{return bCabinSpawnReady;}
@@ -207,6 +207,7 @@ public:
  FString OutcomeFallback(FName NpcId) const;
  int32 NpcWorkState(FName NpcId) const;
  FString TaskJournal() const;
+ FString CommissionNote(int32 Id) const;
  FString TaskStatusForNpc(FName NpcId) const;
  void ChooseCommission(int32 Id);
  void AddChoice(const FForestBrewChoice& Choice);

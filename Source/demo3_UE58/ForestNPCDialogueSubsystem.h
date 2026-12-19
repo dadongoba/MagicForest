@@ -41,12 +41,22 @@ struct FForestConversationRow
  UPROPERTY() int64 PendingSession=0;
  UPROPERTY(Transient) TArray<FDialogueMessage> PendingTranscript;
 };
+// Session-only, keyed by the campaign's unique commission id (person + day).
+USTRUCT()
+struct FForestCommissionClues
+{
+ GENERATED_BODY()
+ UPROPERTY() FString KnowledgeFingerprint;
+ UPROPERTY() TArray<FName> Heard;
+};
+
 UCLASS()
 class DEMO3_UE58_API UForestConversationSave : public USaveGame
 {
  GENERATED_BODY()
 public:
  UPROPERTY() TArray<FForestConversationRow> Rows;
+ UPROPERTY() TMap<int32,FForestCommissionClues> CommissionClues;
  UPROPERTY() bool bFirstDayMessengerTutorialDelivered=false;
 };
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FForestConversationUpdated);
@@ -108,6 +118,7 @@ public:
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FString GetTranscript() const;
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FString GetStatus() const{return Status;}
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FName GetActiveNpcId() const{return ActiveNpc;}
+ FString GetCommissionNote(int32 Id) const;
  FString GetEpilogueDisclosures(FName NpcId) const;
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FString GetCompactMemoryJson(FName NpcId) const;
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue|Memory") bool SetRoundMemoryContext(FName NpcId,const FString& Json,FString& OutError);
@@ -122,6 +133,7 @@ public:
  void HandleResponse(UForestDialogueRequestContext* Context,bool Success,const FString& Text);
 private:
  UPROPERTY() TObjectPtr<UForestConversationSave> Save;
+ void RememberCommissionFacts(FName NpcId,int32 Day,int32 Id,const FString& Fingerprint,const TArray<FName>& Heard);
  UPROPERTY() TArray<TObjectPtr<UForestDialogueRequestContext>> Requests;
  UPROPERTY(Transient) TMap<FName,FString> RoundMemoryContexts;
  FName ActiveNpc;

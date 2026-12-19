@@ -125,11 +125,11 @@ void UForestBrewWidget::BuildWorkbench()
  Majors->AddSlot().AutoWidth().Padding(16,0)[SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>(TEXT("NoBorder"))).ContentPadding(FMargin(8)).ToolTipText(FText::FromString(ForestLanguage::Display(C.Description))).OnClicked_Lambda([this,C](){if(Owner.IsValid())Owner->AddChoice(C);return FReply::Handled();})[Tile]];}
  if(!CardCount)Majors->AddSlot().AutoWidth()[Text(L(TEXT("暂无日运"),TEXT("No fortunes available")),13,Muted)];
  Bag->AddSlot().AutoHeight().HAlign(HAlign_Center)[Majors];Bag->AddSlot().AutoHeight().Padding(0,12)[Button(L(ForestLanguage::Translate(TEXT("翻书 · 查阅日运用法")),TEXT("Open Spellbook · Fortune Guide")),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->OpenMajorGuide();return FReply::Handled();}))];
- auto Desk=SNew(SVerticalBox);Desk->AddSlot().AutoHeight()[Text(L(ForestLanguage::Translate(TEXT("炼药工作台")),TEXT("Alchemy Workbench")),21)];
+ auto Desk=SNew(SVerticalBox);Desk->AddSlot().AutoHeight()[Text(L(ForestLanguage::Translate(TEXT("炼药工作台 · J 查元素图鉴")),TEXT("Alchemy Workbench · J Element Guide")),21)];
  auto Customers=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,6));for(const auto& C:(Preview?TArray<FAlchemyCommissionDefinition>():A->Commissions()))Customers->AddSlot()[Button(C.CharacterId==TEXT("blacksmith")?L(ForestLanguage::Translate(TEXT("Natta · 铁匠")),TEXT("Natta · Blacksmith")):C.CharacterId==TEXT("operator")?L(ForestLanguage::Translate(TEXT("Fawnia · 接线员")),TEXT("Fawnia · Messenger")):L(ForestLanguage::Translate(TEXT("Morganna · 小说家")),TEXT("Morganna · Novelist")),FOnClicked::CreateLambda([this,C](){if(Owner.IsValid())Owner->ChooseCommission(C.OrderIndex);return FReply::Handled();}))];
  Desk->AddSlot().AutoHeight().Padding(0,10)[Customers];
  Desk->AddSlot().AutoHeight().Padding(0,0,0,12)[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(ForestTheme::HeaderPaper).Padding(12)
-  [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Has?ForestLanguage::Display(Comm.Wish):L(TEXT("先选一位委托人，看看她需要你帮什么忙。"),TEXT("Choose a name above to read her request."))))).Font(ForestWorkbenchStyle::Font(16)).ColorAndOpacity(ForestTheme::Ink).AutoWrapText(true)]];
+  [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(Has?(Preview?ForestLanguage::Display(Comm.Wish):A->CommissionNote(Comm.OrderIndex)):L(TEXT("先选一位委托人，看看她需要你帮什么忙。"),TEXT("Choose a name above to read her request."))))).Font(ForestWorkbenchStyle::Font(16)).ColorAndOpacity(ForestTheme::Ink).AutoWrapText(true)]];
  if(!Preview && Has && A->GetDay()==1 && A->GetBrewRecords().IsEmpty())
  {
   const FString Lesson=A->bConfirming?

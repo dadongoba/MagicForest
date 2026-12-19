@@ -2,6 +2,15 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-20-03 手札和合成台按实际对话补记委托
+
+基于 723eab6，前置批次 2026-12-20-02。[接入核对与样例](Docs/CommissionClues-20261220.md)。按已披露的事实编号整理局内双语委托条，接取后才显示，按人物和天数隔离。J 从调配页翻阅元素图鉴，关书返回原配方。不改配方、目标、评分、地图或 UI 审核稿。
+
+- Source/demo3_UE58/ 新增 ForestCommissionNotes.h，修改 ForestNPCDialogueSubsystem.cpp/.h、ForestAlchemy.cpp/.h、ForestAlchemyUI.cpp、ForestWorkbenchUI.cpp。依赖当前九份委托、元素图鉴、会话存储及对话复核。
+- Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/ 修改 AlchemyDialogueKnowledge.cpp、AlchemyDialogueReplyGate.cpp，区分用途、程度和猜测，核对实际讲过的事实，通用重试不登记。
+- Tools/Tests/ 新增 run_commission_note_tests.py，更新 run_dialogue_cancellation_tests.py。按相对路径覆盖、添加后重编 UE 5.8，开新局验证，无资源迁移。
+- Mac arm64 Development 编译通过。离线过 182 条双语映射、272 条知识事实、取消及语言切换、29 项记忆、委托配置与后果请求异常、合成图鉴、世界状态、采集检查及 13 组原生规则测试。未启动编辑器或游戏，未做在线 AI、三日实玩或视觉验收。提交时待核对远端。
+
 ## 2026-12-20-02 次日林地的区块边界与委托承接
 
 基于 685e3a9，前置批次 2026-12-20-01。保留九份委托目标、槽数、评分阈值和资源比例。合成台与书页界面仍在审核，本次不含界面调整。

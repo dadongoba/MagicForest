@@ -5,6 +5,7 @@
 #include "ForestLanguage.h"
 #include "DialogueOutputLanguage.h"
 #include "ForestCommissionAcceptance.h"
+#include "ForestCommissionNotes.h"
 #include "AlchemyPersonaPolicy.h"
 #include "AlchemyDialogueKnowledge.h"
 #include "AlchemyDialogueTurnPolicy.h"
@@ -325,7 +326,16 @@ void UForestNPCDialogueSubsystem::SpeakLesson(FForestConversationRow& R)
   R.History.Reset();
   if(!R.OfferText.IsEmpty())R.History.Add(ForestDialogue::Message(TEXT("assistant"),R.OfferText));
  }
- if(!Line.IsEmpty())RecordLine(R,ForestDialogue::Message(TEXT("assistant"),Line));
+ if(!Line.IsEmpty())
+ {
+  RecordLine(R,ForestDialogue::Message(TEXT("assistant"),Line));
+  // Scripted dialogue bypasses the AI review. Only record the step just shown.
+  using EStep=ForestMessenger::EStep;
+  const FName Fact=Lesson==EStep::Boat?FName(TEXT("task.lesson.boat")):
+   Lesson==EStep::Offer?FName(TEXT("task.purpose")):
+   Lesson==EStep::Amounts?FName(TEXT("task.lesson.amounts")):NAME_None;
+  if(!Fact.IsNone())RememberCommissionFacts(R.NpcId,1,AlchemyCampaign::CommissionId(3,1),AlchemyDialogueKnowledge::Fingerprint(),{Fact});
+ }
  Status=TEXT("可以交谈");
  if(Lesson==ForestMessenger::EStep::Offer)
  {
@@ -483,11 +493,13 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
  if(!Context->bLineDisconnected)Prompt+=AlchemyDialogueKnowledge::FactGuidance(C,Context->Familiarity,Context->AllowedFacts,Known);
  Prompt+=TEXT("\n【已发生的任务事实与当前委托线约束，优先于旧聊天】\n")+Context->OutcomeContext;
  Prompt+=DialogueCompactMemoryRuntime::ContextRules();
+ if(!Context->bLineDisconnected)
+  Prompt+=TEXT("\n只有对方主动问怎么记或查委托，才说明应下后按 K 翻手札，随后谈到的要点也会补进去。问怎么判断分量时，可以建议按 J 翻元素图鉴，把听到的效果和书里的描述对照。用自己的口气答，别把这些说明当成新线索。\n");
  if(Context->Day==1 && Context->NpcId==TEXT("fawnia") && !Context->bPresentation && !Context->bLineDisconnected)
  {
   Prompt+=TEXT("\n【初次带路】你是送信的 Fawnia。对方刚住进小屋。用对方的语言，像带一位新邻居上手一样交谈。只回答她眼下问的事，必要时顺带给一个能马上做的动作。不要逐条念教程，不重复开场，不打断闲聊。")
    TEXT("问你的船怎么了，按本轮获准的委托线索描述小船、帆和所需的风，让她自己对照魔法书，绝不说目标数字。问怎样帮忙，先说可以在交谈中答应帮忙，只有登记成功才说已接下。")
-   TEXT("首次接取成功时，另有带路对话紧随其后，你只需简短回应她刚才说的话。平时问采集，去风符文石附近找风息蘑菇，走近后按 E，魔法书会把元素炼成小物，按 B 可以看。问哪里看委托，按 K 翻手札。问怎么判断药性，按 J 对照图鉴。")
+   TEXT("首次接取成功时，另有带路对话紧随其后，你只需简短回应她刚才说的话。平时问采集，去风符文石附近找风息蘑菇，走近后按 E，魔法书会把元素炼成小物，按 B 可以看。没问清的事可以继续问，别替她选档。")
    TEXT("问交付或时间，天黑前回小屋，等小地图旁出现月亮后靠近锅按 E，选委托调药并封瓶，不必把原料递给你。问怎样过夜，要完成今天所有仍有效的委托。没有问就不抢着解释后面的步骤。以上是玩法常识，不新增委托事实。");
  }
  Prompt+=TEXT("\n【本轮意图】\n")+Context->Intent;
@@ -517,7 +529,13 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
  if(CatalogObject){auto Rows=CatalogObject->GetArrayField(TEXT("facts"));for(const FName Id:Context->OutcomeFactIds){auto F=MakeShared<FJsonObject>();F->SetStringField(TEXT("id"),Id.ToString());F->SetStringField(TEXT("topic"),TEXT("authoritative_outcome"));F->SetStringField(TEXT("text"),Context->OutcomeHistory);Rows.Add(MakeShared<FJsonValueObject>(F));}CatalogObject->SetArrayField(TEXT("facts"),Rows);Catalog=ForestDialogue::Json(CatalogObject.ToSharedRef());}
  if(Context->bLineDisconnected){Fallback=Context->OutcomeFactIds.IsEmpty()?NAME_None:Context->OutcomeFactIds.Last();FallbackText=Context->OutcomeReplyFallback;}
  else if(!Context->OutcomeReplyFallback.IsEmpty() && Context->Intent==TEXT("other")){Fallback=Context->OutcomeFactIds.Last();FallbackText=Context->OutcomeReplyFallback;}
- if(ForestLanguage::IsEnglish())FallbackText=ForestLanguage::Display(FallbackText);
+ if(ForestLanguage::IsEnglish())
+ {
+  // A translated fact must come from a complete, authored translation.
+  // Arbitrary fragment replacement cannot prove which condition was stated.
+  if(Fallback.ToString().StartsWith(TEXT("task.")))FallbackText=FString(ForestLanguage::Translate(*FallbackText));
+  else FallbackText=ForestLanguage::Display(FallbackText);
+ }
  AI->RequestNpcTurn(Context->NpcId,Messages,Catalog,Context->AllowedFacts,Fallback,FallbackText,Callback,Context->Scope,Context->MemoryAnalysis);
 }
 FString UForestNPCDialogueSubsystem::OfflineReply(const FString& Text) const
@@ -636,8 +654,13 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
   {
    TArray<FName> Task,Persona;
    for(const auto& Id:Context->VerifiedReply.DeliveredFacts){if(Id.ToString().StartsWith(TEXT("person.")))Persona.AddUnique(Id);else if(Id.ToString().StartsWith(TEXT("task.")))Task.AddUnique(Id);}
-   AlchemyDialogueTurnPolicy::CommitDelivered(Context->AllowedFacts,Task,R.DeliveredTaskFacts,true);
-   AlchemyDialogueTurnPolicy::CommitDelivered(Context->AllowedFacts,Persona,R.DeliveredPersonaFacts,true);
+   // The guide substitutes its own acknowledgement for a fallback. Never
+   // credit the discarded line. A generic retry has no DeliveredFacts.
+   const bool Displayed=!bOfflineTest && !(Guide && Context->VerifiedReply.bFallback) && !Text.TrimStartAndEnd().IsEmpty();
+   AlchemyDialogueTurnPolicy::CommitDelivered(Context->AllowedFacts,Task,R.DeliveredTaskFacts,Displayed);
+   if(Displayed && !Context->bLineDisconnected && AlchemyDialogueTurnPolicy::ValidateDelivered(Context->AllowedFacts,Task))
+    RememberCommissionFacts(Context->NpcId,Context->Day,Context->CommissionId,Context->KnowledgeFingerprint,Task);
+   AlchemyDialogueTurnPolicy::CommitDelivered(Context->AllowedFacts,Persona,R.DeliveredPersonaFacts,Displayed);
    R.bLastReplyFallback=Context->VerifiedReply.bFallback;
   }
   if(!Guide)RecordLine(R,ForestDialogue::Message(TEXT("assistant"),Text));
@@ -681,6 +704,34 @@ int32 UForestNPCDialogueSubsystem::GetPendingSummaryCount() const
 {return 0;} // Compatibility: the end-of-session summarizer has been retired.
 void UForestNPCDialogueSubsystem::Deinitialize()
 {EndConversation();ReadbackByNpc.Reset();Persist();for(auto R:Requests)R->Owner.Reset();Requests.Reset();Super::Deinitialize();}
+
+void UForestNPCDialogueSubsystem::RememberCommissionFacts(FName NpcId,int32 Day,int32 Id,const FString& Fingerprint,const TArray<FName>& Heard)
+{
+ auto* A=GetWorld()?GetWorld()->GetSubsystem<UForestAlchemy>():nullptr;
+ if(!Save || !A || Id<1 || Id>9 || Day!=A->GetDay() || A->CommissionForNpc(NpcId)!=Id ||
+    A->IsCommissionResolved(Id) || A->IsNpcDisconnected(NpcId) || A->IsCampaignCompleted() ||
+    Fingerprint.IsEmpty() || Heard.IsEmpty())return;
+ // A real offer may precede acceptance by several turns. Visibility is gated on read.
+ auto& Note=Save->CommissionClues.FindOrAdd(Id);
+ if(Note.KnowledgeFingerprint!=Fingerprint){Note.Heard.Reset();Note.KnowledgeFingerprint=Fingerprint;}
+ for(const FName Fact:Heard)
+  if(ForestCommissionNotes::Supports(Id,[Fact](const TCHAR* Key){return Fact==FName(Key);}))
+   Note.Heard.AddUnique(Fact);
+}
+
+FString UForestNPCDialogueSubsystem::GetCommissionNote(int32 Id) const
+{
+ const auto* A=GetWorld()?GetWorld()->GetSubsystem<UForestAlchemy>():nullptr;
+ if(!A || !Save || !A->IsCommissionAccepted(Id))return {};
+ const auto* Note=Save->CommissionClues.Find(Id);
+ if(!Note || Note->KnowledgeFingerprint!=AlchemyDialogueKnowledge::Fingerprint())return {};
+ const bool English=ForestLanguage::IsEnglish();
+ TArray<FString> Lines;
+ ForestCommissionNotes::Visit(Id,English,
+  [Note](const TCHAR* Key){return Note->Heard.Contains(FName(Key));},
+  [&Lines](const TCHAR* Phrase){Lines.AddUnique(FString(Phrase));});
+ return FString::Join(Lines,English?TEXT(" "):TEXT(""));
+}
 
 FString UForestNPCDialogueSubsystem::GetEpilogueDisclosures(FName Id) const
 {

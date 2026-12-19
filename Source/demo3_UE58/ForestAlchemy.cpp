@@ -398,6 +398,17 @@ FString UForestAlchemy::TaskStatusForNpc(FName NpcId) const
  if(IsCommissionResolved(Id))return ForestLanguage::Pick(TEXT("今日已封瓶"),TEXT("Sealed for today"));
  return IsCommissionAccepted(Id)?ForestLanguage::Pick(TEXT("已接下委托 · K 手札"),TEXT("Accepted · K Journal")):FString();
 }
+FString UForestAlchemy::CommissionNote(int32 Id) const
+{
+ if(!IsCommissionAccepted(Id))return {};
+ auto* GI=GetWorld()?GetWorld()->GetGameInstance():nullptr;
+ const auto* Dialogue=GI?GI->GetSubsystem<UForestNPCDialogueSubsystem>():nullptr;
+ const FString Note=Dialogue?Dialogue->GetCommissionNote(Id):FString();
+ if(!Note.IsEmpty())return Note;
+ return IsCommissionResolved(Id)?ForestLanguage::Pick(TEXT("未留下详细记录。"),TEXT("No details recorded.")):
+  ForestLanguage::Pick(TEXT("已应下这份委托，具体用途还得再问。"),TEXT("Commission accepted. Ask about the intended use."));
+}
+
 FString UForestAlchemy::TaskJournal() const
 {
  if(!Save)return ForestLanguage::Pick(TEXT("正在翻找记录……"),TEXT("Opening journal…"));
@@ -412,12 +423,12 @@ FString UForestAlchemy::TaskJournal() const
    const bool Sealed=IsCommissionResolved(C.OrderIndex);
    const FString State=!Sealed?ForestLanguage::Pick(TEXT("待调配"),TEXT("To brew")):
     Day==GetDay() && !IsDayResolved(Day)?ForestLanguage::Pick(TEXT("已封瓶"),TEXT("Sealed")):ForestLanguage::Pick(TEXT("已完成"),TEXT("Complete"));
-   Entries+=ForestLanguage::Display(C.Customer)+TEXT("  ·  ")+State+TEXT("\n")+ForestLanguage::Display(C.Wish)+TEXT("\n\n");
+   Entries+=ForestDialogue::NpcName(C.CharacterId)+TEXT("  ·  ")+State+TEXT("\n")+CommissionNote(C.OrderIndex)+TEXT("\n\n");
   }
   if(Day==1 && GetDay()==1 && !Entries.IsEmpty() && Save->Brews.IsEmpty())
    Entries+=ForestLanguage::Pick(
-    TEXT("女巫的第一份委托\n先问清楚对方想用这瓶药做什么。就拿风来说，吹得起信纸的微风，未必能鼓起船帆。\n\n合上手札，按 J 翻开魔法书。对照元素图鉴里的用途，估一估她需要多强的魔法。"),
-    TEXT("A witch’s first commission\nAsk what she needs the potion to do. Take wind, for instance. A breeze that lifts a sheet of paper may not fill a sail.\n\nClose your journal and press J to open your spellbook. Match her request to the examples in the element guide to judge how strong the magic should be."));
+    TEXT("再去问问委托人，听到的新线索会记在这里。合上手札，按 J 对照元素图鉴，估一估各需要多少。天黑后回小屋调药，封瓶就能交付。"),
+    TEXT("Ask the client for details. New clues appear here. Close the journal and press J to compare them with the element guide. Brew at the cabin after dark and seal the bottle to deliver it."));
   if(!Entries.IsEmpty())Out+=FString::Format(*ForestLanguage::Pick(TEXT("第 {0} 天\n\n"),TEXT("Day {0}\n\n")),{Day})+Entries;
  }
  for(const auto& R:Save->Brews)if(R.WorldOutcome.bDisconnected && R.Day<GetDay())
@@ -451,11 +462,13 @@ bool UForestAlchemy::PreviewDraft(FAlchemyVector& Out,int32& Cost) const
  auto* GI=GetWorld()?GetWorld()->GetGameInstance():nullptr;auto* G=GI?GI->GetSubsystem<UAlchemyGameplaySubsystem>():nullptr;if(!G)return false;
  TArray<FAlchemyCardSequenceItem> Items;for(const auto& C:Sequence)Items.Add(C.Card);return G->PreviewAlchemySequence(Items,Out,Cost);
 }
-void UForestAlchemy::OpenMajorGuide()
+void UForestAlchemy::OpenMajorGuide(bool bFortunes)
 {
  if(!IsWorkbenchOpen() || PendingResult() || IsCampaignCompleted() || bGuideSuspended)return;
  auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();if(!Book)return;
- bGuideSuspended=true;Workbench->SetVisibility(ESlateVisibility::Hidden);Book->OpenTodayMajors();
+ bGuideSuspended=true;Workbench->SetVisibility(ESlateVisibility::Hidden);
+ if(bFortunes)Book->OpenTodayMajors();
+ else {Book->ShowDailyMajors(false);Book->Open();}
  if(!Book->IsOpen())ResumeWorkbenchGuide();
 }
 void UForestAlchemy::ResumeWorkbenchGuide()

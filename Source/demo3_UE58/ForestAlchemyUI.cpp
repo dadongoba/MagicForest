@@ -166,4 +166,7 @@ void UForestBrewWidget::Refresh()
  }
  BuildWorkbench();
 }
-FReply UForestBrewWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(DawnJournal && DawnJournal->GetVisibility().IsVisible() && DawnJournal->HandleKey(E))return FReply::Handled();if(E.GetKey()==EKeys::Escape){if(Owner.IsValid() && !Owner->PendingResult())Owner->CloseWorkbench();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}
+FReply UForestBrewWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(DawnJournal && DawnJournal->GetVisibility().IsVisible() && DawnJournal->HandleKey(E))return FReply::Handled();
+ if(E.GetKey()==EKeys::J && Owner.IsValid() && Owner->IsWorkbenchOpen() && !Owner->PendingResult() && !Owner->IsCampaignCompleted())
+ {if(!E.IsRepeat())Owner->OpenMajorGuide(false);return FReply::Handled();}
+ if(E.GetKey()==EKeys::Escape){if(Owner.IsValid() && !Owner->PendingResult())Owner->CloseWorkbench();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}

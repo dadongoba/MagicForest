@@ -41,12 +41,13 @@ def main():
 #define TEXT(s) s
 using FString=std::string;
 using FName=std::string;
+namespace DialogueOutputLanguage{bool IsEnglish=false;bool English(){return IsEnglish;}}
 template<class T>using TSharedPtr=std::shared_ptr<T>;
 template<class T>struct TArray:std::vector<T>{using std::vector<T>::vector;void Reset(){this->clear();}};
 struct FPlatformTime{static double Seconds(){return 10.;}};
 struct Request{int CancelCount=0;std::function<void()> Callback;void CancelRequest(){++CancelCount;if(Callback)Callback();}};
 struct FDialogueRequestScope{bool bCancelled=false;double Deadline=100.;TArray<TSharedPtr<Request>> Requests;bool IsActive()const;void Cancel();};
-struct FAlchemyDialogueTurnResult{bool bSuccess=false,bFallback=false;FString Text,Error,ReviewCode,MemoryPatchJson;TArray<FName> DeliveredFacts;};
+struct FAlchemyDialogueTurnResult{bool bSuccess=false,bFallback=false;FString Text,Error,ReviewCode,MemoryPatchJson;FName PerformanceCue;TArray<FName> DeliveredFacts;};
 struct ReplyCallback{std::function<void(const FAlchemyDialogueTurnResult&)> Fn;void ExecuteIfBound(const FAlchemyDialogueTurnResult& R)const{if(Fn)Fn(R);}};
 struct LegacyCallback{std::function<void(bool,const FString&)> Fn;void ExecuteIfBound(bool S,const FString& T)const{if(Fn)Fn(S,T);}};
 class UAlchemyDialogueReplyGate;
@@ -57,7 +58,7 @@ class UDialogueAIServiceSubsystem{
 };
 struct ServiceRef{UDialogueAIServiceSubsystem* Ptr=nullptr;bool IsValid()const{return Ptr!=nullptr;}UDialogueAIServiceSubsystem* operator->()const{return Ptr;}};
 class UAlchemyDialogueReplyGate{
- public:bool bFinished=false;FString LastReviewCode,MemoryPatchJson;ServiceRef Service;ReplyCallback Result;LegacyCallback LegacyResult;TSharedPtr<FDialogueRequestScope> Scope;
+ public:bool bFinished=false,bEnglish=false;FName PerformanceCue;FString LastReviewCode,MemoryPatchJson;ServiceRef Service;ReplyCallback Result;LegacyCallback LegacyResult;TSharedPtr<FDialogueRequestScope> Scope;
  void Finish(bool Success,const FString& Text,bool Fallback=false,const TArray<FName>& Delivered={});
 };
 '''
@@ -85,7 +86,17 @@ int main(){
   G->Result.Fn=[&](const auto& Out){++Calls;assert(!Out.bSuccess);Active.reset();};
   R->Callback=[&](){assert(Keep->bCancelled);S.CancelNpcTurns(Active);G->Finish(false,"cancelled HTTP");};
   S.CancelNpcTurns(Active);S.CancelNpcTurns(Keep);G->Finish(true,"stale response");assert(R->CancelCount==1&&Calls==1&&Keep->Requests.empty());}
- std::cout<<"PASS: alias reset, recursive/multiple gates, synchronous HTTP, repeat cancel and late completion\n";
+ // Language switches must discard a stale line, its fact ids, memory and animation together.
+ for(bool Changed:{false,true})
+ {
+  UDialogueAIServiceSubsystem S;auto Scope=std::make_shared<FDialogueRequestScope>();auto G=Add(S,Scope);int Calls=0;
+  G->MemoryPatchJson="patch";G->PerformanceCue="inspect";DialogueOutputLanguage::IsEnglish=Changed;
+  G->Result.Fn=[&](const auto& R){++Calls;assert(R.bSuccess==!Changed);
+   if(Changed)assert(R.Text.empty()&&R.DeliveredFacts.empty()&&R.MemoryPatchJson.empty()&&R.PerformanceCue.empty());
+   else assert(R.Text=="answer"&&R.DeliveredFacts.size()==1&&R.MemoryPatchJson=="patch"&&R.PerformanceCue=="inspect");};
+  G->Finish(true,"answer",false,{"task.purpose"});assert(Calls==1&&S.NpcReplyGates.empty());
+ }
+ std::cout<<"PASS: language change, performance and fact delivery, alias reset, recursive/multiple gates, synchronous HTTP, repeat cancel and late completion\n";
 }
 '''
     with tempfile.TemporaryDirectory(prefix='forest-cancel-regression-') as temp:
