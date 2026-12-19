@@ -61,7 +61,7 @@ def sequence(tokens):
     for index, token in enumerate(tokens):
         if ':' in token:
             element, value = token.split(':')
-            assert element in ['fire', 'wind', 'water'] and 1 <= int(value) <= 9
+            assert element in ['fire', 'wind', 'water'] and 1 <= int(value) <= 10
             out.append('{"p%d",EAlchemyCardType::Pip,EAlchemyElement::%s,%d,0,0}' % (index, element.title(), int(value)))
         else:
             kind, cost, bracket = definitions[token]
@@ -122,6 +122,8 @@ for entry in knowledge['entries']:
     tokens=[element+':'+str(value) for element,value in zip(['fire','wind','water'],entry['target']) if value]
     assert len(tokens)<=({1:3,2:4,3:4,4:4,5:3,6:4,7:4,8:5,9:6}[entry['commission_id']])
     cases.append(('reviewed commission '+str(entry['commission_id']),tokens,tuple(entry['target'])))
+for axis,element in enumerate(('fire','wind','water')):
+    cases.append(('max pip '+element,[element+':10'],tuple(10 if i==axis else 0 for i in range(3))))
 cpp = shim + '\n'.join(method(name) for name in ['GetAxis', 'SetAxis', 'AbsMaxAxis', 'AbsMinNonZeroAxis', 'AddVectors', 'ComputeAlchemySequence'])
 cpp += '\nint main(){\n'
 for label, tokens, actual in cases:

@@ -2,6 +2,15 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-20-01 三产区采集分量扩展到 1–10
+
+基于 84a4da0，前置批次 2026-12-18-02。火、风产区的蘑菇和水产区的贝壳均可获得 10 点。保留产区元素、每日种子算法和既有委托、配方槽位及合成上限。相同种子按新范围重算时可能得到不同点数。界面审核稿不随本批发布。
+
+- 修改 Config/ForestDailyResourceValues.json、Config/DefaultForestResources.ini、Config/ForestUIText.en.json。合并三行 MaximumPip、范围注释和物品命名中英文键值，保留其他本地配置。
+- 修改 Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/ 下 Public/DailyResourceValuePolicy.h、Public/DailyMushroomSubsystem.h、Private/DailyMushroomSubsystem.cpp 以及 Source/demo3_UE58/ 下 ForestElementRegions.cpp、ForestHarvestMagic.cpp、ForestAlchemyGuide.cpp。更新按日取值、旧采集路径、资源判定、入包、物品提示词和图鉴示例读取。
+- 修改 Tools/Tests/harvest_native_bridge.py、Tools/Tests/run_harvest_emergence_checks.py、Tools/Tests/run_alchemy_guide_tests.py。沿原路径合并到含原地图、资源和 DialogueMemoryTable 的 Air 完整工程，重新编译 demo3_UE58Editor。无新增资产或插件。
+- 本次 Mac arm64 Development 编译通过。离线覆盖 288 组资源、三元素强制 10 点、15 种异常配置、8 项物品元数据检查、30 组命名输入、47 组合成运算及 22 张日运说明。未运行 UE、在线模型或实机交互。提交时待核对远端。
+
 ## 2026-12-18-02 Fawnia 三话题开场
 
 基于 83e4a90，前置批次 2026-12-18-01。首日出门后可分主题逐轮交谈，全部读完再开启自由对话。接取后的引导保持原样。详见[应用和复核说明](Docs/ForestUI-20261217.md#第一天的交谈话题)。

@@ -38,7 +38,7 @@ bool UDailyMushroomSubsystem::LoadRegionalValueRules()
            !Row->TryGetNumberField(TEXT("SeedSalt"),Salt) ||
            !FMath::IsFinite(Min) || !FMath::IsFinite(Max) || !FMath::IsFinite(Salt) ||
            Min!=FMath::FloorToDouble(Min) || Max!=FMath::FloorToDouble(Max) || Salt!=FMath::FloorToDouble(Salt) ||
-           Min<1 || Max>9 || Min>Max || Salt<0 || Salt>MAX_int32)return false;
+           Min<1 || Max>DailyResourceValuePolicy::MaxPip || Min>Max || Salt<0 || Salt>MAX_int32)return false;
         if(Element!=TEXT("fire") && Element!=TEXT("wind") && Element!=TEXT("water"))return false;
         FDailyRegionalValueRule Rule;Rule.RuleId=FName(*Id);Rule.SourceId=FName(*Source);
         Rule.Element=Element==TEXT("fire")?EAlchemyElement::Fire:Element==TEXT("wind")?EAlchemyElement::Wind:EAlchemyElement::Water;
@@ -204,7 +204,7 @@ FDailyMushroomCardRow UDailyMushroomSubsystem::MakeDefinition(const int32 Day, c
     Definition.bAvailable = Random.RandRange(0, 16) < 10;
     Definition.CardId = FName(*FString::Printf(TEXT("mushroom_day_%d_%02d"), Day, Index));
     Definition.Element = MushroomElementForIndex(Index);
-    Definition.PipValue = Random.RandRange(1, 9);
+    Definition.PipValue = Random.RandRange(1, DailyResourceValuePolicy::MaxPip);
     Definition.Weight = Random.RandRange(1, 3);
     Definition.Tags = TEXT("daily_mushroom,small_card");
     switch (Definition.Element)

@@ -1,4 +1,5 @@
 #include "ForestElementRegions.h"
+#include "DailyResourceValuePolicy.h"
 #include "ForestLanguage.h"
 #include "DialogueSessionStorage.h"
 #include "ForestWorldZones.h"
@@ -291,7 +292,7 @@ AForestElementResource* UForestElementRegions::Nearest(const ACharacter* Charact
 {
  if(!Character)return nullptr;
  AForestElementResource* Best=nullptr;float Distance=FMath::Square(Range);
- for(const auto& Resource:Resources)if(IsValid(Resource) && !Resource->bCollected && Resource->bZoneAvailable && Resource->ValueDay==CurrentDay && Resource->PipValue>=1 && Resource->PipValue<=9)
+ for(const auto& Resource:Resources)if(IsValid(Resource) && !Resource->bCollected && Resource->bZoneAvailable && Resource->ValueDay==CurrentDay && Resource->PipValue>=1 && Resource->PipValue<=DailyResourceValuePolicy::MaxPip)
  {
   const float D=FVector::DistSquared(Character->GetActorLocation(),Resource->Mesh->Bounds.GetBox().GetClosestPointTo(Character->GetActorLocation()));
   if(D>=Distance)continue;
@@ -306,7 +307,7 @@ AForestElementResource* UForestElementRegions::Nearest(const ACharacter* Charact
 FString UForestElementRegions::CollectionKey(const AForestElementResource* Resource) const{return FString::Printf(TEXT("%d:%s"),CurrentDay,*Resource->ResourceId);}
 bool UForestElementRegions::CanHarvestResource(const ACharacter* Character,bool Swimming,const AForestElementResource* Resource) const
 {
- if(!bInitialized || !HarvestSave || !Character || !IsValid(Resource) || Resource->bCollected || !Resource->bZoneAvailable || Resource->ValueDay!=CurrentDay || Resource->PipValue<1 || Resource->PipValue>9 || !Resources.Contains(Resource) || (Resource->bWaterShell && !Swimming))return false;
+ if(!bInitialized || !HarvestSave || !Character || !IsValid(Resource) || Resource->bCollected || !Resource->bZoneAvailable || Resource->ValueDay!=CurrentDay || Resource->PipValue<1 || Resource->PipValue>DailyResourceValuePolicy::MaxPip || !Resources.Contains(Resource) || (Resource->bWaterShell && !Swimming))return false;
  if(FVector::DistSquared(Character->GetActorLocation(),Resource->Mesh->Bounds.GetBox().GetClosestPointTo(Character->GetActorLocation()))>FMath::Square(230.f))return false;
  FCollisionQueryParams Query(SCENE_QUERY_STAT(RegionalHarvestTarget),false,Character);Query.AddIgnoredActor(Resource);
  for(const auto& Weak:WaterSurfaces)if(auto* Mesh=Weak.Get())Query.AddIgnoredComponent(Mesh);

@@ -6,8 +6,9 @@
 // Stable per-resource/day stream, independent of placement and AI randomness.
 namespace DailyResourceValuePolicy
 {
+ inline constexpr int32 MaxPip=10;
  inline bool ValidRange(int32 Minimum,int32 Maximum)
- {return Minimum>=1 && Minimum<=Maximum && Maximum<=9;}
+ {return Minimum>=1 && Minimum<=Maximum && Maximum<=MaxPip;}
 
  inline int32 Roll(int32 Day,const FString& ResourceId,int32 Element,int32 Salt,int32 Minimum,int32 Maximum)
  {

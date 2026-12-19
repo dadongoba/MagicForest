@@ -1,4 +1,5 @@
 #include "ForestAlchemyGuide.h"
+#include "DailyResourceValuePolicy.h"
 #include "ForestLanguage.h"
 #include "AlchemyGameplaySubsystem.h"
 #include "Misc/FileHelper.h"
@@ -61,7 +62,7 @@ namespace ForestAlchemyGuide
     if(Token.Split(TEXT(":"),&Element,&Number))
     {
      if((Element!=TEXT("fire") && Element!=TEXT("wind") && Element!=TEXT("water")) || !Number.IsNumeric())return false;
-     Item.Type=EAlchemyCardType::Pip;Item.PipValue=FCString::Atoi(*Number);if(Item.PipValue<1 || Item.PipValue>9)return false;
+     Item.Type=EAlchemyCardType::Pip;Item.PipValue=FCString::Atoi(*Number);if(Item.PipValue<1 || Item.PipValue>DailyResourceValuePolicy::MaxPip)return false;
      Item.Element=Element==TEXT("fire")?EAlchemyElement::Fire:Element==TEXT("wind")?EAlchemyElement::Wind:EAlchemyElement::Water;
      const FString Name=Element==TEXT("fire")?ForestLanguage::Pick(TEXT("火"),TEXT("Fire ")):Element==TEXT("wind")?ForestLanguage::Pick(TEXT("风"),TEXT("Wind ")):ForestLanguage::Pick(TEXT("水"),TEXT("Water "));
      Item.CardId=FName(*FString::Printf(TEXT("Guide_%d"),Sequence.Num()));Labels.Add(Name+Number);

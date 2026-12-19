@@ -28,6 +28,10 @@ def main():
  assert 'if(Item.bNamingPending && ReadBag().FindRef(Item.InventoryKey)>0)' in source
  system=re.search(r'System.Content=TEXT\("(你为森林童话游戏设计具象的魔法道具[^"\n]+)"\)',source).group(1)
  report=dict(mode='offline' if a.offline else 'live',daily_policy=n.call('daily'),metadata_policy=n.call('apply'),integration_guards=True,source_hashes=hashes,cases=[],limitations=['No UE/PIE, real SaveGame, renderer, input or UI interaction.','Production daily loader/getter, value policy, naming prompt and metadata application are compiled; JSON/file IO, CRC/RNG and UE types are portable adapters.','Live cases check actual structured output and production text validation; semantic quality requires reading the captured text.'])
+ for e in range(3):
+  for pip in range(1,11):
+   assert f'分量{pip}，范围1至10' in n.call('prompt',e,pip)
+ report['offline_prompt_cases']=30
  def save():
   a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
  if not a.offline:
@@ -60,7 +64,7 @@ def main():
     result['passed']=bool(valid)
    except Exception as error:result.update(passed=False,error_type=type(error).__name__,http_status=error.code if isinstance(error,urllib.error.HTTPError) else None)
    result['seconds']=round(time.monotonic()-started,3);return result
-  with ThreadPoolExecutor(max_workers=3) as pool:report['cases']=list(pool.map(check,[(e,p) for e in range(3) for p in range(1,10)]))
+  with ThreadPoolExecutor(max_workers=3) as pool:report['cases']=list(pool.map(check,[(e,p) for e in range(3) for p in range(1,11)]))
  report['source_unchanged']=all(hashlib.sha256((ROOT/f).read_bytes()).hexdigest()==h for f,h in hashes.items())
  report.update(passed=report['source_unchanged'] and all(c['passed'] for c in report['cases']),total=len(report['cases']),passed_count=sum(c['passed'] for c in report['cases']))
  save();n.close();print(json.dumps({k:report[k] for k in ['mode','passed','total','passed_count','source_unchanged']}));return 0 if report['passed'] else 2

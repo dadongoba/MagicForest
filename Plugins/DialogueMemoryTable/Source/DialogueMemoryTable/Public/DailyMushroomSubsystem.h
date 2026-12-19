@@ -51,7 +51,7 @@ struct DIALOGUEMEMORYTABLE_API FDailyRegionalValueRule
     UPROPERTY(BlueprintReadOnly) FName SourceId;
     UPROPERTY(BlueprintReadOnly) EAlchemyElement Element=EAlchemyElement::Fire;
     UPROPERTY(BlueprintReadOnly) int32 MinimumPip=1;
-    UPROPERTY(BlueprintReadOnly) int32 MaximumPip=9;
+    UPROPERTY(BlueprintReadOnly) int32 MaximumPip=10;
     UPROPERTY(BlueprintReadOnly) int32 SeedSalt=92821;
     UPROPERTY(BlueprintReadOnly) FString Tags;
 };

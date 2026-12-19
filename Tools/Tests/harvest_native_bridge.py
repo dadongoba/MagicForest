@@ -53,7 +53,7 @@ struct FRandomStream{std::mt19937 R;FRandomStream(int32 s):R(static_cast<uint32_
 enum class EAlchemyElement{Fire,Wind,Water};
 struct FAlchemyVector{int32 Fire=0,Wind=0,Water=0;};
 struct FDailyMushroomCardRow{FName MushroomId,CardId;FString DisplayName,Tags;int32 Day=1,PipValue=1,Weight=1;bool bAvailable=false;EAlchemyElement Element=EAlchemyElement::Fire;FAlchemyVector Value;};
-struct FDailyRegionalValueRule{FName RuleId,SourceId;EAlchemyElement Element=EAlchemyElement::Fire;int32 MinimumPip=1,MaximumPip=9,SeedSalt=92821;FString Tags;};
+struct FDailyRegionalValueRule{FName RuleId,SourceId;EAlchemyElement Element=EAlchemyElement::Fire;int32 MinimumPip=1,MaximumPip=10,SeedSalt=92821;FString Tags;};
 enum class EJson{Object,Null};
 struct FJsonObject;
 struct FJsonValue{EJson Type=EJson::Object;TSharedPtr<FJsonObject> O;TSharedPtr<FJsonObject> AsObject()const{return O;}};
@@ -97,26 +97,33 @@ void DailyTests(){
  for(int e=0;e<3;++e)for(int n=0;n<96;++n){
   FString Id=FString::Printf(TEXT("region_%d:%d"),e,n);FDailyMushroomCardRow A,B,C;
   D.CurrentDay=1;assert(D.GetDailyRegionalResource(Id,static_cast<EAlchemyElement>(e),A));assert(D.GetDailyRegionalResource(Id,static_cast<EAlchemyElement>(e),B));
-  assert(A.PipValue==B.PipValue&&A.CardId==B.CardId&&A.bAvailable&&A.PipValue>=1&&A.PipValue<=9);Seen[A.PipValue]++;
+  assert(A.PipValue==B.PipValue&&A.CardId==B.CardId&&A.bAvailable&&A.PipValue>=1&&A.PipValue<=10);Seen[A.PipValue]++;
   assert(A.Element==static_cast<EAlchemyElement>(e)&&A.Value.Fire==(e==0?A.PipValue:0)&&A.Value.Wind==(e==1?A.PipValue:0)&&A.Value.Water==(e==2?A.PipValue:0));
   UDailyMushroomSubsystem Reload;assert(Reload.LoadRegionalValueRules());assert(Reload.GetDailyRegionalResource(Id,static_cast<EAlchemyElement>(e),C));assert(A.PipValue==C.PipValue);
   D.CurrentDay=2;assert(D.GetDailyRegionalResource(Id,static_cast<EAlchemyElement>(e),C));Different+=A.PipValue!=C.PipValue;assert(C.Day==2&&C.CardId!=A.CardId);
  }
- assert(Seen.size()==9&&Different>144);
+ assert(Seen.size()==10&&Different>144);
+ for(auto& V:Fixture->Rows)V->O->Numbers[TEXT("MinimumPip")]=10;
+ assert(D.LoadRegionalValueRules());
+ for(int e=0;e<3;++e){
+  FDailyMushroomCardRow R;
+  assert(D.GetDailyRegionalResource(TEXT("max"),static_cast<EAlchemyElement>(e),R));
+  assert(R.PipValue==10 && R.Value.Fire+R.Value.Wind+R.Value.Water==10);
+ }
  for(int bad=0;bad<15;++bad){Fixture=ValidFixture();FilePresent=ParseOK=true;auto O=Fixture->Rows[0]->O;
   if(bad==0)FilePresent=false;else if(bad==1)ParseOK=false;else if(bad==2)Fixture->Numbers[TEXT("SchemaVersion")]=2;
   else if(bad==3)Fixture->Rows.pop_back();else if(bad==4)Fixture->Rows[1]=Fixture->Rows[0];else if(bad==5)O->Strings[TEXT("SourceId")]=TEXT("unknown");
-  else if(bad==6)O->Strings[TEXT("RuleId")]=TEXT("");else if(bad==7)O->Numbers[TEXT("MinimumPip")]=0;else if(bad==8)O->Numbers[TEXT("MaximumPip")]=10;
+  else if(bad==6)O->Strings[TEXT("RuleId")]=TEXT("");else if(bad==7)O->Numbers[TEXT("MinimumPip")]=0;else if(bad==8)O->Numbers[TEXT("MaximumPip")]=11;
   else if(bad==9){O->Numbers[TEXT("MinimumPip")]=8;O->Numbers[TEXT("MaximumPip")]=2;}
   else if(bad==10)O->Numbers[TEXT("SeedSalt")]=1.5;else if(bad==11)O->Numbers[TEXT("SeedSalt")]=2147483648.;
   else if(bad==12)Fixture->Rows[0]->Type=EJson::Null;else if(bad==13)O->Strings[TEXT("Element")]=TEXT("earth");else O->Numbers.erase(TEXT("MaximumPip"));
   assert(!D.LoadRegionalValueRules()&&D.RegionalValueRules.empty());FDailyMushroomCardRow R;assert(!D.GetDailyRegionalResource(TEXT("valid"),EAlchemyElement::Fire,R)&&!R.bAvailable);
  }
  FilePresent=ParseOK=true;Fixture=ValidFixture();assert(D.LoadRegionalValueRules());FDailyMushroomCardRow R;assert(!D.GetDailyRegionalResource(TEXT(""),EAlchemyElement::Fire,R));assert(!D.GetDailyRegionalResource(TEXT("r"),static_cast<EAlchemyElement>(8),R));
- std::cout<<"{\"passed\":true,\"daily_identity_samples\":288,\"invalid_configs\":15,\"all_pip_values_seen\":9}";
+ std::cout<<"{\"passed\":true,\"daily_identity_samples\":288,\"invalid_configs\":15,\"all_pip_values_seen\":10}";
 }
 void ApplyTests(){
- FForestMagicItem Original;Original.Id=TEXT("stable-id");Original.InventoryKey=TEXT("stable-key");Original.Name=TEXT("原来的小纽扣");Original.Description=TEXT("原有描述");Original.PipValue=7;Original.HarvestDay=2;Original.Element=EAlchemyElement::Water;Original.Value.Water=7;
+ FForestMagicItem Original;Original.Id=TEXT("stable-id");Original.InventoryKey=TEXT("stable-key");Original.Name=TEXT("原来的小纽扣");Original.Description=TEXT("原有描述");Original.PipValue=10;Original.HarvestDay=2;Original.Element=EAlchemyElement::Water;Original.Value.Water=10;
  const FString Name=TEXT("藏雨玻璃纽扣"),Description=TEXT("透明的纽扣里悬着一朵小云，贴近掌心时细雨便沿着玻璃内侧缓缓滑落，却从不沾湿衣袖。");
  assert(ForestItemNarrativePolicy::Valid(Name,Description));
  assert(!ForestItemNarrativePolicy::Valid(TEXT("火5纽扣"),Description));assert(!ForestItemNarrativePolicy::Valid(Name,TEXT("太短")));assert(!ForestItemNarrativePolicy::Valid(TEXT("ABCD"),Description));
@@ -124,7 +131,7 @@ void ApplyTests(){
  for(bool Valid:{false,true})for(bool Owned:{false,true})for(bool Saved:{false,true}){
   auto Row=Original;int Calls=0;assert(ForestItemNarrativePolicy::Apply(Row,Name,Description,Valid,Owned,[&](){++Calls;return Saved;})==Saved);assert(Calls==1&&!Row.bNamingPending);
   const bool Changed=Valid&&Owned&&Saved;assert(Row.bGeneratedByAI==Changed);assert(Row.Name==(Changed?Name:Original.Name));assert(Row.Description==(Changed?Description:Original.Description));
-  assert(Row.Id==Original.Id&&Row.InventoryKey==Original.InventoryKey&&Row.PipValue==7&&Row.HarvestDay==2&&Row.Element==Original.Element&&Row.Value.Water==7&&Row.Value.Fire==0&&Row.Value.Wind==0);
+  assert(Row.Id==Original.Id&&Row.InventoryKey==Original.InventoryKey&&Row.PipValue==10&&Row.HarvestDay==2&&Row.Element==Original.Element&&Row.Value.Water==10&&Row.Value.Fire==0&&Row.Value.Wind==0);
  }
  std::cout<<"{\"passed\":true,\"metadata_save_cases\":8,\"immutable_attributes\":true}";
 }

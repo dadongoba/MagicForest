@@ -1,4 +1,5 @@
 #include "ForestHarvestMagic.h"
+#include "DailyResourceValuePolicy.h"
 #include "ForestFortuneText.h"
 #include "ForestFrontEnd.h"
 #include "ForestTutorial.h"
@@ -469,7 +470,7 @@ bool UForestHarvestMagic::FindItem(const FString& Key,FForestMagicItem& Out) con
 bool UForestHarvestMagic::GrantRegionalMaterial(EAlchemyElement Element,int32 Pip,UStaticMeshComponent* SourceMesh)
 {
  if(!bReady)Setup();if(!bReady || !Ledger || !BagOwner.IsValid() || !SourceMesh)return false;
- FForestMagicItem Item;Item.Id=FGuid::NewGuid().ToString();Item.Element=Element;Item.PipValue=FMath::Clamp(Pip,1,9);
+ FForestMagicItem Item;Item.Id=FGuid::NewGuid().ToString();Item.Element=Element;Item.PipValue=FMath::Clamp(Pip,1,DailyResourceValuePolicy::MaxPip);
  auto* Daily=GetWorld()->GetGameInstance()->GetSubsystem<UDailyMushroomSubsystem>();Item.HarvestDay=Daily?Daily->GetCurrentDay():1;
  Item.SourceMushroom=Element==EAlchemyElement::Water?TEXT("Region_Water_Shell"):Element==EAlchemyElement::Wind?TEXT("Region_Wind_Mushroom"):TEXT("Region_Fire_Mushroom");
  if(Element==EAlchemyElement::Water)Item.Value.Water=Item.PipValue;
@@ -543,7 +544,7 @@ void UForestHarvestMagic::ToggleInventory()
 }
 FString UForestHarvestMagic::Prompt(const FForestMagicItem& I)
 {
- return FString::Printf(TEXT("魔法书刚把一份%s元素材料（分量%d，范围1至9）凝成了独立的小物。请生成它的名称与道具描述。\n这是合成材料承载的元素分量，不是药剂效果档位；不得许诺对应档位的使用能力。原材料已经炼尽，新物品无需保留原材料的形状或部件。\n先设想一件能随身携带的具体小物，再为它设计一个和元素有关、可以观察或触摸到的异常。物件和材质应有变化，可从纸张、织物、木器、陶器、玻璃、石料等不同方向构思，别把所有结果写成金属饰品。名称不要统一套用元素名加纹、芯、痕的格式，不用抽象概念充当物件。\n名称4至12个汉字。描述25至65个汉字、一个短段落，写清材质外形和一个奇异细节，不堆叠多个设定。分量越多，异常可以更明显或更持久，但不把分量数字改写成火苗、水珠等的个数，不在文本中复述数值。只写物件可感知的样子，不新增伤害、治疗、增益、任务、奖励或可操作能力。不写实验室用语，不引用其他作品。\n中文名称与描述必须遵循上述要求；双语输出格式以末尾的四字段要求为准。中文字段示意：{\"name\":\"物品名\",\"description\":\"道具描述\"}。"),*ElementText(I.Element),I.PipValue);
+ return FString::Printf(TEXT("魔法书刚把一份%s元素材料（分量%d，范围1至10）凝成了独立的小物。请生成它的名称与道具描述。\n这是合成材料承载的元素分量，不是药剂效果档位；不得许诺对应档位的使用能力。原材料已经炼尽，新物品无需保留原材料的形状或部件。\n先设想一件能随身携带的具体小物，再为它设计一个和元素有关、可以观察或触摸到的异常。物件和材质应有变化，可从纸张、织物、木器、陶器、玻璃、石料等不同方向构思，别把所有结果写成金属饰品。名称不要统一套用元素名加纹、芯、痕的格式，不用抽象概念充当物件。\n名称4至12个汉字。描述25至65个汉字、一个短段落，写清材质外形和一个奇异细节，不堆叠多个设定。分量越多，异常可以更明显或更持久，但不把分量数字改写成火苗、水珠等的个数，不在文本中复述数值。只写物件可感知的样子，不新增伤害、治疗、增益、任务、奖励或可操作能力。不写实验室用语，不引用其他作品。\n中文名称与描述必须遵循上述要求；双语输出格式以末尾的四字段要求为准。中文字段示意：{\"name\":\"物品名\",\"description\":\"道具描述\"}。"),*ElementText(I.Element),I.PipValue);
 }
 void UForestHarvestMagic::PrepareItem(FForestMagicItem& I)
 {
