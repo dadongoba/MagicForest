@@ -60,6 +60,8 @@ struct DEMO3_UE58_API FForestWorldZone
  UPROPERTY(BlueprintReadOnly) FName ZoneId;
  UPROPERTY(BlueprintReadOnly) FString Label;
  UPROPERTY(BlueprintReadOnly) FString ProductionAnchorId;
+ // Discovered with the anchor. Synthetic layouts may omit a radius.
+ float ProductionRadius=0.f;
  UPROPERTY(BlueprintReadOnly) FVector Center=FVector::ZeroVector;
  UPROPERTY(BlueprintReadOnly) FVector2D EntryDirection=FVector2D(1,0);
  UPROPERTY(BlueprintReadOnly) bool bProtected=false;
@@ -122,5 +124,6 @@ private:
  FString EnvironmentSignature;
  UPROPERTY(Transient) TMap<FName,TObjectPtr<AForestZoneVisuals>> VisualActors;
  TMap<FName,FName> AppliedVisualIds;
+ TMap<FName,double> GroundRetryAt;
  bool HasActorControls() const;
 };

@@ -144,6 +144,8 @@ bool ApplyReviewedDefinitions(TArray<FAlchemyCommissionDefinition>& Commissions)
   C->Teaching=TEXT("根据对话获得的效果线索与元素手札试配；正式封瓶后才揭示标准。");
   // Prototype reference hands must remain solvable after replacing their targets.
   // They do not spawn items or force an automatic selection in the real inventory.
+  // Reviewed commissions specify elemental effects, not a required number of distinct pip IDs.
+  C->bMustUseAll=false;
   C->MustCards.Reset();C->HandCardsSpec.Reset();
   for(int32 I=0;I<3;++I)if(Values[I]>0)
   {

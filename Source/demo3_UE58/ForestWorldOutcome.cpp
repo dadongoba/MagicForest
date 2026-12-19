@@ -66,7 +66,8 @@ bool Build(int32 Id,const FAlchemyEvaluationResult& Result,int32 Previous,FFores
  const bool Unused=Result.VerdictCode==TEXT("caput_mortuum")||Result.VerdictCode==TEXT("empty_bottle")||Result.VerdictCode==TEXT("contract_breach");
  O.TaskFact=Grade<=1?Task->GetStringField(TEXT("Success")):Unused?TEXT("药剂不可用，未能投入委托工作；没有获得需要的帮助，这件事未能完成。"):Task->GetStringField(TEXT("Partial"))+TEXT(" ")+FString::Join(Details,TEXT(" "));
  O.NpcFact=O.bDisconnected?Task->GetStringField(TEXT("Terminal")):Grade<=1?TEXT("记得玩家具体帮成了什么，表达符合性格的认可；仍会提出当天的新委托。"):TEXT("记得玩家造成的具体偏差，可以指责和不满；仍然提出当天的新委托，不把失误说成委托线中断。");
- O.Continuity=O.bDisconnected?TEXT("此后不再提出、暗示、接受任何新委托；仍可交谈、寻找、展示物品，回应须承认这次损失并拒绝再托付。不得自行原谅后恢复委托。"):Task->GetStringField(TEXT("Continuity"));
+ O.Continuity=O.bDisconnected?TEXT("此后不再提出、暗示、接受任何新委托；仍可交谈、寻找、展示物品，回应须承认这次损失并拒绝再托付。不得自行原谅后恢复委托。"):
+  Grade<=1 && Id%3!=0?TEXT("上次委托已完成。沿用实际成果，不要凭空添加返工、损失或延误。"):Task->GetStringField(TEXT("Continuity"));
  O.Fallback=O.bDisconnected?Task->GetStringField(TEXT("Refusal")):Grade<=1?TEXT("上回托你的事确实帮上了。今天还有一件需要你帮忙，先听我把用途说清楚。"):TEXT("上回的事没做好，留下的问题我记着。今天这件仍想请你帮忙，你先听清楚要达到什么效果。");
  const double Side=R.PerpendicularCost/FMath::Max(.0001f,FMath::Abs(R.Projection));
  O.Visual=O.NextState==0?TEXT("normal"):Unused?TEXT("weakened"):Grade==4?TEXT("inactive"):Side>Rules().Bands.GoodSide?TEXT("disturbed"):R.DoseRatio>Rules().Bands.GoodMax?TEXT("overgrown"):R.DoseRatio<Rules().Bands.GoodMin?TEXT("weakened"):TEXT("weakened");

@@ -5,6 +5,15 @@
 namespace ForestZonePolicy
 {
  enum class Part { Entry, A, B };
+ inline bool WithinProduction(double DistanceSquared,double Radius)
+ {
+  return Radius==0 || (Radius>0 && DistanceSquared<=Radius*Radius);
+ }
+ struct EnvironmentChannels { double Wilt,Loss,Turbidity,Agitation; };
+ inline EnvironmentChannels Channels(bool Water,double Strength,double Wilt,double Loss,double Turbidity,double Agitation)
+ {
+  return {Strength*Wilt,Strength*Loss,Water?Strength*Turbidity:0,Water?Strength*Agitation:0};
+ }
  inline Part Classify(double Along,double Side,double HalfAngleCos)
  {
   const double Length=std::hypot(Along,Side);

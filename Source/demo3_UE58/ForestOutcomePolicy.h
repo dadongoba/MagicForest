@@ -14,6 +14,11 @@ inline int Grade(const Bands& B,double Dose,double Side,double Cos,bool SpecialF
  if(Dose>=B.FairMin-E && Dose<=B.FairMax+E && Side<=B.FairSide+E)return 2;
  return 3;
 }
+// A carries the regional severity. Only a severe event spills into B.
+inline int SectorSeverity(int State,bool Secondary)
+{
+ return Secondary?(State==3?1:0):State;
+}
 inline bool CountsForDay(int ReceiptDay,int QueryDay){return ReceiptDay>=1 && ReceiptDay<QueryDay;}
 inline bool LineUnavailable(bool Disconnected,int ReceiptDay,int QueryDay){return Disconnected && CountsForDay(ReceiptDay,QueryDay);}
 }

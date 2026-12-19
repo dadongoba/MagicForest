@@ -6,6 +6,21 @@
 int main()
 {
  using namespace ForestZonePolicy;
+ for(double Radius:{4000.,6000.})
+ {
+  assert(WithinProduction(Radius*Radius,Radius));
+  assert(!WithinProduction((Radius+1)*(Radius+1),Radius));
+  assert(!WithinProduction(1.e10,Radius));
+ }
+ assert(WithinProduction(100,0)); // Unbounded synthetic test fixture.
+ for(bool Water:{false,true})
+ {
+  auto C=Channels(Water,.5,.8,.6,.4,.2);
+  assert(C.Wilt==.4 && C.Loss==.3);
+  assert(C.Turbidity==(Water?.2:0.) && C.Agitation==(Water?.1:0.));
+  auto Protected=Channels(Water,0,1,1,1,1);
+  assert(!Protected.Wilt && !Protected.Loss && !Protected.Turbidity && !Protected.Agitation);
+ }
  constexpr double Cos60=.5;
  assert(Classify(10,0,Cos60)==Part::Entry);
  assert(Classify(0,10,Cos60)==Part::A);

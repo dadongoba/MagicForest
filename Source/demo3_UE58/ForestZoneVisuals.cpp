@@ -98,6 +98,7 @@ bool AForestZoneVisuals::ConfigureGround(const FVector& Center,float Radius,UTex
   {UE_LOG(LogTemp,Warning,TEXT("Zone ground decal missing texture parameter %s; ground layer not applied."),*Required.ToString());return false;}
  GroundColorMask=ColorMask;GroundPackedMask=PackedMask;
  GroundInstance=UMaterialInstanceDynamic::Create(GroundBase,this);
+ if(!GroundInstance)return false;
  GroundInstance->SetTextureParameterValue(TEXT("Color"),ColorMask);
  GroundInstance->SetTextureParameterValue(TEXT("ARMO"),PackedMask);
  const bool HasNormal=Parameters.ContainsByPredicate([](const auto& P){return P.Name==TEXT("Normal");});

@@ -652,8 +652,9 @@ bool UForestAlchemy::PrepareWorldForDay(int32 Day)
   for(int32 I=0;I<2;++I)
   {
    FForestZoneState State;State.ResourceAvailabilityScale=I?O.AvailabilityB:O.AvailabilityA;State.bHideUnavailableResources=false;State.bHarvestEnabled=true;
-   State.StateId=State.ResourceAvailabilityScale>=1?FName(TEXT("normal")):O.Visual;
-   State.MapStateId=State.StateId==TEXT("normal")?State.StateId:FName(*(O.Visual.ToString()+FString::Printf(TEXT("_s%d"),I?1:O.NextState)));
+   const int32 Severity=ForestOutcomePolicy::SectorSeverity(O.NextState,I==1);
+   State.StateId=Severity==0?FName(TEXT("normal")):O.Visual;
+   State.MapStateId=Severity==0?State.StateId:FName(*FString::Printf(TEXT("%s_s%d"),*O.Visual.ToString(),Severity));
    State.NpcStateId=O.bDisconnected?TEXT("disconnected"):O.Grade<2?TEXT("normal"):O.Grade==2?TEXT("busy"):TEXT("handling_failure");State.SourceReceiptId=Last->ReceiptId;
    if(!Zones->SetZoneState(FName(*(O.Region.ToString()+(I?TEXT("_gather_b"):TEXT("_gather_a")))),State,Day))return false;
   }

@@ -2,6 +2,16 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-20-02 次日林地的区块边界与委托承接
+
+基于 685e3a9，前置批次 2026-12-20-01。保留九份委托目标、槽数、评分阈值和资源比例。合成台与书页界面仍在审核，本次不含界面调整。
+
+- 修改 Source/demo3_UE58/ 下 ForestWorldZones.cpp、ForestWorldZones.h、ForestZonePolicy.h、ForestZoneVisuals.cpp。自动分区受实际产区半径约束，保留手工多边形优先级。检查十二套异常预设，地表材质设置失败后限频重试。遮罩跳过区外像素，水面通道仅写入水区。
+- 修改同目录 ForestOutcomePolicy.h、ForestAlchemy.cpp、ForestWorldOutcome.cpp。地表强度与资源概率分开计算，严重时 B 区为轻度。前两天成功的委托不再带入失败承接文案。
+- 修改 Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/AlchemyDialogueKnowledge.cpp。审核版委托清除原型的强制用齐参考手牌限制，避免第六、第八份委托按材料种数误判违约。
+- 修改 Tools/Tests/ForestZonePolicyTests.cpp 和 Tools/Tests/run_world_outcome_checks.py。按原路径合并并重新编译 UE 5.8，沿用 Air 完整地图、地表及植被和水面材质、Config/ForestZones.json 全套预设及现有规则配置，无新增资产或存档迁移。
+- 本次 Mac arm64 Development 单线程编译通过。离线覆盖三处锚点分区与遮罩、20 项状态转移、地表覆盖、保底、日历、配置异常、后果请求入口和 47 项合成运算。另用提取的条件表达式检查 45 组承接、6 组材料计数分支。未启动 UE 实测场景和材质观感，未调用线上模型。提交时待核对远端。
+
 ## 2026-12-20-01 三产区采集分量扩展到 1–10
 
 基于 84a4da0，前置批次 2026-12-18-02。火、风产区的蘑菇和水产区的贝壳均可获得 10 点。保留产区元素、每日种子算法和既有委托、配方槽位及合成上限。相同种子按新范围重算时可能得到不同点数。界面审核稿不随本批发布。

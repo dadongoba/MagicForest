@@ -61,7 +61,8 @@ bool UForestWorldZones::ReloadLayout()
 {
  FForestZoneLayout NewLayout;FString Text;
  const FString Path=FPaths::ProjectConfigDir()/TEXT("ForestZones.json");
- if(FFileHelper::LoadFileToString(Text,*Path))
+ if(!FFileHelper::LoadFileToString(Text,*Path))
+ {UE_LOG(LogTemp,Warning,TEXT("Missing ForestZones.json; retaining previous layout."));return false;}
  {
   if(!FJsonObjectConverter::JsonObjectStringToUStruct(Text,&NewLayout,0,0) || NewLayout.SchemaVersion!=1 ||
     !FMath::IsFinite(NewLayout.HomeProtectionRadius) || NewLayout.HomeProtectionRadius<=0 ||
@@ -73,7 +74,20 @@ bool UForestWorldZones::ReloadLayout()
    for(auto P:Override.Points)if(P.ContainsNaN())return false;
   }
  }
- for(const auto& Preset:NewLayout.VisualPresets)if(!Preset.IsValid())return false;
+ TSet<FName> Seen;
+ for(const auto& Preset:NewLayout.VisualPresets)
+ {
+  if(!Preset.IsValid() || Seen.Contains(Preset.Id))return false;
+  Seen.Add(Preset.Id);
+ }
+ for(const TCHAR* Kind:{TEXT("overgrown"),TEXT("weakened"),TEXT("disturbed"),TEXT("inactive")})
+ for(int32 Level=1;Level<=3;++Level)
+ {
+  FForestZoneVisualPreset Preset;
+  const FName Key(*FString::Printf(TEXT("%s_s%d"),Kind,Level));
+  if(!FForestZoneVisualPreset::Find(Key,NewLayout.VisualPresets,Preset) || Preset.GroundDamageSeverity!=Level)
+  {UE_LOG(LogTemp,Warning,TEXT("Missing or inconsistent zone preset %s; retaining previous layout."),*Key.ToString());return false;}
+ }
  ClearVisuals();
  NewLayout.ProtectedResourcesPerProductionRegion=FMath::Max(1,NewLayout.ProtectedResourcesPerProductionRegion);
  Layout=MoveTemp(NewLayout);
@@ -91,7 +105,8 @@ bool UForestWorldZones::DiscoverZones()
   if(It->ActorHasTag(TEXT("Forest.Region.Fire")) || It->ActorHasTag(TEXT("Forest.Region.Wind")) || It->ActorHasTag(TEXT("Forest.Region.Water")) ||
    Name==TEXT("SM_RuneStone_01_WIP4") || Name==TEXT("SM_RuneStone_01_Fire") || Name==TEXT("SM_RuneStone_01_WIP5") || Name==TEXT("SM_RuneStone_01_Water") || Name==TEXT("SM_RuneStone_01_WIP_2") || Name==TEXT("SM_RuneStone_01_Wind"))Anchors.Add(*It);
  }
- if(Anchors.IsEmpty())return false;
+ const auto* Regions=GetWorld()->GetSubsystem<UForestElementRegions>();
+ if(Anchors.IsEmpty() || !Regions)return false;
  Anchors.Sort([](const AActor& A,const AActor& B){return A.GetName()<B.GetName();});
  Zones.Reset();FForestWorldZone Home;Home.ZoneId=TEXT("home_safe");Home.Label=TEXT("小屋保护区");Home.Center=Layout.HomeCenter;Home.bProtected=true;Zones.Add(Home);
  for(auto* Anchor:Anchors)
@@ -104,6 +119,7 @@ bool UForestWorldZones::DiscoverZones()
   for(int32 I=0;I<3;++I)
   {
    FForestWorldZone Z;Z.ZoneId=ChildId(Root,I);Z.ProductionAnchorId=Anchor->GetName();Z.Center=Anchor->GetActorLocation();Z.EntryDirection=Direction;Z.bProtected=I==0;
+   Z.ProductionRadius=Root==TEXT("water")?Regions->WaterRadius:Root==TEXT("fire")?Regions->FireRadius:Regions->WindRadius;
    Z.Label=(Root==TEXT("fire")?TEXT("火区"):Root==TEXT("wind")?TEXT("风区"):TEXT("水区"))+FString(I==0?TEXT("入口保底区"):I==1?TEXT("采集区 A"):TEXT("采集区 B"));Zones.Add(Z);
   }
  }
@@ -122,11 +138,16 @@ FName UForestWorldZones::Locate(FVector P,const FString& AnchorId) const
  for(const auto& Z:Zones)if(Z.bProtected && !Z.ProductionAnchorId.IsEmpty() && (AnchorId.IsEmpty() || Z.ProductionAnchorId==AnchorId))
  {
   const double D=FVector::DistSquared2D(P,Z.Center);
+  if(!ForestZonePolicy::WithinProduction(D,Z.ProductionRadius))continue;
   if(D<Distance || (D==Distance && Best && Z.ZoneId.LexicalLess(Best->ZoneId))){Best=&Z;Distance=D;}
  }
  if(!Best)return NAME_None;
  const FVector2D Delta(P-Best->Center),F=Best->EntryDirection;
  const auto Part=ForestZonePolicy::Classify(FVector2D::DotProduct(Delta,F),F.X*Delta.Y-F.Y*Delta.X,FMath::Cos(FMath::DegreesToRadians(Layout.EntryHalfAngleDegrees)));
+ // DiscoverZones appends entry, A and B together. Avoid building names per mask texel.
+ const int32 Offset=Part==ForestZonePolicy::Part::Entry?0:Part==ForestZonePolicy::Part::A?1:2;
+ const int32 Index=int32(Best-Zones.GetData())+Offset;
+ if(Zones.IsValidIndex(Index) && Zones[Index].ProductionAnchorId==Best->ProductionAnchorId)return Zones[Index].ZoneId;
  FString Root=Best->ZoneId.ToString();Root.RemoveFromEnd(TEXT("_entry_safe"));
  return ChildId(Root,Part==ForestZonePolicy::Part::Entry?0:Part==ForestZonePolicy::Part::A?1:2);
 }
@@ -230,7 +251,7 @@ bool UForestWorldZones::SetActorZoneControlled(AActor* Actor,bool Controlled)
 void UForestWorldZones::Tick(float DT)
 {
  if(!ActiveWorld())return;
- if(!bLoaded){ReloadLayout();return;}
+ if(!bLoaded){ScanTime-=DT;if(ScanTime<=0){ScanTime=2.f;ReloadLayout();}return;}
  const int32 Day=CurrentDay();if(Day!=LastDay){LastDay=Day;ApplyControls();const auto Snapshot=Zones;for(const auto& Z:Snapshot)OnZoneStateChanged.Broadcast(Z.ZoneId,GetZoneState(Z.ZoneId));}
  ScanTime-=DT;if(ScanTime>0)return;ScanTime=2.f;
  if(Zones.Num()<10){const int32 Before=Zones.Num();if(DiscoverZones() && Zones.Num()!=Before){ReassignResources();ApplyControls();}}
@@ -243,7 +264,7 @@ TStatId UForestWorldZones::GetStatId() const{RETURN_QUICK_DECLARE_CYCLE_STAT(UFo
 void UForestWorldZones::ClearVisuals()
 {
  for(auto& Pair:VisualActors)if(IsValid(Pair.Value))Pair.Value->Destroy();
- VisualActors.Reset();AppliedVisualIds.Reset();
+ VisualActors.Reset();AppliedVisualIds.Reset();GroundRetryAt.Reset();
  if(IsValid(Environment))Environment->Destroy();Environment=nullptr;EnvironmentSignature.Reset();
 }
 void UForestWorldZones::ApplyVisuals()
@@ -259,9 +280,10 @@ void UForestWorldZones::ApplyVisuals()
   if(!Enabled)
   {
    if(auto* Existing=VisualActors.Find(Zone.ZoneId)){if(IsValid(*Existing))(*Existing)->Destroy();VisualActors.Remove(Zone.ZoneId);}
-   AppliedVisualIds.Remove(Zone.ZoneId);continue;
+   AppliedVisualIds.Remove(Zone.ZoneId);GroundRetryAt.Remove(Zone.ZoneId);continue;
   }
-  if(AppliedVisualIds.FindRef(Zone.ZoneId)==Id && IsValid(VisualActors.FindRef(Zone.ZoneId)))continue;
+  if(AppliedVisualIds.FindRef(Zone.ZoneId)==Id && IsValid(VisualActors.FindRef(Zone.ZoneId)) &&
+     (!GroundRetryAt.Contains(Zone.ZoneId) || GroundRetryAt.FindRef(Zone.ZoneId)>FPlatformTime::Seconds()))continue;
   if(auto* Existing=VisualActors.Find(Zone.ZoneId)){if(IsValid(*Existing))(*Existing)->Destroy();VisualActors.Remove(Zone.ZoneId);}
   const FString ZoneName=Zone.ZoneId.ToString();
   const float Radius=ZoneName.StartsWith(TEXT("water"))?RegionSystem->WaterRadius:ZoneName.StartsWith(TEXT("fire"))?RegionSystem->FireRadius:RegionSystem->WindRadius;
@@ -300,6 +322,7 @@ void UForestWorldZones::ApplyVisuals()
   if(Visual)
   {
    Visual->Configure(Samples,Preset);
+   bool GroundReady=false;
    constexpr int32 Resolution=256;
    auto MakeTexture=[](bool SRGB)
    {
@@ -330,7 +353,13 @@ void UForestWorldZones::ApplyVisuals()
     }
     Color->GetPlatformData()->Mips[0].BulkData.Unlock();Packed->GetPlatformData()->Mips[0].BulkData.Unlock();Normal->GetPlatformData()->Mips[0].BulkData.Unlock();
     Color->UpdateResource();Packed->UpdateResource();Normal->UpdateResource();
-    Visual->ConfigureGround(Zone.Center,Radius,Color,Packed,Normal,Preset);
+    GroundReady=Visual->ConfigureGround(Zone.Center,Radius,Color,Packed,Normal,Preset);
+   }
+   if(GroundReady)GroundRetryAt.Remove(Zone.ZoneId);
+   else
+   {
+    if(!GroundRetryAt.Contains(Zone.ZoneId))UE_LOG(LogTemp,Warning,TEXT("Zone %s: ground unavailable for %s, will retry."),*ZoneName,*Id.ToString());
+    GroundRetryAt.Add(Zone.ZoneId,FPlatformTime::Seconds()+30.);
    }
    VisualActors.Add(Zone.ZoneId,Visual);AppliedVisualIds.Add(Zone.ZoneId,Id);
   }
@@ -341,7 +370,7 @@ void UForestWorldZones::ApplyVisuals()
 void UForestWorldZones::ApplyEnvironment()
 {
  auto* R=GetWorld()->GetSubsystem<UForestElementRegions>();if(!R)return;
- struct FArea {FName Id;FVector Center;float Radius;FForestZoneVisualPreset Preset;};
+ struct FArea {FName Id;FVector Center;float Radius;FForestZoneVisualPreset Preset;bool bWater;};
  TArray<FArea> Areas;FString Signature;FVector2D Min(MAX_dbl,MAX_dbl),Max(-MAX_dbl,-MAX_dbl);
  for(const auto& Z:Zones)
  {
@@ -350,7 +379,7 @@ void UForestWorldZones::ApplyEnvironment()
   if(Z.bProtected || !FForestZoneVisualPreset::Find(Id,Layout.VisualPresets,P) ||
    (P.FoliageWilt==0 && P.FoliageDensityLoss==0 && P.WaterTurbidity==0 && P.WaterAgitation==0))continue;
   const FString N=Z.ZoneId.ToString();const float Radius=N.StartsWith(TEXT("water"))?R->WaterRadius:N.StartsWith(TEXT("fire"))?R->FireRadius:R->WindRadius;
-  Areas.Add({Z.ZoneId,Z.Center,Radius,P});
+  Areas.Add({Z.ZoneId,Z.Center,Radius,P,N.StartsWith(TEXT("water"))});
   Min.X=FMath::Min(Min.X,Z.Center.X-Radius);Min.Y=FMath::Min(Min.Y,Z.Center.Y-Radius);
   Max.X=FMath::Max(Max.X,Z.Center.X+Radius);Max.Y=FMath::Max(Max.Y,Z.Center.Y+Radius);
   Signature+=N+Id.ToString()+Z.Center.ToString()+FString::Printf(TEXT("/%.3f/%.3f/%.3f/%.3f/%.3f;"),Radius,P.FoliageWilt,P.FoliageDensityLoss,P.WaterTurbidity,P.WaterAgitation);
@@ -366,6 +395,8 @@ void UForestWorldZones::ApplyEnvironment()
  for(int32 Y=0;Y<Size;++Y)for(int32 X=0;X<Size;++X)
  {
   const FVector P(Min.X+(X+.5)*Span/Size,Min.Y+(Y+.5)*Span/Size,0);FLinearColor Value(0,0,0,0);
+  if(!Areas.ContainsByPredicate([&](const FArea& A){return FVector::DistSquared2D(P,A.Center)<=FMath::Square(A.Radius);}))
+  {Pixels[Y*Size+X]=FColor(0,0,0,0);continue;}
   const FName Zone=Locate(P);
   for(const auto& A:Areas)if(A.Id==Zone)
   {
@@ -373,9 +404,9 @@ void UForestWorldZones::ApplyEnvironment()
    const double C=ForestGroundPattern::Coverage(P.X,P.Y,A.Center.X,A.Center.Y,A.Radius,Span/Size,Inside);
    const double Damage=A.Preset.GroundDamageSeverity>0?ForestGroundPattern::Damage(P.X,P.Y,A.Preset.GroundDamageSeverity):1;
    const float Strength=C*Damage;
-   const bool Water=A.Id.ToString().StartsWith(TEXT("water"));
-   Value=FLinearColor(A.Preset.FoliageWilt*Strength,A.Preset.FoliageDensityLoss*Strength,
-    Water?A.Preset.WaterTurbidity*Strength:0,Water?A.Preset.WaterAgitation*Strength:0);break;
+   const auto Channels=ForestZonePolicy::Channels(A.bWater,Strength,A.Preset.FoliageWilt,A.Preset.FoliageDensityLoss,
+    A.Preset.WaterTurbidity,A.Preset.WaterAgitation);
+   Value=FLinearColor(Channels.Wilt,Channels.Loss,Channels.Turbidity,Channels.Agitation);break;
   }
   Pixels[Y*Size+X]=Value.ToFColor(false);
  }

@@ -18,6 +18,11 @@ def main():
   assert .4<=s['AvailabilityA']<=1 and .85<=s['AvailabilityB']<=1
  zones=json.loads((ROOT/'Config/ForestZones.json').read_text()); ids={p['Id'] for p in zones['VisualPresets']}
  assert all(f'{p}_s{s}' in ids for p in ['weakened','overgrown','disturbed','inactive'] for s in [1,2,3])
+ assert len(ids)==len(zones['VisualPresets'])
+ for preset in zones['VisualPresets']:
+  if '_s' in preset['Id']:
+   assert preset['GroundDamageSeverity']==int(preset['Id'][-1])
+   assert all(0<=preset[k]<=1 for k in ('FoliageWilt','FoliageDensityLoss','WaterTurbidity','WaterAgitation'))
  assert zones['Controls']==[] # no unconditional penalties in shipped layout
  for c in rules['Commissions']:
   assert c['Persona']==('blacksmith' if c['Id']<=3 else 'operator' if c['Id']<=6 else 'novelist')
@@ -27,6 +32,8 @@ def main():
  cpp=r'''
 #include "ForestOutcomePolicy.h"
 #include "AlchemyCampaignPolicy.h"
+#include "ForestZonePolicy.h"
+#include "ForestGroundPattern.h"
 #include <cassert>
 #include <iostream>
 int main(){
@@ -42,6 +49,40 @@ int main(){
   assert(required==(day==1?3:3-__builtin_popcount((unsigned)mask)));
   assert(!ForestOutcomePolicy::LineUnavailable(true,day,day));
  }
+ // Regression grid from the three Air production anchors. X/Y in world cm.
+ const double anchors[][3]={{55493.309,25606.98,4000},{30719.316,48599.602,4000},{49465.895,43617.324,6000}};
+ for(int region=0;region<3;region++){
+  const auto& a=anchors[region];
+  double dx=44820-a[0],dy=13210-a[1],len=std::hypot(dx,dy),fx=dx/len,fy=dy/len,r=a[2];
+  double last=0;
+  for(int state=0;state<=3;state++){
+   double area[2]={};
+   for(int side=0;side<2;side++){
+    int level=ForestOutcomePolicy::SectorSeverity(state,side);
+    assert(level==(side?int(state==3):state));
+    if(!level)continue;
+    auto inside=[&](double x,double y){
+     x-=a[0];y-=a[1];
+     return ForestZonePolicy::WithinProduction(x*x+y*y,r) &&
+      ForestZonePolicy::Classify(fx*x+fy*y,fx*y-fy*x,.5)==(side?ForestZonePolicy::Part::B:ForestZonePolicy::Part::A);
+    };
+    for(int u=0;u<128;u++)for(int v=0;v<128;v++){
+     auto p=ForestGroundPattern::WorldPoint((u+.5)/128,(v+.5)/128,r,a[0],a[1]);
+     double c=ForestGroundPattern::Coverage(p.X,p.Y,a[0],a[1],r,2*r/128,inside);
+     double strength=c*ForestGroundPattern::Damage(p.X,p.Y,level);
+     auto mask=ForestZonePolicy::Channels(region==2,strength,1,1,1,1);
+     if(!inside(p.X,p.Y))assert(mask.Wilt==0 && mask.Loss==0);
+     if(region!=2)assert(!mask.Turbidity && !mask.Agitation);
+     else assert(mask.Turbidity==strength && mask.Agitation==strength);
+     area[side]+=strength;
+    }
+   }
+   assert(state==0?area[0]==0:area[0]>last);
+   assert((area[1]>0)==(state==3));
+   last=area[0];
+  }
+ }
+ std::cout<<"PASS A severity progression, B spillover, protected boundaries and water channels on three anchor grids\n";
  auto early=AlchemyCampaign::Normalize({1,1,true});assert(early.Completed && early.Day==1);
  assert(!AlchemyCampaign::Confirm(early,2));
  auto last=AlchemyCampaign::Normalize({3,3,true});assert(last.Day==3 && last.Completed);
