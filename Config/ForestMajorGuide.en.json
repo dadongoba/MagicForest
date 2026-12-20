@@ -1,14 +1,14 @@
 {
   "version": 1,
   "introduction": "Fortunes last one day. Draw again tomorrow. The book remembers every card you’ve seen.",
-  "notes": "Each card can be used once. Sealing the bottle spends it. Each recipe has a budget of 5 points.",
+  "notes": "Each card can be used once. Sealing the bottle spends it. Each card takes one slot.",
   "entries": [
     {
       "id": "0",
       "glance": "Echo the last spell that can be repeated.",
       "howToUse": "Repeat the most recent effective transformation that can be copied. Place a transformation before the Fool to give it something to imitate.",
       "reverse": "After the Devil, perform the copied transformation in reverse.",
-      "caution": "With no eligible earlier transformation, nothing changes, but the card still uses a slot and costs points. The Hierophant’s lock and the Sun’s wax seal cannot be copied.",
+      "caution": "With no eligible earlier transformation, nothing changes, but the card still uses a slot. The Hierophant’s lock and the Sun’s wax seal cannot be copied.",
       "example": [
         "fire:3",
         "IV",
@@ -158,7 +158,7 @@
       "glance": "Triple the strongest power.",
       "howToUse": "Triple the element with the greatest absolute value. Leave the others unchanged. An existing negative value becomes three times as negative.",
       "reverse": "After the Devil, divide the greatest element by 3, rounding toward zero.",
-      "caution": "Break ties in Fire, Wind, Water order. The increase is rapid: the sum of all three absolute values must not exceed 24. This card costs 2 points.",
+      "caution": "Break ties in Fire, Wind, Water order. The increase is rapid: the sum of all three absolute values must not exceed 24.",
       "example": [
         "fire:3",
         "wind:1",
@@ -198,7 +198,7 @@
       "glance": "Turn every loss into an equal gain.",
       "howToUse": "Turn every current negative value into an equally large positive value. Positive values and zero stay unchanged. This changes removal into addition without increasing the original magnitude.",
       "reverse": "After the Devil, negative values still become positive. Positive values cannot be made negative this way.",
-      "caution": "If every value is already positive, the brew stays unchanged, but the card still costs points and uses a slot.",
+      "caution": "If every value is already positive, the brew stays unchanged, but the card still uses a slot.",
       "example": [
         "fire:3",
         "XII",

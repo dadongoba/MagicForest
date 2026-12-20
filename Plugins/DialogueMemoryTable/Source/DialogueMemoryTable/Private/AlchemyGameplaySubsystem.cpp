@@ -311,38 +311,38 @@ FAlchemyCardSequenceItem UAlchemyGameplaySubsystem::MakePip(
 TArray<FAlchemyCardDefinition> UAlchemyGameplaySubsystem::MakeMajorCards()
 {
     return {
-        MakeCard(TEXT("0"), TEXT("愚者"), TEXT("Stultus"), EAlchemyCardType::Transform, 1, TEXT("模仿"), TEXT("重复本序列中上一张已生效的变换牌；前面没有就作废")),
-        MakeCard(TEXT("I"), TEXT("魔术师"), TEXT("Magus"), EAlchemyCardType::Bracket, 1, TEXT("锅长 2"), TEXT("开副锅 2 张：独立求值，首张小牌作锅底，算完整锅并回"), EAlchemyElement::Fire, 0, 2),
-        MakeCard(TEXT("II"), TEXT("女祭司"), TEXT("Papissa"), EAlchemyCardType::Transform, 1, TEXT("风↔水"), TEXT("对换 风↔水")),
-        MakeCard(TEXT("III"), TEXT("女皇"), TEXT("Imperatrix"), EAlchemyCardType::Transform, 1, TEXT("各轴±1"), TEXT("生长：每个非零轴按自身符号 ±1")),
-        MakeCard(TEXT("IV"), TEXT("皇帝"), TEXT("Imperator"), EAlchemyCardType::Transform, 1, TEXT("火×2"), TEXT("火轴 ×2（逆为 ÷2）")),
-        MakeCard(TEXT("V"), TEXT("教皇"), TEXT("Hierophanta"), EAlchemyCardType::Transform, 1, TEXT("定影"), TEXT("定影：锁住当前绝对值最大的一轴，此后所有运算都不再改动它")),
-        MakeCard(TEXT("VI"), TEXT("恋人"), TEXT("Amantes"), EAlchemyCardType::Transform, 1, TEXT("火↔风"), TEXT("对换 火↔风")),
-        MakeCard(TEXT("VII"), TEXT("战车"), TEXT("Currus"), EAlchemyCardType::Bracket, 2, TEXT("锅长 3"), TEXT("开副锅 3 张：够在锅里放一次变换"), EAlchemyElement::Fire, 0, 3),
-        MakeCard(TEXT("VIII"), TEXT("调整"), TEXT("Adjustment"), EAlchemyCardType::Transform, 1, TEXT("大−小"), TEXT("配平：绝对值最大轴 −= 绝对值最小的非零轴")),
-        MakeCard(TEXT("IX"), TEXT("隐者"), TEXT("Eremita"), EAlchemyCardType::Transform, 1, TEXT("只留主轴"), TEXT("提纯：只留绝对值最大的一轴，其余归零")),
-        MakeCard(TEXT("X"), TEXT("命运之轮"), TEXT("Rota"), EAlchemyCardType::Transform, 1, TEXT("火→风→水"), TEXT("三轮换 火→风→水→火。一张牌换掉两根轴")),
-        MakeCard(TEXT("XI"), TEXT("欲望"), TEXT("Libido"), EAlchemyCardType::Transform, 2, TEXT("主轴×3"), TEXT("绝对值最大的那一轴 ×3。最快，也最容易撑爆坩埚")),
-        MakeCard(TEXT("XII"), TEXT("倒吊人"), TEXT("Suspensus"), EAlchemyCardType::Transform, 1, TEXT("v→−v"), TEXT("v → −v 整瓶翻号")),
-        MakeCard(TEXT("XIII"), TEXT("死神"), TEXT("Mors"), EAlchemyCardType::Transform, 1, TEXT("弃小轴"), TEXT("收割：绝对值最小的非零轴归零")),
-        MakeCard(TEXT("XIV"), TEXT("艺术"), TEXT("Ars"), EAlchemyCardType::Transform, 1, TEXT("各轴取正"), TEXT("各轴取绝对值，负的折回正")),
-        MakeCard(TEXT("XV"), TEXT("恶魔"), TEXT("Diabolus"), EAlchemyCardType::Prefix, 1, TEXT("取逆"), TEXT("紧邻的下一张牌运算反向。贴小牌 = 减号，贴大牌 = 逆运算，贴副锅 = 整锅取负")),
-        MakeCard(TEXT("XVI"), TEXT("塔"), TEXT("Turris"), EAlchemyCardType::Transform, 1, TEXT("主轴÷2"), TEXT("绝对值最大的那一轴 ÷2 向零取整。只削主轴")),
-        MakeCard(TEXT("XVII"), TEXT("星"), TEXT("Stella"), EAlchemyCardType::Transform, 1, TEXT("风×2"), TEXT("风轴 ×2（逆为 ÷2）")),
-        MakeCard(TEXT("XVIII"), TEXT("月"), TEXT("Luna"), EAlchemyCardType::Transform, 1, TEXT("水×2"), TEXT("水轴 ×2（逆为 ÷2）")),
-        MakeCard(TEXT("XIX"), TEXT("太阳"), TEXT("Sol"), EAlchemyCardType::Seal, 2, TEXT("全×2 封蜡"), TEXT("三轴同时 ×2，然后把这口锅封蜡：此后落进这口锅的一切失效")),
-        MakeCard(TEXT("XX"), TEXT("永劫"), TEXT("Aeon"), EAlchemyCardType::Transform, 1, TEXT("火↔水"), TEXT("对换 火↔水")),
-        MakeCard(TEXT("XXI"), TEXT("宇宙"), TEXT("Universum"), EAlchemyCardType::Bracket, 2, TEXT("锅长 ∞"), TEXT("开副锅 ∞：其后全部进锅，序列结束时并回"), EAlchemyElement::Fire, 0, 99)
+        MakeCard(TEXT("0"), TEXT("愚者"), TEXT("Stultus"), EAlchemyCardType::Transform, 0, TEXT("模仿"), TEXT("重复本序列中上一张已生效的变换牌；前面没有就作废")),
+        MakeCard(TEXT("I"), TEXT("魔术师"), TEXT("Magus"), EAlchemyCardType::Bracket, 0, TEXT("锅长 2"), TEXT("开副锅 2 张：独立求值，首张小牌作锅底，算完整锅并回"), EAlchemyElement::Fire, 0, 2),
+        MakeCard(TEXT("II"), TEXT("女祭司"), TEXT("Papissa"), EAlchemyCardType::Transform, 0, TEXT("风↔水"), TEXT("对换 风↔水")),
+        MakeCard(TEXT("III"), TEXT("女皇"), TEXT("Imperatrix"), EAlchemyCardType::Transform, 0, TEXT("各轴±1"), TEXT("生长：每个非零轴按自身符号 ±1")),
+        MakeCard(TEXT("IV"), TEXT("皇帝"), TEXT("Imperator"), EAlchemyCardType::Transform, 0, TEXT("火×2"), TEXT("火轴 ×2（逆为 ÷2）")),
+        MakeCard(TEXT("V"), TEXT("教皇"), TEXT("Hierophanta"), EAlchemyCardType::Transform, 0, TEXT("定影"), TEXT("定影：锁住当前绝对值最大的一轴，此后所有运算都不再改动它")),
+        MakeCard(TEXT("VI"), TEXT("恋人"), TEXT("Amantes"), EAlchemyCardType::Transform, 0, TEXT("火↔风"), TEXT("对换 火↔风")),
+        MakeCard(TEXT("VII"), TEXT("战车"), TEXT("Currus"), EAlchemyCardType::Bracket, 0, TEXT("锅长 3"), TEXT("开副锅 3 张：够在锅里放一次变换"), EAlchemyElement::Fire, 0, 3),
+        MakeCard(TEXT("VIII"), TEXT("调整"), TEXT("Adjustment"), EAlchemyCardType::Transform, 0, TEXT("大−小"), TEXT("配平：绝对值最大轴 −= 绝对值最小的非零轴")),
+        MakeCard(TEXT("IX"), TEXT("隐者"), TEXT("Eremita"), EAlchemyCardType::Transform, 0, TEXT("只留主轴"), TEXT("提纯：只留绝对值最大的一轴，其余归零")),
+        MakeCard(TEXT("X"), TEXT("命运之轮"), TEXT("Rota"), EAlchemyCardType::Transform, 0, TEXT("火→风→水"), TEXT("三轮换 火→风→水→火。一张牌换掉两根轴")),
+        MakeCard(TEXT("XI"), TEXT("欲望"), TEXT("Libido"), EAlchemyCardType::Transform, 0, TEXT("主轴×3"), TEXT("绝对值最大的那一轴 ×3。最快，也最容易撑爆坩埚")),
+        MakeCard(TEXT("XII"), TEXT("倒吊人"), TEXT("Suspensus"), EAlchemyCardType::Transform, 0, TEXT("v→−v"), TEXT("v → −v 整瓶翻号")),
+        MakeCard(TEXT("XIII"), TEXT("死神"), TEXT("Mors"), EAlchemyCardType::Transform, 0, TEXT("弃小轴"), TEXT("收割：绝对值最小的非零轴归零")),
+        MakeCard(TEXT("XIV"), TEXT("艺术"), TEXT("Ars"), EAlchemyCardType::Transform, 0, TEXT("各轴取正"), TEXT("各轴取绝对值，负的折回正")),
+        MakeCard(TEXT("XV"), TEXT("恶魔"), TEXT("Diabolus"), EAlchemyCardType::Prefix, 0, TEXT("取逆"), TEXT("紧邻的下一张牌运算反向。贴小牌 = 减号，贴大牌 = 逆运算，贴副锅 = 整锅取负")),
+        MakeCard(TEXT("XVI"), TEXT("塔"), TEXT("Turris"), EAlchemyCardType::Transform, 0, TEXT("主轴÷2"), TEXT("绝对值最大的那一轴 ÷2 向零取整。只削主轴")),
+        MakeCard(TEXT("XVII"), TEXT("星"), TEXT("Stella"), EAlchemyCardType::Transform, 0, TEXT("风×2"), TEXT("风轴 ×2（逆为 ÷2）")),
+        MakeCard(TEXT("XVIII"), TEXT("月"), TEXT("Luna"), EAlchemyCardType::Transform, 0, TEXT("水×2"), TEXT("水轴 ×2（逆为 ÷2）")),
+        MakeCard(TEXT("XIX"), TEXT("太阳"), TEXT("Sol"), EAlchemyCardType::Seal, 0, TEXT("全×2 封蜡"), TEXT("三轴同时 ×2，然后把这口锅封蜡：此后落进这口锅的一切失效")),
+        MakeCard(TEXT("XX"), TEXT("永劫"), TEXT("Aeon"), EAlchemyCardType::Transform, 0, TEXT("火↔水"), TEXT("对换 火↔水")),
+        MakeCard(TEXT("XXI"), TEXT("宇宙"), TEXT("Universum"), EAlchemyCardType::Bracket, 0, TEXT("锅长 ∞"), TEXT("开副锅 ∞：其后全部进锅，序列结束时并回"), EAlchemyElement::Fire, 0, 99)
     };
 }
 
 TArray<FAlchemyCardDefinition> UAlchemyGameplaySubsystem::MakeCourtCards()
 {
     return {
-        MakeCard(TEXT("Knight"), TEXT("骑士"), TEXT("Knight"), EAlchemyCardType::Court, 1, TEXT("猛攻"), TEXT("结果最大轴再 ×1.5（向零取整）")),
-        MakeCard(TEXT("Prince"), TEXT("王子"), TEXT("Prince"), EAlchemyCardType::Court, 1, TEXT("矜持"), TEXT("紧邻那张牌的运算连做两遍")),
-        MakeCard(TEXT("Queen"), TEXT("王后"), TEXT("Queen"), EAlchemyCardType::Court, 2, TEXT("慢守"), TEXT("任何一轴的绝对值不许变小")),
-        MakeCard(TEXT("Princess"), TEXT("公主"), TEXT("Princess"), EAlchemyCardType::Court, 2, TEXT("精控"), TEXT("把最偏离期望的一轴修回一格"))
+        MakeCard(TEXT("Knight"), TEXT("骑士"), TEXT("Knight"), EAlchemyCardType::Court, 0, TEXT("猛攻"), TEXT("结果最大轴再 ×1.5（向零取整）")),
+        MakeCard(TEXT("Prince"), TEXT("王子"), TEXT("Prince"), EAlchemyCardType::Court, 0, TEXT("矜持"), TEXT("紧邻那张牌的运算连做两遍")),
+        MakeCard(TEXT("Queen"), TEXT("王后"), TEXT("Queen"), EAlchemyCardType::Court, 0, TEXT("慢守"), TEXT("任何一轴的绝对值不许变小")),
+        MakeCard(TEXT("Princess"), TEXT("公主"), TEXT("Princess"), EAlchemyCardType::Court, 0, TEXT("精控"), TEXT("把最偏离期望的一轴修回一格"))
     };
 }
 
@@ -386,7 +386,7 @@ TArray<FAlchemyCommissionDefinition> UAlchemyGameplaySubsystem::MakeCommissions(
     C1.OrderIndex = 1; C1.CustomerOrderIndex = 1; C1.Customer = TEXT("拆弹手"); C1.CharacterId = TEXT("blacksmith");
     C1.Wish = TEXT("你见过新砌的炉子没有？石头是冷的。我要的东西能把那种冷石头喂熟。就要火。别的什么都不要。");
     C1.SensoryPrompt = TEXT("她站在门槛边，眼神盯着熄灭的火塘。她只想要最纯净的烈火焦炭气味，不许混入一丝杂风和冷水。");
-    C1.Target = { 6, 0, 0 }; C1.ElementRequest = AlchemyGameplay::DescribeElementTarget(C1.Target); C1.SlotCount = 3; C1.CostLimit = 0; C1.HandCardsSpec = TEXT("火6"); C1.Teaching = TEXT("直投。垂线天然为零，这就是满分长什么样");
+    C1.Target = { 6, 0, 0 }; C1.ElementRequest = AlchemyGameplay::DescribeElementTarget(C1.Target); C1.HandCardsSpec = TEXT("火6"); C1.Teaching = TEXT("直投。垂线天然为零，这就是满分长什么样");
     C1.OpeningLine = TEXT("你见过新砌的炉子没有？石头是冷的。我要的东西能把那种冷石头喂熟。就要火。别的什么都不要。");
     C1.MustCards = { PipCard(TEXT("fire_6"), TEXT("权杖六"), EAlchemyElement::Fire, 6) }; Result.Add(C1);
 
@@ -394,7 +394,7 @@ TArray<FAlchemyCommissionDefinition> UAlchemyGameplaySubsystem::MakeCommissions(
     C2.OrderIndex = 2; C2.CustomerOrderIndex = 2; C2.Customer = TEXT("拆弹手"); C2.CharacterId = TEXT("blacksmith");
     C2.Wish = TEXT("火要猛。再带一点风。像院子里那种——你站在炉子旁边，火从炉膛里往外扑，风从门缝里灌进来。不要水。");
     C2.SensoryPrompt = TEXT("需要炉火的烈热配上院落里的冷风。你手上有多余的水性药草，绝不能顺手投进去！");
-    C2.Target = { 8, 3, 0 }; C2.ElementRequest = AlchemyGameplay::DescribeElementTarget(C2.Target); C2.SlotCount = 4; C2.CostLimit = 0; C2.HandCardsSpec = TEXT("火8 风3 水2"); C2.Teaching = TEXT("手上三份材料只该下两份。多投的水性材料会变成垂线，也就是副作用");
+    C2.Target = { 8, 3, 0 }; C2.ElementRequest = AlchemyGameplay::DescribeElementTarget(C2.Target); C2.HandCardsSpec = TEXT("火8 风3 水2"); C2.Teaching = TEXT("手上三份材料只该下两份。多投的水性材料会变成垂线，也就是副作用");
     C2.OpeningLine = TEXT("火要猛。再带一点风。像院子里那种——你站在炉子旁边，火从炉膛里往外扑，风从门缝里灌进来。不要水。");
     C2.MustCards = { PipCard(TEXT("fire_8"), TEXT("权杖八"), EAlchemyElement::Fire, 8), PipCard(TEXT("wind_3"), TEXT("宝剑三"), EAlchemyElement::Wind, 3), PipCard(TEXT("water_2"), TEXT("圣杯二"), EAlchemyElement::Water, 2) }; Result.Add(C2);
 
@@ -402,7 +402,7 @@ TArray<FAlchemyCommissionDefinition> UAlchemyGameplaySubsystem::MakeCommissions(
     C3.OrderIndex = 3; C3.CustomerOrderIndex = 3; C3.Customer = TEXT("拆弹手"); C3.CharacterId = TEXT("blacksmith");
     C3.Wish = TEXT("炉火留下的热气太重，风也停不下来。让热退下去，让风缓下来。别添水。");
     C3.SensoryPrompt = TEXT("炉边余热与气流都需要减弱，不添加水。描述使用后的环境变化，不捏造可见伤口或手部异常。");
-    C3.Target = { -6, -2, 0 }; C3.ElementRequest = AlchemyGameplay::DescribeElementTarget(C3.Target); C3.SlotCount = 4; C3.CostLimit = 1; C3.HandCardsSpec = TEXT("火6 风2"); C3.Teaching = TEXT("负分量 = 夺走。用整瓶翻转或逐份反转的仪轨处理，但要两点额度");
+    C3.Target = { -6, -2, 0 }; C3.ElementRequest = AlchemyGameplay::DescribeElementTarget(C3.Target); C3.HandCardsSpec = TEXT("火6 风2"); C3.Teaching = TEXT("负分量 = 夺走。用整瓶翻转或逐份反转处理");
     C3.OpeningLine = TEXT("炉火留下的热气太重，风也停不下来。让热退下去，让风缓下来。别添水。");
     C3.MustCards = { PipCard(TEXT("fire_6"), TEXT("权杖六"), EAlchemyElement::Fire, 6), PipCard(TEXT("wind_2"), TEXT("宝剑二"), EAlchemyElement::Wind, 2) }; Result.Add(C3);
 
@@ -410,7 +410,7 @@ TArray<FAlchemyCommissionDefinition> UAlchemyGameplaySubsystem::MakeCommissions(
     C4.OrderIndex = 4; C4.CustomerOrderIndex = 1; C4.Customer = TEXT("接线员"); C4.CharacterId = TEXT("operator");
     C4.Wish = TEXT("风。要大。非常大。嗐，就是那种——你站在山梁上，风把你整个人往后推，你还得往前迈的那种。别的什么都不要。");
     C4.SensoryPrompt = TEXT("他要在破晓前翻过三道山梁，手上只有一点微风，必须借放大性质的变换把风性成倍增强！");
-    C4.Target = { 0, 20, 0 }; C4.ElementRequest = AlchemyGameplay::DescribeElementTarget(C4.Target); C4.SlotCount = 4; C4.CostLimit = 2; C4.HandCardsSpec = TEXT("风5"); C4.Teaching = TEXT("手上只有一点风性，20 靠直接相加到不了。放大是唯一的路");
+    C4.Target = { 0, 20, 0 }; C4.ElementRequest = AlchemyGameplay::DescribeElementTarget(C4.Target); C4.HandCardsSpec = TEXT("风5"); C4.Teaching = TEXT("手上只有一点风性，20 靠直接相加到不了。放大是唯一的路");
     C4.OpeningLine = TEXT("风。要大。非常大。嗐，就是那种——你站在山梁上，风把你整个人往后推，你还得往前迈的那种。别的什么都不要。");
     C4.MustCards = { PipCard(TEXT("wind_5"), TEXT("宝剑五"), EAlchemyElement::Wind, 5) }; Result.Add(C4);
 
@@ -418,7 +418,7 @@ TArray<FAlchemyCommissionDefinition> UAlchemyGameplaySubsystem::MakeCommissions(
     C5.OrderIndex = 5; C5.CustomerOrderIndex = 2; C5.Customer = TEXT("接线员"); C5.CharacterId = TEXT("operator");
     C5.Wish = TEXT("风做骨架，水做密封。火一点都不要。……就是药粉要兜住，不能被风吹散，也不能被雨打湿。");
     C5.SensoryPrompt = TEXT("山路被封了，他要改走下流水道。手上只有烈火与轻风，必须借元素转化把火性和风性转成需要的风性与水性！");
-    C5.Target = { 0, 7, 2 }; C5.ElementRequest = AlchemyGameplay::DescribeElementTarget(C5.Target); C5.SlotCount = 3; C5.CostLimit = 1; C5.HandCardsSpec = TEXT("火7 风2"); C5.Teaching = TEXT("手上有的元素方向不对。元素转化可以把火、风、水整体轮移一格，改变两条轴");
+    C5.Target = { 0, 7, 2 }; C5.ElementRequest = AlchemyGameplay::DescribeElementTarget(C5.Target); C5.HandCardsSpec = TEXT("火7 风2"); C5.Teaching = TEXT("手上有的元素方向不对。元素转化可以把火、风、水整体轮移一格，改变两条轴");
     C5.OpeningLine = TEXT("风做骨架，水做密封。火一点都不要。……就是药粉要兜住，不能被风吹散，也不能被雨打湿。");
     C5.MustCards = { PipCard(TEXT("fire_7"), TEXT("权杖七"), EAlchemyElement::Fire, 7), PipCard(TEXT("wind_2"), TEXT("宝剑二"), EAlchemyElement::Wind, 2) }; Result.Add(C5);
 
@@ -426,7 +426,7 @@ TArray<FAlchemyCommissionDefinition> UAlchemyGameplaySubsystem::MakeCommissions(
     C6.OrderIndex = 6; C6.CustomerOrderIndex = 3; C6.Customer = TEXT("接线员"); C6.CharacterId = TEXT("operator");
     C6.Wish = TEXT("三样都带上路。柴、信、水壶。但水到了就蒸干，别让我扛空壶回来。火和风要留住。");
     C6.SensoryPrompt = TEXT("他死死盯着你，要求三样材料全部下锅。但水气会让他想起总局潮湿的耳机，必须削去最小的一丝水性！");
-    C6.Target = { 5, 3, 0 }; C6.ElementRequest = AlchemyGameplay::DescribeElementTarget(C6.Target); C6.SlotCount = 4; C6.bMustUseAll = true; C6.CostLimit = 1; C6.HandCardsSpec = TEXT("火5 风3 水1"); C6.Teaching = TEXT("全下后是火5、风3、水1。削去最小的非零轴，正好去掉这一丝水性");
+    C6.Target = { 5, 3, 0 }; C6.ElementRequest = AlchemyGameplay::DescribeElementTarget(C6.Target); C6.HandCardsSpec = TEXT("火5 风3 水1"); C6.Teaching = TEXT("全下后是火5、风3、水1。削去最小的非零轴，正好去掉这一丝水性");
     C6.OpeningLine = TEXT("三样都带上路。柴、信、水壶。但水到了就蒸干，别让我扛空壶回来。火和风要留住。");
     C6.MustCards = { PipCard(TEXT("fire_5"), TEXT("权杖五"), EAlchemyElement::Fire, 5), PipCard(TEXT("wind_3"), TEXT("宝剑三"), EAlchemyElement::Wind, 3), PipCard(TEXT("water_1"), TEXT("圣杯一"), EAlchemyElement::Water, 1) }; Result.Add(C6);
 
@@ -434,7 +434,7 @@ TArray<FAlchemyCommissionDefinition> UAlchemyGameplaySubsystem::MakeCommissions(
     C7.OrderIndex = 7; C7.CustomerOrderIndex = 1; C7.Customer = TEXT("小说家"); C7.CharacterId = TEXT("novelist");
     C7.Wish = TEXT("火要一点，但别太重。带点风的干爽。不要水。……就像写信——墨太重了，纸会洇。");
     C7.SensoryPrompt = TEXT("老纸脆得发卷，药性太浓会烧穿纸背。必须把过烈的火性主轴折半削弱！");
-    C7.Target = { 3, 2, 0 }; C7.ElementRequest = AlchemyGameplay::DescribeElementTarget(C7.Target); C7.SlotCount = 4; C7.CostLimit = 1; C7.HandCardsSpec = TEXT("火6 风2"); C7.Teaching = TEXT("火性太浓，且没有更小的材料。只削最浓那一轴：火6、风2变成火3、风2");
+    C7.Target = { 3, 2, 0 }; C7.ElementRequest = AlchemyGameplay::DescribeElementTarget(C7.Target); C7.HandCardsSpec = TEXT("火6 风2"); C7.Teaching = TEXT("火性太浓，且没有更小的材料。只削最浓那一轴：火6、风2变成火3、风2");
     C7.OpeningLine = TEXT("火要一点，但别太重。带点风的干爽。不要水。……就像写信——墨太重了，纸会洇。");
     C7.MustCards = { PipCard(TEXT("fire_6"), TEXT("权杖六"), EAlchemyElement::Fire, 6), PipCard(TEXT("wind_2"), TEXT("宝剑二"), EAlchemyElement::Wind, 2) }; Result.Add(C7);
 
@@ -442,7 +442,7 @@ TArray<FAlchemyCommissionDefinition> UAlchemyGameplaySubsystem::MakeCommissions(
     C8.OrderIndex = 8; C8.CustomerOrderIndex = 2; C8.Customer = TEXT("小说家"); C8.CharacterId = TEXT("novelist");
     C8.Wish = TEXT("三样都下锅。但风和水都滤掉。我只要火。要猛。……就是字要烧进纸里，别的什么都不要留。");
     C8.SensoryPrompt = TEXT("三样杂料全入锅，必须彻底剔除风性和水性杂质，再把火性放大！");
-    C8.Target = { 10, 0, 0 }; C8.ElementRequest = AlchemyGameplay::DescribeElementTarget(C8.Target); C8.SlotCount = 5; C8.bMustUseAll = true; C8.CostLimit = 2; C8.HandCardsSpec = TEXT("火5 风3 水2"); C8.Teaching = TEXT("全下后是火5、风3、水2。先提掉风水杂质，再把火性放大一次");
+    C8.Target = { 10, 0, 0 }; C8.ElementRequest = AlchemyGameplay::DescribeElementTarget(C8.Target); C8.HandCardsSpec = TEXT("火5 风3 水2"); C8.Teaching = TEXT("全下后是火5、风3、水2。先提掉风水杂质，再把火性放大一次");
     C8.OpeningLine = TEXT("三样都下锅。但风和水都滤掉。我只要火。要猛。……就是字要烧进纸里，别的什么都不要留。");
     C8.MustCards = { PipCard(TEXT("fire_5"), TEXT("权杖五"), EAlchemyElement::Fire, 5), PipCard(TEXT("wind_3"), TEXT("宝剑三"), EAlchemyElement::Wind, 3), PipCard(TEXT("water_2"), TEXT("圣杯二"), EAlchemyElement::Water, 2) }; Result.Add(C8);
 
@@ -450,9 +450,15 @@ TArray<FAlchemyCommissionDefinition> UAlchemyGameplaySubsystem::MakeCommissions(
     C9.OrderIndex = 9; C9.CustomerOrderIndex = 3; C9.Customer = TEXT("小说家"); C9.CharacterId = TEXT("novelist");
     C9.Wish = TEXT("三样都要。火最多。这本书的字不能褪。……纸烂了字还在的那种。");
     C9.SensoryPrompt = TEXT("要为这片林地立传，墨色必须永固。必须在副锅里同时放大火、风、水三种药性，并在外层补足火性主味！");
-    C9.Target = { 11, 6, 6 }; C9.ElementRequest = AlchemyGameplay::DescribeElementTarget(C9.Target); C9.SlotCount = 6; C9.CostLimit = 4; C9.HandCardsSpec = TEXT("火3 风3 水3 火5"); C9.Teaching = TEXT("期末考：需要同时放大三种药性，但封存会影响后续加入。给这次放大单开一口副锅");
+    C9.Target = { 11, 6, 6 }; C9.ElementRequest = AlchemyGameplay::DescribeElementTarget(C9.Target); C9.HandCardsSpec = TEXT("火3 风3 水3 火5"); C9.Teaching = TEXT("期末考：需要同时放大三种药性，但封存会影响后续加入。给这次放大单开一口副锅");
     C9.OpeningLine = TEXT("三样都要。火最多。这本书的字不能褪。……纸烂了字还在的那种。");
     C9.MustCards = { PipCard(TEXT("fire_5"), TEXT("权杖五"), EAlchemyElement::Fire, 5), PipCard(TEXT("fire_3"), TEXT("权杖三"), EAlchemyElement::Fire, 3), PipCard(TEXT("wind_3"), TEXT("宝剑三"), EAlchemyElement::Wind, 3), PipCard(TEXT("water_3"), TEXT("圣杯三"), EAlchemyElement::Water, 3) }; Result.Add(C9);
+
+    // CustomerOrderIndex is the campaign day for each of the three residents.
+    for (auto& Commission : Result)
+    {
+        Commission.SlotCount = 3 + Commission.CustomerOrderIndex;
+    }
 
     // The authored rows above only provide structural defaults. A rejected or
     // missing reviewed configuration must never revive their retired tasks.
@@ -588,7 +594,6 @@ void UAlchemyGameplaySubsystem::ComputeAlchemySequence(
     bool bSealed = false;
     bool bLockedAxis[3] = { false, false, false };
     int32 LockedValues[3] = { 0, 0, 0 };
-    int32 CostUsed = 0;
     FName LastTransformId = NAME_None;
     TSet<FName> UsedPipIds;
 
@@ -798,7 +803,6 @@ void UAlchemyGameplaySubsystem::ComputeAlchemySequence(
         }
         else if (Item.Type == EAlchemyCardType::Court)
         {
-            CostUsed += Item.Cost;
             if (Item.CardId == TEXT("Knight")) bCourtKnight = true;
             if (Item.CardId == TEXT("Prince")) bCourtPrince = true;
             if (Item.CardId == TEXT("Queen")) bCourtQueen = true;
@@ -806,12 +810,10 @@ void UAlchemyGameplaySubsystem::ComputeAlchemySequence(
         }
         else if (Item.Type == EAlchemyCardType::Prefix)
         {
-            CostUsed += Item.Cost;
             bPrefixNegative = true;
         }
         else if (Item.Type == EAlchemyCardType::Bracket)
         {
-            CostUsed += Item.Cost;
             SubPot = FSubPot();
             SubPot.bActive = true;
             SubPot.Length = FMath::Max(1, Item.BracketLength);
@@ -820,7 +822,6 @@ void UAlchemyGameplaySubsystem::ComputeAlchemySequence(
         }
         else if (Item.Type == EAlchemyCardType::Transform || Item.Type == EAlchemyCardType::Seal)
         {
-            CostUsed += Item.Cost;
             const bool bReverse = bPrefixNegative;
             bPrefixNegative = false;
             FName TransformId = Item.CardId;
@@ -881,7 +882,7 @@ void UAlchemyGameplaySubsystem::ComputeAlchemySequence(
     }
 
     OutVector = Vector;
-    OutCost = CostUsed;
+    OutCost = 0; // Legacy Blueprint output. Every entry now uses one slot.
     OutPipIds = UsedPipIds;
 }
 
@@ -914,6 +915,13 @@ bool UAlchemyGameplaySubsystem::EvaluateAlchemySequence(
         return false;
     }
 
+    if (Sequence.Num() > Commission.SlotCount)
+    {
+        OutResult.VerdictCode = TEXT("slots_full");
+        OutResult.Verdict = TEXT("调配槽已满，请移除或调整顺序。");
+        return false;
+    }
+
     FAlchemyVector Vector;
     int32 CostUsed = 0;
     TSet<FName> UsedPipIds;
@@ -922,7 +930,6 @@ bool UAlchemyGameplaySubsystem::EvaluateAlchemySequence(
     OutResult.Target = Commission.Target;
     OutResult.Actual = Vector;
     OutResult.CostUsed = CostUsed;
-    OutResult.RemainingBudget = FMath::Max(0, 5 - CostUsed);
     OutResult.bValid = true;
 
     const int32 RequiredPips = Commission.MustCards.Num();

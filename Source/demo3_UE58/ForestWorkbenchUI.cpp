@@ -54,7 +54,7 @@ namespace WorkbenchUI
  {
   if(C.Card.Type==EAlchemyCardType::Pip)return ForestTheme::ItemIcon(Element(C),C.Card.PipValue,IconSize);
   if(const auto* B=ForestMajorArt::BrushFor(C.Card.CardId))return SNew(SBox).WidthOverride(CardHeight*142.f/512.f).HeightOverride(CardHeight)[SNew(SImage).Image(B)];
-  return Text(L(ForestLanguage::Translate(TEXT("仪轨")),TEXT("Ritual")),18);
+  return Text(C.Name,18);
  }
  FString Vector(const FAlchemyVector& V){return ForestLanguage::IsEnglish()?FString::Printf(TEXT("Fire %d · Wind %d · Water %d"),V.Fire,V.Wind,V.Water):ForestAlchemyGuide::VectorText(V.Fire,V.Wind,V.Water);}
  bool Same(const FAlchemyVector& A,const FAlchemyVector& B){return A.Fire==B.Fire&&A.Wind==B.Wind&&A.Water==B.Water;}
@@ -83,7 +83,7 @@ void UForestBrewWidget::BuildWorkbench()
  Preview=bWorkbenchPreview;
 #endif
  auto* G=Preview?nullptr:A->GetWorld()->GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>();
- FAlchemyCommissionDefinition Comm;const bool Has=Preview?true:A->CurrentCommission(Comm);if(Preview){Comm.SlotCount=6;Comm.Wish=L(ForestLanguage::Translate(TEXT("正在为 Natta 试配 · 烘干新炉壁")),TEXT("Brewing for Natta · Drying the New Furnace Walls"));}const int32 SlotCount=Has?Comm.SlotCount:3;
+ FAlchemyCommissionDefinition Comm;const bool Has=Preview?true:A->CurrentCommission(Comm);if(Preview){Comm.SlotCount=6;Comm.Wish=L(ForestLanguage::Translate(TEXT("正在为 Natta 试配 · 烘干新炉壁")),TEXT("Brewing for Natta · Drying the New Furnace Walls"));}const int32 SlotCount=Has?Comm.SlotCount:0;
  TArray<FAlchemyCardSequenceItem> Sequence;for(const auto& C:A->Sequence)Sequence.Add(C.Card);
  FAlchemyVector Final;int32 Cost=0;TArray<FAlchemyBrewStep> Trace;if(G)G->TraceAlchemySequence(Sequence,Final,Cost,Trace);
 #if WITH_EDITOR
@@ -283,7 +283,7 @@ void UForestBrewWidget::BuildWorkbench()
  }
  else if(!Warn)Copy->AddSlot().AutoHeight()[Text(Tips?LessonText(Hint):L(TEXT("从背包选取材料，点下方的槽位查看变化。"),TEXT("Choose from the bag. Select a slot below to see its effect.")),19,Light,333)];
  Place(1047,348,363,194,Scroll(Copy));
- Place(1047,552,358,40,Text(FString::Format(*L(TEXT("药性 {0} / 24     仪轨 {1} / 5"),TEXT("Strength {0} / 24    Ritual {1} / 5")),{Total,Cost}),17,Total>24?Gold:Muted));
+ Place(1047,552,358,40,Text(FString::Format(*L(TEXT("药性 {0} / 24"),TEXT("Strength {0} / 24")),{Total}),17,Total>24?Gold:Muted));
  Place(444,568,219,48,Text(L(TEXT("入锅顺序"),TEXT("Brewing order")),20,Gold));
  Place(663,567,260,42,Link(bGuideExpanded?L(TEXT("收起说明"),TEXT("Hide guide")):L(TEXT("说明与修饰牌"),TEXT("Guide & modifiers")),
   FOnClicked::CreateLambda([this](){bGuideExpanded=!bGuideExpanded;Refresh();return FReply::Handled();})));

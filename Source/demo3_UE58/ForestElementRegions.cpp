@@ -345,8 +345,12 @@ FString UForestElementRegions::GetHarvestHint(const ACharacter* Character,bool S
  if(!Daily || Daily->GetRegionalValueRules().Num()!=3)return ForestLanguage::Pick(TEXT("暂时无法采集。"),TEXT("Gathering unavailable."));
  if(const auto* Resource=Nearest(Character,300.f))
  {
-  if(Resource->bWaterShell && !Swimming)return TEXT("水灵贝壳 · 需要游泳靠近后按 E 采集");
-  return FString::Printf(TEXT("E 采集%s · %s元素 %d"),Resource->bWaterShell?TEXT("漂浮贝壳"):Resource->Element==EAlchemyElement::Fire?TEXT("火纹蘑菇"):TEXT("风息蘑菇"),*UForestHarvestMagic::ElementText(Resource->Element),Resource->PipValue);
+  if(Resource->bWaterShell)
+   return Swimming?ForestLanguage::Pick(TEXT("E 采集漂浮贝壳"),TEXT("E Gather floating shell")):
+    ForestLanguage::Pick(TEXT("游近漂浮贝壳后按 E 采集"),TEXT("E Gather shell while swimming"));
+  return Resource->Element==EAlchemyElement::Fire?
+   ForestLanguage::Pick(TEXT("E 采集火纹蘑菇"),TEXT("E Gather fire mushroom")):
+   ForestLanguage::Pick(TEXT("E 采集风息蘑菇"),TEXT("E Gather wind mushroom"));
  }
  if(Character)for(const auto& Region:Regions)if(FVector::DistSquared2D(Character->GetActorLocation(),Region.Center)<=FMath::Square(Region.Radius))
  {

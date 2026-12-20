@@ -76,7 +76,7 @@ namespace ForestAlchemyGuide
    }
    FAlchemyVector Result;int32 Cost=0;
    if(!Gameplay->PreviewAlchemySequence(Sequence,Result,Cost))return false;
-   Out.Example=FString::Join(Labels,TEXT(" → "))+ForestLanguage::Pick(TEXT("\n得到："),TEXT("\nResult: "))+VectorText(Result.Fire,Result.Wind,Result.Water)+FString::Format(*ForestLanguage::Pick(TEXT("\n示例使用 {0} 个槽位、{1} 点额度。"),TEXT("\nThis example uses {0} slots and {1} cost points.")),{Sequence.Num(),Cost});
+   Out.Example=FString::Join(Labels,TEXT(" → "))+ForestLanguage::Pick(TEXT("\n得到："),TEXT("\nResult: "))+VectorText(Result.Fire,Result.Wind,Result.Water)+FString::Format(*ForestLanguage::Pick(TEXT("\n示例使用 {0} 个槽位。"),TEXT("\nThis example uses {0} slots.")),{Sequence.Num()});
    return true;
   }
   return false;

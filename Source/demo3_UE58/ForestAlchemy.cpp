@@ -450,9 +450,8 @@ void UForestAlchemy::AddChoice(const FForestBrewChoice& C)
 {
  FAlchemyCommissionDefinition Comm;if(!CurrentCommission(Comm)){Status=TEXT("请先选择今晚的委托。");RefreshUI();return;}
  if(!Choices().ContainsByPredicate([&C](const auto& Available){return Available.Key==C.Key;})){Status=TEXT("物品信息已更新，请重新选择。");RefreshUI();return;}
- int32 Used=0;for(const auto& S:Sequence)if(S.Key==C.Key)++Used;int32 Cost=0;for(const auto& S:Sequence)Cost+=S.Card.Cost;
+ int32 Used=0;for(const auto& S:Sequence)if(S.Key==C.Key)++Used;
  if(Sequence.Num()>=Comm.SlotCount)Status=TEXT("调配槽已满，请移除或调整顺序。");
- else if(Cost+C.Card.Cost>5)Status=TEXT("今晚额度不足。元素素材免费，大牌和通用修饰计费。");
  else if(C.Key.StartsWith(TEXT("major:")) && Used>0)Status=TEXT("这一张大牌已经放入槽中。");
  else if(C.Key.StartsWith(TEXT("pip:")) && Used>=ReadBag().FindRef(C.Key.Mid(4)))Status=TEXT("这种元素小物的可用数量不足。");
  else {Sequence.Add(C);SelectedSlot=Sequence.Num()-1;bConfirming=false;Status=TEXT("已放入调配槽；还未扣除物品。");}RefreshUI();
@@ -507,8 +506,10 @@ void UForestAlchemy::RefreshUI(){if(auto* Archive=GetWorld()->GetGameInstance()-
 void UForestAlchemy::ConfirmBrew()
 {
  if(!IsWorkbenchOpen() || !CanStartBrewing())return;
+ FAlchemyCommissionDefinition Comm;
+ if(!CurrentCommission(Comm)){Status=TEXT("请先选择今晚的委托。");bConfirming=false;RefreshUI();return;}
+ if(Sequence.Num()>Comm.SlotCount){Status=TEXT("调配槽已满，请移除或调整顺序。");bConfirming=false;RefreshUI();return;}
  FAlchemyEvaluationResult Result;if(Sequence.IsEmpty() || !Evaluate(Result) || !Result.bValid){Status=TEXT("请先选择委托并放入材料。");RefreshUI();return;}
- FAlchemyCommissionDefinition Comm;if(!CurrentCommission(Comm) || Sequence.Num()>Comm.SlotCount || Result.CostUsed>5){Status=TEXT("槽位或额度超出限制，请重新调配。");bConfirming=false;RefreshUI();return;}
  if(!bConfirming){bConfirming=true;Status=TEXT("确认将消耗槽内的元素小物及大牌，并在此交付当前委托。今日仍有效的委托全部结算后才会结束当天。再次点击「确认封瓶」继续。");RefreshUI();return;}
  FString RulesError;if(!ForestOutcome::Ready(RulesError)){Status=RulesError;bConfirming=false;RefreshUI();return;}
  const auto BeforeBag=ReadBag();auto AfterBag=BeforeBag;const auto BeforeCards=Save->Majors;

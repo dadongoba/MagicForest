@@ -16,7 +16,13 @@ def main():
  source=(ROOT/'Source/demo3_UE58/ForestHarvestMagic.cpp').read_text();regions=(ROOT/'Source/demo3_UE58/ForestElementRegions.cpp').read_text()
  assert 'MaterialPipValue' not in regions
  assert 'Resource->PipValue=DailyRow.PipValue' in regions and 'GrantRegionalMaterial(DailyRow.Element,DailyRow.PipValue' in regions
- assert 'Resource->PipValue' in regions[regions.index('FString UForestElementRegions::GetHarvestHint'):]
+ hint=regions.split('FString UForestElementRegions::GetHarvestHint',1)[1].split('\n}',1)[0]
+ assert 'PipValue' not in hint and '%d' not in hint
+ for label in ('火纹蘑菇','风息蘑菇','漂浮贝壳','fire mushroom','wind mushroom','floating shell'):
+  assert label in hint
+ notice=source.split('void UForestHarvestNoticeWidget::ShowItem',1)[1].split('\n}',1)[0]
+ assert 'ItemIcon(Icon,Item.PipValue' in notice and '*Element,Item.PipValue' in notice
+ assert 'Item.Name' in notice and 'Item.Description' in notice
  assert 'ForestItemNarrativePolicy::Apply' in source and 'JSON->Values.Num()==4' in source
  assert 'RequestScopedCompletion({System,User},.95f,700,Completion,true,Request->Scope)' in source
  assert 'Request->Scope->MaxCalls=2' in source and 'Request->Scope->Deadline=FPlatformTime::Seconds()+45.' in source

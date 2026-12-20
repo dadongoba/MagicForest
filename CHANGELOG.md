@@ -2,6 +2,16 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-20-06 采集后揭晓点数，按天统一调药槽位
+
+基于 90294ce，前置批次 2026-12-20-05。靠近时只提示物种与采集操作，采集成功后在小物卡和背包显示点数。三位委托人每天各用相同数量的槽，首日四格、次日五格、末日六格。小物、日运和修饰牌各占一格，可留空。取消额外费用，保留药性上限与原有的卡牌效果。未改资源分布、点数生成、评分或委托目标。
+
+- 修改 Source/demo3_UE58/ 下的 ForestElementRegions.cpp、ForestHarvestMagic.cpp、ForestAlchemy.cpp、ForestWorkbenchUI.cpp、ForestElementCodex.cpp、ForestAlchemyGuide.cpp。
+- 修改 Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/ 下的 Private/AlchemyGameplaySubsystem.cpp、Public/AlchemyGameplayTypes.h。保留蓝图费用字段兼容旧引用。
+- 修改 Config/ForestMajorGuide.json、Config/ForestMajorGuide.en.json、Config/ForestUIText.en.json 和 Tools/Tests/ 下的 run_alchemy_guide_tests.py、run_commission_configuration_failure_tests.py、run_harvest_emergence_checks.py。
+- 应用时按相对路径合并源文件和双语配置，用 UE 5.8.3 重新编译完整工程。无需迁移存档或改动关卡，本次不含地图和美术资产。
+- 本次 Mac arm64 Development 编译通过。离线通过采集提示和结果检查、九份委托槽位与配置故障测试、47 项药性运算、22 张日运示例、材料快照、182 条双语委托线索及首夜引导测试。未启动编辑器，未实测关卡内的提示显示和手感，未调用在线模型。待上传。
+
 ## 2026-12-20-05 合成台、第一晚教学与书页及地图导航
 
 基于 83e17df，前置批次 2026-12-20-04。[接入与复验说明](Docs/BrewStage-20261220.md)。合成台将药性轨迹和投料反馈叠在锅上，按实际操作提示。魔法书更新翻页和关闭入口，小地图显示昼夜进度。

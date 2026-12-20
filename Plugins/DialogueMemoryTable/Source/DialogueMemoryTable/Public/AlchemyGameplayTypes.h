@@ -195,7 +195,7 @@ struct DIALOGUEMEMORYTABLE_API FAlchemyEvaluationResult
     int32 CostUsed = 0;
 
     UPROPERTY(BlueprintReadOnly)
-    int32 RemainingBudget = 5;
+    int32 RemainingBudget = 0; // Retained for Blueprint compatibility.
 
     UPROPERTY(BlueprintReadOnly)
     bool bMustUseAllSatisfied = true;

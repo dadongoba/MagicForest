@@ -392,7 +392,7 @@ void UForestMagicInventoryWidget::Refresh()
       +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,7,0,0)
        [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestAlchemyGuide::Name(D.Id,D.Name)))).Font(HarvestMagic::Font(13)).ColorAndOpacity(HarvestMagic::Ink)]
       +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
-       [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(FString::Format(*ForestLanguage::Pick(TEXT("{0} · 额度 {1}"),TEXT("{0} · Cost {1}")),{D.Id.ToString(),D.Cost})))).Font(HarvestMagic::Font(10)).ColorAndOpacity(HarvestMagic::Muted)]]]];
+       [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(D.Id.ToString()))).Font(HarvestMagic::Font(10)).ColorAndOpacity(HarvestMagic::Muted)]]]];
   }
   if(Cards.IsEmpty())
   {
@@ -439,7 +439,7 @@ void UForestMagicInventoryWidget::SelectMajor(const FString& Id)
  for(const auto& C:A->GetTodayMajors())if(C.InstanceId==Id){FAlchemyCardDefinition D;if(A->GetMajorDefinition(C.CardId,D)){
   FForestMajorGuide Guide;auto* GI=GetWorld()->GetGameInstance();auto* G=GI?GI->GetSubsystem<UAlchemyGameplaySubsystem>():nullptr;
   const FString Full=ForestAlchemyGuide::Major(G,D.Id,Guide)?FString::Format(*ForestLanguage::Pick(TEXT("怎么使用\n{0}\n\n示例\n{1}\n\n前面接「恶魔」时\n{2}\n\n放置提醒\n{3}"),TEXT("How to Use\n{0}\n\nWorked Example\n{1}\n\nAfter the Devil\n{2}\n\nPlacement Notes\n{3}")),{Guide.HowToUse,Guide.Example,Guide.Reverse,Guide.Caution}):D.Description;
-  MajorEffect->SetText(FText::FromString(ForestLanguage::Display(Full+FString::Format(*ForestLanguage::Pick(TEXT("\n\n花 {0} 点额度 · 占 1 个槽位"),TEXT("\n\nCosts {0} points · occupies 1 slot")),{D.Cost}))));
+  MajorEffect->SetText(FText::FromString(ForestLanguage::Display(Full+ForestLanguage::Pick(TEXT("\n\n占 1 个槽位"),TEXT("\n\nUses 1 slot")))));
   MajorTitle->SetText(FText::FromString(ForestLanguage::Display(D.Id.ToString()+TEXT(" · ")+ForestAlchemyGuide::Name(D.Id,D.Name))));
   MajorFlavor->SetText(FText::FromString(ForestFortuneText::Verse(D.Id)));
  }return;}

@@ -409,7 +409,7 @@ void UForestElementCodexWidget::Refresh()
     const bool Loaded=ForestAlchemyGuide::Major(GI?GI->GetSubsystem<UAlchemyGameplaySubsystem>():nullptr,D->Id,Guide);
     Sheet->AddSlot().AutoHeight()[Rule()];
     Sheet->AddSlot().AutoHeight().Padding(0,12,0,6)
-     [Print(FString::Format(*L(TEXT("占 1 个槽位 · 花费 {0} 点额度"),TEXT("1 slot · Cost {0}")),{D->Cost}),17,Brass)];
+     [Print(L(TEXT("占 1 个槽位"),TEXT("Uses 1 slot")),17,Brass)];
     Sheet->AddSlot().AutoHeight()[Print(Loaded?Guide.HowToUse:L(TEXT("暂时读不到这张牌的用法。"),TEXT("The instructions are unavailable.")),20)];
     if(Loaded)
     {

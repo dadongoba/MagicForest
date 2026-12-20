@@ -52,8 +52,9 @@ expected = {
     'XVI': (2, 2, 0), 'XVII': (0, 6, 0), 'XVIII': (0, 0, 7),
     'XIX': (6, 2, 0), 'XX': (1, 0, 3), 'XXI': (6, 2, 0),
 }
-expected_cost = {key: 1 for key in expected}
-expected_cost.update({'0': 2, 'I': 2, 'VII': 3, 'XI': 2, 'XIV': 2, 'XIX': 2, 'XXI': 4})
+# Card transforms are unchanged. The legacy cost output stays zero for every recipe.
+assert all(cost == 0 for _, cost, _ in definitions.values())
+expected_cost = {key: 0 for key in expected}
 
 
 def sequence(tokens):

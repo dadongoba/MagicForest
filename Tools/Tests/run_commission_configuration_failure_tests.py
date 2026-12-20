@@ -104,6 +104,7 @@ int main() {
 for entry in approved:
     idx = entry['commission_id']
     fire, wind, water = entry['target']
+    cpp += f' assert(runtime.GetCommission({idx},output) && output.SlotCount=={4+(idx-1)%3} && output.CostLimit==0 && !output.bMustUseAll);'
     cpp += (' assert(runtime.GetCommission(%d,output));'
             'assert(output.OrderIndex==%d && output.Target.Fire==%d && output.Target.Wind==%d && output.Target.Water==%d);'
             'assert(output.Wish==%s);\n') % (idx, idx, fire, wind, water, json.dumps(entry['purpose'], ensure_ascii=False))
