@@ -8,7 +8,7 @@
 
 - 修改 Source/demo3_UE58/ForestWhisperPolicy.h、ForestWhisperWidget.cpp、ForestNPCDialogueSubsystem.cpp，修改 Tools/Tests/ForestWhisperTests.cpp、run_whisper_checks.py 和 Docs/ForestWhisper-20261220.md。
 - 沿用原始地图、图鉴与模型设置，按原路径合并，UE 5.8.3 重编译，无新增资源或存档迁移。
-- 本次 Mac arm64 Development 编译成功，已核查二进制中的教学文字。离线通过 49 种两轮组合、200 组用途与比较判定以及 Fawnia 教学测试。关闭再打开的计数依据代码核查，未启动编辑器进行地图实测。待上传。
+- 本次 Mac arm64 Development 编译成功，已核查二进制中的教学文字。离线通过 49 种两轮组合、200 组用途与比较判定以及 Fawnia 教学测试。关闭再打开的计数依据代码核查，未启动编辑器进行地图实测。已上传至 main（c370608）。
 
 ## 2026-12-20-08 采集前按当天实际强度回答
 
@@ -16,7 +16,7 @@
 
 - 修改 Source/demo3_UE58/ForestWhisperWidget.cpp、ForestWhisperPolicy.h、ForestElementCodex.cpp 和 ForestElementCodex.h。修改 Config/ForestElementCodex.json 与 Config/ForestElementCodex.en.json，新增 sensation、anchor、change。修改 Tools/Tests/run_whisper_checks.py 和 Docs/ForestWhisper-20261220.md。
 - 双语配置与源码按原相对路径一起合并，依赖原地图和 AI 设置。UE 5.8.3 重编译，无新增美术资源或存档迁移。
-- 本次 Mac arm64 Development 编译及提示词二进制检查通过。离线覆盖 60 条双语配置、200 组比较与用途判定。DeepSeek 按请求结构测试 162 个样本，意图与用途参数全部符合预期。109 条强度回答用提取的 C++ 过滤函数模拟回放，105 条保留原话，4 条使用备用句。未运行编辑器、实机交互或打包。待上传。
+- 本次 Mac arm64 Development 编译及提示词二进制检查通过。离线覆盖 60 条双语配置、200 组比较与用途判定。DeepSeek 按请求结构测试 162 个样本，意图与用途参数全部符合预期。109 条强度回答用提取的 C++ 过滤函数模拟回放，105 条保留原话，4 条使用备用句。未运行编辑器、实机交互或打包。已上传至 main（351e0af）。
 
 ## 2026-12-20-07 万物有灵、采集背包容量与紫色药液
 
@@ -26,7 +26,7 @@
 - 修改 Config/DefaultForestResources.ini、Config/ForestElementCodex.json、Config/ForestElementCodex.en.json 和 Content/UI/Textures/Workbench/BrewPot.png。原有图鉴描述和元素数值保留。
 - 新增 Docs/ForestWhisper-20261220.md、Tools/Tests/ForestWhisperTests.cpp、Tools/Tests/run_whisper_checks.py。修改 Tools/Tests/ForestMessengerLessonTests.cpp。
 - 按工程相对路径合并双语图鉴的 whisper 字段、背包配置和源码，更新工作台贴图。完整地图及原有美术资源依赖基线。UE 5.8.3 重新编译，不迁移存档。模型沿用主菜单设置。
-- 本次 Mac arm64 Development 编译成功。离线验证 200 组强度比较和用途判定、两次上限、容量边界、60 条线索、六种话题顺序。DeepSeek 最终 85 个合成问题的意图和用途参数符合预期。未运行 UE 编辑器或实测地图交互，未测试打包版本。待上传。
+- 本次 Mac arm64 Development 编译成功。离线验证 200 组强度比较和用途判定、两次上限、容量边界、60 条线索、六种话题顺序。DeepSeek 最终 85 个合成问题的意图和用途参数符合预期。未运行 UE 编辑器或实测地图交互，未测试打包版本。已上传至 main（630335c）。
 
 ## 2026-12-20-06 采集后揭晓点数，按天统一调药槽位
 
@@ -36,7 +36,7 @@
 - 修改 Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/ 下的 Private/AlchemyGameplaySubsystem.cpp、Public/AlchemyGameplayTypes.h。保留蓝图费用字段兼容旧引用。
 - 修改 Config/ForestMajorGuide.json、Config/ForestMajorGuide.en.json、Config/ForestUIText.en.json 和 Tools/Tests/ 下的 run_alchemy_guide_tests.py、run_commission_configuration_failure_tests.py、run_harvest_emergence_checks.py。
 - 应用时按相对路径合并源文件和双语配置，用 UE 5.8.3 重新编译完整工程。无需迁移存档或改动关卡，本次不含地图和美术资产。
-- 本次 Mac arm64 Development 编译通过。离线通过采集提示和结果检查、九份委托槽位与配置故障测试、47 项药性运算、22 张日运示例、材料快照、182 条双语委托线索及首夜引导测试。未启动编辑器，未实测关卡内的提示显示和手感，未调用在线模型。待上传。
+- 本次 Mac arm64 Development 编译通过。离线通过采集提示和结果检查、九份委托槽位与配置故障测试、47 项药性运算、22 张日运示例、材料快照、182 条双语委托线索及首夜引导测试。未启动编辑器，未实测关卡内的提示显示和手感，未调用在线模型。已上传至 main（5c337b0）。
 
 ## 2026-12-20-05 合成台、第一晚教学与书页及地图导航
 
