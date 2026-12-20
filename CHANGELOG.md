@@ -2,6 +2,14 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-20-08 采集前按当天实际强度回答
+
+基于 630335c，前置批次 2026-12-20-07。[采集交谈说明](Docs/ForestWhisper-20261220.md)。蘑菇和贝壳每次请求都读取自己的强度及图鉴特征。询问力气时显示通过检查的生成短句，失败时采用同档备用句。闲聊不扣次数。
+
+- 修改 Source/demo3_UE58/ForestWhisperWidget.cpp、ForestWhisperPolicy.h、ForestElementCodex.cpp 和 ForestElementCodex.h。修改 Config/ForestElementCodex.json 与 Config/ForestElementCodex.en.json，新增 sensation、anchor、change。修改 Tools/Tests/run_whisper_checks.py 和 Docs/ForestWhisper-20261220.md。
+- 双语配置与源码按原相对路径一起合并，依赖原地图和 AI 设置。UE 5.8.3 重编译，无新增美术资源或存档迁移。
+- 本次 Mac arm64 Development 编译及提示词二进制检查通过。离线覆盖 60 条双语配置、200 组比较与用途判定。DeepSeek 按请求结构测试 162 个样本，意图与用途参数全部符合预期。109 条强度回答用提取的 C++ 过滤函数模拟回放，105 条保留原话，4 条使用备用句。未运行编辑器、实机交互或打包。待上传。
+
 ## 2026-12-20-07 万物有灵、采集背包容量与紫色药液
 
 基于 5c337b0，前置批次 2026-12-20-06。[使用与复验](Docs/ForestWhisper-20261220.md)。新增 Q 与蘑菇和漂浮贝壳交谈，保留 E 和点击采集。两次有效线索，禁止报数、猜值和算术，按同元素小物比较。Fawnia 双语教学跟进。背包暂定三天各 12、15、18 格。药液和涟漪改为紫色。

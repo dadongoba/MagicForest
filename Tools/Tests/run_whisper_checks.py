@@ -13,12 +13,37 @@ for suffix in ['', '.en']:
     assert {(x['element'],x['strength']) for x in rows}=={(e,n) for e in ('fire','wind','water') for n in range(1,11)}
     assert len(set(x['whisper'] for x in rows))==30
     for row in rows:
+        for field in ('sensation','anchor','change'):
+            assert row[field] and all(w.strip() for w in row[field].split('/'))
+            assert not re.search(r'\d',row[field])
+            assert bool(re.search('[\u4e00-\u9fff]',row[field]))==bool(not suffix)
+    assert len({(x['element'],x['anchor'],x['change']) for x in rows})==30
+    for row in rows:
         line=row['whisper']
         assert bool(re.search('[\u4e00-\u9fff]',line))==bool(not suffix)
         assert not re.search(r'\d|点数|均分|平分|奇数|偶数|倍数|points|divisible|divide|multiple of',line)
 payload=ui.split('void UForestWhisperWidget::Send()')[1].split('void UForestWhisperTurn::Complete')[0]
 assert 'RequestScopedCompletion(' in payload
-assert not any(key in payload for key in ('PipValue','ResourceId','Commission','E.Whisper','Adjust('))
+assert 'ForestLanguage::IsEnglish()?EnglishVoice:ChineseVoice' in payload
+assert 'Resource->PipValue=DailyRow.PipValue' in region
+assert 'DailyRow.PipValue!=Resource->PipValue' in region
+assert 'GrantRegionalMaterial(DailyRow.Element,DailyRow.PipValue' in region
+assert 'E.Element==Element(Target->Element) && E.Strength==Target->PipValue' in payload
+assert 'SetNumberField(TEXT("strength"),Row->Strength)' in payload
+assert 'SetObjectField(TEXT("self"),Profile)' in payload
+assert 'SetStringField(TEXT("last_answer"),Log().Answers.IsEmpty()?FString():Log().Answers.Last())' in payload
+for key in ('Sensation','Anchor','Change'):
+    assert f'TryGetStringField(TEXT("{key.lower()}"),E.{key})' in code('ForestElementCodex')
+    assert f'SetStringField(TEXT("{key.lower()}"),Row->{key})' in payload
+assert not any(key in payload for key in ('I.PipValue','ResourceId','Commission','E.Whisper','Adjust('))
+assert 'MatchesTerm(Voice,Row->Anchor) && MatchesTerm(Voice,Row->Change)' in ui
+assert 'Fact=Grounded?Voice:Row->Whisper;' in ui
+assert ui.index('if(!UsableVoice(Voice))') < ui.index('MentionsPower(Voice,E)') < ui.index('Voice.Reset();',ui.index('MentionsPower(Voice,E)')) < ui.index('const Result Verdict=Resolve')
+assert 'Intent=Kind::Nature;' not in ui
+assert 'if(Intent!=Kind::Ability && N!=0)' in ui
+assert 'Resolve(History.Answers.Num(),Target->PipValue,Intent,Operand,Shown?I.PipValue:0)' in ui
+policy=(src/'ForestWhisperPolicy.h').read_text()
+assert 'self.strength' in policy and 'NEVER receive' not in policy
 assert 'Scope->Cancel()' in ui and 'Owner->Pending==this' in ui
 assert 'Target->ResourceId!=Resource' in ui and 'Target->ValueDay!=Day' in ui
 assert 'Ledger->WhisperDay!=R->ValueDay' in ui and 'Whispers.FindOrAdd(Resource)' in ui
