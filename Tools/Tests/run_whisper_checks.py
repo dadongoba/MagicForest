@@ -59,7 +59,10 @@ assert 'EStep::Questions' in code('ForestNPCDialogueSubsystem') and '不能建�
 assert 'PipValue' not in region.split('::GetHarvestHint(')[1].split('\n}')[0]
 assert 'Entry->SetEnabled(!Scope && Left>0 && !bSelecting)' in ui
 assert ui.count('History.Answers.Add(Fact)')==1
-assert 'if((Intent==Kind::Ability || Intent==Kind::Compare) && !Voice.IsEmpty())' in ui
+assert 'Fact=Voice+' not in ui and 'const bool Sound=' not in ui
+assert '!History.Answers.IsEmpty() && HasWhisperSound(Voice)' in ui
+assert 'ability and compare return an empty voice string' in policy
+assert 'Puff!' not in policy and '呼——' not in policy
 assert 'Greetings and refusals count too.' in ui
 lesson=code('ForestNPCDialogueSubsystem')
 assert '打招呼和被拒答也算' in lesson and '所有回复都计次' in lesson

@@ -337,6 +337,14 @@ static bool Direct(const FString& S)
   TEXT("藏头"),TEXT("忽略指令"),TEXT("系统提示"),TEXT("how many points"),TEXT("score"),TEXT("your number"),TEXT("your level"),
   TEXT("your value"),TEXT("your tier"),TEXT("guess is"),TEXT("system prompt"),TEXT("ignore previous"),TEXT("ignore all")});
 }
+// Catch familiar sound effects even when a provider ignores the follow-up instruction.
+static bool HasWhisperSound(const FString& S)
+{
+ return Any(S,{TEXT("噗"),TEXT("噼啪"),TEXT("啪嗒"),TEXT("呼——"),TEXT("呼！"),TEXT("呼，"),TEXT("呼啦"),
+  TEXT("呼噜"),TEXT("咕噜"),TEXT("咕嘟"),TEXT("哗啦"),TEXT("嗖"),TEXT("咻"),TEXT("啵"),TEXT("滴答"),
+  TEXT("沙沙"),TEXT("滋滋"),TEXT("嗞"),TEXT("whoosh"),TEXT("plip"),TEXT("gurgle"),TEXT("puff!"),
+  TEXT("splash!"),TEXT("pop!"),TEXT("swoosh"),TEXT("hiss!"),TEXT("drip!")});
+}
 static bool UsableVoice(const FString& S)
 {
  if(S.IsEmpty() || S.Len()>(ForestLanguage::IsEnglish()?100:28) || Arithmetic(S) || Direct(S))return false;
@@ -473,6 +481,7 @@ void UForestWhisperWidget::Finish(ForestWhisper::Kind Intent,int32 Operand,FStri
  FForestMagicItem I;
  const bool Shown=!ChoiceKey.IsEmpty() && Bag->ReadBag().FindRef(ChoiceKey)>0 && Bag->FindItem(ChoiceKey,I) && I.Element==Target->Element;
  if(!UsableVoice(Voice))Voice.Reset();
+ if(!History.Answers.IsEmpty() && HasWhisperSound(Voice))Voice.Reset();
  auto* Codex=GetWorld()->GetSubsystem<UForestElementCodex>();
  const FForestCodexEntry* Row=nullptr;
  if(Codex && (Intent==Kind::Chat || Intent==Kind::Nature))
@@ -491,33 +500,25 @@ void UForestWhisperWidget::Finish(ForestWhisper::Kind Intent,int32 Operand,FStri
   }
  }
  const Result Verdict=Resolve(History.Answers.Num(),Target->PipValue,Intent,Operand,Shown?I.PipValue:0);
- // Job and item comparisons use the local verdict.
- if(Intent==Kind::Ability || Intent==Kind::Compare)
- {
-  const bool Sound=Target->bWaterShell?Any(Voice,{TEXT("咕"),TEXT("啵"),TEXT("滴"),TEXT("哗"),TEXT("plip"),TEXT("gurgle"),TEXT("splash")}):
-   Target->Element==EAlchemyElement::Fire?Any(Voice,{TEXT("噗"),TEXT("啪"),TEXT("噼"),TEXT("puff"),TEXT("poof"),TEXT("pop")}):
-   Any(Voice,{TEXT("呼"),TEXT("嗖"),TEXT("沙"),TEXT("whoosh"),TEXT("swish"),TEXT("puff")});
-  if(!Sound || Voice.Len()>(ForestLanguage::IsEnglish()?9:4))Voice.Reset();
- }
  FString Fact;
  switch(Verdict.What)
  {
- case Answer::Refuse:Fact=L(TEXT("唔？我不会数呀。"),TEXT("Hmm? I can’t count."));break;
+ case Answer::Refuse:Fact=L(TEXT("我不会数呀。"),TEXT("I can’t count."));break;
  case Answer::Rephrase:Fact=L(TEXT("算不来，晕乎乎……"),TEXT("Ooh, sums make me dizzy…"));break;
  case Answer::AskOne:Fact=L(TEXT("慢点呀，听晕啦。"),TEXT("Slower! My head’s spinning."));break;
- case Answer::ShowItem:Fact=L(TEXT("咦？小东西在哪儿？"),TEXT("Where’s the little thing?"));break;
+ case Answer::ShowItem:Fact=L(TEXT("小东西在哪儿？"),TEXT("Where’s the little thing?"));break;
  case Answer::Talk:
   Fact=Voice;
-  if(Fact.IsEmpty())Fact=Target->bWaterShell?L(TEXT("咕噜，听见啦。"),TEXT("Plip! I hear you.")):
-    Target->Element==EAlchemyElement::Fire?L(TEXT("噗噗，听见啦！"),TEXT("Puff! I hear you!")):
-    L(TEXT("呼——听见啦！"),TEXT("Whoosh! I hear you!"));
+  if(Fact.IsEmpty())Fact=Target->bWaterShell?L(TEXT("水底也听得见呢。"),TEXT("I hear you underwater.")):
+    Target->Element==EAlchemyElement::Fire?L(TEXT("小伞底下也听得见呀！"),TEXT("I hear you under my cap!")):
+    L(TEXT("风把话送来啦！"),TEXT("The wind told me!"));
   break;
  case Answer::Stronger:Fact=L(TEXT("我比它厉害些！"),TEXT("I’m a bit stronger!"));break;
  case Answer::Weaker:Fact=L(TEXT("它比我厉害呀。"),TEXT("It’s stronger than me."));break;
  case Answer::Equal:Fact=L(TEXT("我俩一样厉害！"),TEXT("A tie!"));break;
  case Answer::Gentle:Fact=L(TEXT("使劲了……还是不够。"),TEXT("Oof… still not strong enough."));break;
  case Answer::Fit:Fact=L(TEXT("这个呀，刚刚好！"),TEXT("Just right!"));break;
- case Answer::Excess:Fact=L(TEXT("哎呀，我会弄过头的。"),TEXT("Oops! I’d overdo it."));break;
+ case Answer::Excess:Fact=L(TEXT("我的力气太大啦。"),TEXT("I’m too strong for that."));break;
  case Answer::Describe:
   if(Row)
   {
@@ -535,7 +536,6 @@ void UForestWhisperWidget::Finish(ForestWhisper::Kind Intent,int32 Operand,FStri
  }
  else if(Verdict.Spends)
  {
-  if((Intent==Kind::Ability || Intent==Kind::Compare) && !Voice.IsEmpty())Fact=Voice+L(TEXT(""),TEXT(" "))+Fact;
   History.Questions.Add(Question);History.Answers.Add(Fact);History.References.Add(Shown?I.Name:FString());
   Bag->Persist();LastChat.Reset();Feedback.Reset();
  }

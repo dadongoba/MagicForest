@@ -55,7 +55,7 @@
       "sensation": "medium cooking heat",
       "anchor": "soup/pot/turnip/stew",
       "change": "bubble/bubbl/simmer/boil/soft/cook",
-      "whisper": "Bubble, bubble. Soft little turnips!",
+      "whisper": "I simmer turnips till they’re soft.",
       "reference": "Common uses\n\n• Simmer food — Keep a pot gently boiling until its contents cook through. Whether supper is on time is now the cook’s responsibility.\n\n• Brew herbs — Heat herbs thoroughly in a pot, slowly drawing their flavour into the liquid.\n\n• Steam fibres — Use damp heat to soften plant fibres for bending, winding and weaving.\n\n• Prepare weaving strips — Heat previously soaked weaving material through until it bends in the intended direction."
     },
     {
@@ -77,7 +77,7 @@
       "sensation": "strong toasting heat",
       "anchor": "seed/sugar/wood",
       "change": "brown/toast/char/roast/scorch/caramel",
-      "whisper": "Sniff, sniff! Toasty seeds!",
+      "whisper": "Can you smell the seeds I toasted?",
       "reference": "Common uses\n\n• Roast seeds — Draw a rich toasted fragrance from seeds for tea-time food and seasoning.\n\n• Brown sugar — Deepen sugar into caramel with a roasted scent. However good it smells, someone must still watch the pot.\n\n• Make drawing charcoal — Char wood into sticks that leave dark lines for sketches, outlines and marks.\n\n• Brand wood — Leave a clear dark pattern on wooden objects, making the design part of the wood itself."
     },
     {
@@ -121,7 +121,7 @@
       "sensation": "barely a breeze",
       "anchor": "ink/fluff/thread",
       "change": "drift/scent/smell/air/stir/tremble",
-      "whisper": "Shh… ink smells drift off. Paper sleeps on.",
+      "whisper": "The ink smell drifts off. The paper sleeps on.",
       "reference": "Common uses\n\n• Air fresh ink — Let newly written pages breathe without scattering unbound sheets.\n\n• Cool tea — Brush the rim of a cup to ease away steam. The conversation can continue without anyone constantly blowing on their tea.\n\n• Carry flowers’ scent — Bring a little fragrance from flowers by a window into the room without filling every corner.\n\n• Lift loose fluff — Clear floating fibres from a pen nib or tiny parts to reveal what needs a closer look."
     },
     {
@@ -132,7 +132,7 @@
       "sensation": "light breeze",
       "anchor": "hair/feather/mailbag/grass",
       "change": "stir/sway/air/nudge/wave/move",
-      "whisper": "Puff! Fresh air in the mailbag!",
+      "whisper": "I sneak fresh air into the mailbag.",
       "reference": "Common uses\n\n• Air a mailbag — Hold an empty mailbag open to release trapped air, so new letters do not inherit the damp smell of the road.\n\n• Cool pastries — Carry surface heat off fresh pastries while leaving the crumbs of their crust in place.\n\n• Clear loose dust — Blow a thin film of dust from book and tool shelves, so it does not settle back after wiping.\n\n• Air herbs — Vent drying herbs and carry their scent nearby. A nose can help find the right herb too."
     },
     {
@@ -165,7 +165,7 @@
       "sensation": "a good stiff breeze",
       "anchor": "kite/sail",
       "change": "fly/soar/rise/lift/float/fill/billow/sky/up",
-      "whisper": "Whoosh! Up goes the kite!",
+      "whisper": "I can lift a kite into the sky!",
       "reference": "Common uses\n\n• Lift a kite — Raise a kite and hold it open against its string. A fine tail is welcome; a secure knot is still essential.\n\n• Fill a small sail — Move a light boat, its passenger and their belongings gently across a narrow stretch of water.\n\n• Turn a wind wheel — Drive a small wheel beside a house to help a lightweight mechanism turn repeatedly.\n\n• Clear cut grass — Blow dried grass clippings towards the edge of a field to uncover usable working space."
     },
     {
@@ -176,7 +176,7 @@
       "sensation": "strong wind",
       "anchor": "ferry/luggage",
       "change": "push/carry/cross/move/glide/blow",
-      "whisper": "Whoosh! The mail ferry glides across.",
+      "whisper": "I can push the mail ferry across.",
       "reference": "Common uses\n\n• Move a ferry — Push a ferry carrying letters and luggage along calm water, sparing the messenger some rowing.\n\n• Blow a forge — Feed a forge continuously, working with sufficient fire to bring iron to a workable heat.\n\n• Drive a small mill — Grind dried grain and fodder in a small windmill. Arms can rest while the stone keeps working.\n\n• Raise a tarpaulin — Lift a heavy sheet, shaking rainwater from its hollows until it can shelter against rain again."
     },
     {
@@ -187,7 +187,7 @@
       "sensation": "powerful wind",
       "anchor": "barge/freight/cargo",
       "change": "push/move/carry/sail/drive",
-      "whisper": "A boat full of logs? Whoosh! Off it goes!",
+      "whisper": "Even a boat full of logs moves for me!",
       "reference": "Common uses\n\n• Drive a cargo boat — Fill a cargo sail to move bundles of timber or boxes of supplies along open waterways.\n\n• Turn a large mill — Push a heavier millstone to grind whole batches of material.\n\n• Clear a long flue — Move lingering smoke through an unobstructed long flue before a furnace is relit.\n\n• Gather deadwood — Move small scattered branches to the edge of a clearing for bundling, carrying and firewood."
     },
     {
@@ -209,7 +209,7 @@
       "sensation": "roaring gale",
       "anchor": "branch/twig",
       "change": "toss/snap/pile/tumble/break/sweep/blow",
-      "whisper": "Whoosh! Broken branches tumble into heaps.",
+      "whisper": "I tumble broken branches into heaps.",
       "reference": "Common uses\n\n• Clear a fall of branches — Move tangled dry grass and broken branches towards a prepared collection place for later removal.\n\n• Shift loose sand — Push dry surface sand off buried stone, drain openings and old waymarkers.\n\n• Drive a heavy sail — Power a specially reinforced sail that moves a heavy carrier across broad open ground.\n\n• Strip an old awning — Lift loose coverings and broken matting off an abandoned frame. Empty it first; nobody should still be living inside."
     },
     {
@@ -220,7 +220,7 @@
       "sensation": "storm wind",
       "anchor": "tree/shed/beam/thick branch",
       "change": "tear/rip/break/topple/uproot/snap",
-      "whisper": "Dead branches? Whooosh! A path!",
+      "whisper": "I can topple a whole dead tree!",
       "reference": "Common uses\n\n• Open an overgrown route — Clear tangled dead branches, remnants of fallen trees and rough grass from a marked, unoccupied area before road repairs.\n\n• Clear an old shelter — Dismantle an emptied light shelter marked for removal and move away its broken coverings and matting.\n\n• Move deep sand — Push broad deposits of loose dry sand to reveal long-buried passages and stone steps.\n\n• Drive a great wheel — Power a reinforced wheel serving an entire water-lifting or transport installation. At last, such a large job need not rely on people pulling."
     },
     {
@@ -231,7 +231,7 @@
       "sensation": "a trace of moisture",
       "anchor": "nib/pen",
       "change": "damp/moist/write/ink/sip/wet",
-      "whisper": "Drip! The thirsty nib drinks its fill.",
+      "whisper": "The thirsty nib drinks its fill.",
       "reference": "Common uses\n\n• Moisten a nib — Let the novelist resume writing with a dry nib without grinding a fresh dish of ink.\n\n• Lift a label — Moisten the dried edge of an old label so it can be peeled away slowly with its lettering intact.\n\n• Soothe dry lips — Ease the messenger’s dry lips after a journey. She usually still has plenty to say.\n\n• Tend tender leaves — Keep newly gathered leaves slightly moist so their curled edges relax."
     },
     {
@@ -242,7 +242,7 @@
       "sensation": "a film of water",
       "anchor": "powder/film",
       "change": "coat/wrap/protect/veil/seal",
-      "whisper": "Psst, breeze! Help me wrap the powder in dew.",
+      "whisper": "I wrap the powder in a coat of dew.",
       "reference": "Common uses\n\n• Seal medicinal powder — Combine with Wind to form a thin water seal around powder: water outside, powder within, ready for travel.\n\n• Protect furnace clay — Cover a fresh clay repair so its surface does not dry too fast and open new hairline cracks.\n\n• Keep glue workable — Leave bookbinding glue slightly moist while the novelist positions a patch of paper.\n\n• Protect new shoots — Keep a thin film on tender leaves to help newly transplanted shoots through dry wind."
     },
     {
@@ -253,7 +253,7 @@
       "sensation": "a small splash",
       "anchor": "ink",
       "change": "thin/dilute/fine/light",
-      "whisper": "Thick ink? Drip! Fine lines again.",
+      "whisper": "I can thin that thick ink for you.",
       "reference": "Common uses\n\n• Thin ink — Bring over-thick ink to a consistency that keeps tiny strokes distinct.\n\n• Steep flowers — Draw dried flowers’ scent into water for dyeing paper, so a letter brings a fragrance before it is unfolded.\n\n• Dye fine thread — Carry colour evenly into thread used to mend a mailbag, adding fresh colour to an old bag.\n\n• Wash a brush — Soften old ink within the bristles until they separate properly instead of splitting every written stroke."
     },
     {
@@ -275,7 +275,7 @@
       "sensation": "a soaking pool",
       "anchor": "herb/dried fruit/leaf/leaves",
       "change": "soak/swell/stretch/unfurl/plump",
-      "whisper": "Gurgle! Dry herbs stretch out in my water.",
+      "whisper": "Dry herbs stretch out in my water.",
       "reference": "Common uses\n\n• Soak herbs — Unfold dried leaves and let them drink before simmering, rather than leaving them tightly shrivelled.\n\n• Soak seeds — Supply seeds with water before germination. Water arrives first; a shoot can wake in its own time.\n\n• Rehydrate mushrooms — Plump dried mushrooms and reopen their caps into a shape ready for cooking.\n\n• Soak dried fruit — Soften fruit brought back by the messenger for tea-time, sparing everyone’s teeth a little work."
     },
     {
@@ -297,7 +297,7 @@
       "sensation": "deep quenching pool",
       "anchor": "iron/steel",
       "change": "quench/hiss/steam/cool/dunk/cover",
-      "whisper": "Red iron dips in. Hiss! A cloud of steam!",
+      "whisper": "Red iron dips in and up comes the steam!",
       "reference": "Common uses\n\n• Quench iron — Prepare enough water for the smith to immerse hot iron fully where needed, rather than wetting just one face.\n\n• Soak papermaking bark — Thoroughly soak bark until its tight fibres loosen for pounding into pulp.\n\n• Prepare wet moss — Let moss wrapping young trees store enough water for a journey without fresh watering.\n\n• Wash a mailbag — Immerse a thick mailbag and wash dust from its folds. Not everything carried home from the road needs to be dirt."
     },
     {
@@ -308,7 +308,7 @@
       "sensation": "strong washing current",
       "anchor": "pulp/fibre/fiber",
       "change": "wash/rinse/clean/flush",
-      "whisper": "Swoosh! Clean pulp, drifting grit.",
+      "whisper": "I wash the grit out of paper pulp.",
       "reference": "Common uses\n\n• Rinse paper fibres — Wash a large mass of papermaking fibres, carrying away bits of leaf and dirt to leave clean pulp.\n\n• Fill a shallow pool — Add shallow water to a low spot by the bank so stranded shellfish are submerged again.\n\n• Float a parcel — Support a securely wrapped light parcel and send it along a gentle stretch of otherwise inaccessible water.\n\n• Open a clay seal — Soak and remove a tightly dried clay seal from stoneware to expose what it enclosed."
     },
     {
@@ -319,7 +319,7 @@
       "sensation": "raft-carrying current",
       "anchor": "raft",
       "change": "float/push/carry/drift/sweep",
-      "whisper": "Splash! The little raft floats away.",
+      "whisper": "My current carries the little raft away.",
       "reference": "Common uses\n\n• Move a raft — Push the messenger’s small raft along the water with its letters and luggage.\n\n• Turn a waterwheel — Give a small woodland wheel enough push to share the work of repeated turning.\n\n• Reveal carvings — Wash concealing mud from a rune stone until its original grooves are visible again.\n\n• Wash ore — Carry fine sand and loose mud from stones and ore so useful material can be picked out."
     },
     {
@@ -330,7 +330,7 @@
       "sensation": "channel-clearing torrent",
       "anchor": "channel/ditch/brook/stream",
       "change": "sweep/clear/flush/wash/open",
-      "whisper": "Rush! Mud and twigs gone. The brook runs free!",
+      "whisper": "I sweep the mud out of the brook.",
       "reference": "Common uses\n\n• Reopen a side channel — Push branches and silt out of a blocked woodland channel, letting it flow and roadside standing water drain away.\n\n• Fill a reservoir — Refill a dry reservoir in one concentrated effort, leaving a reserve for rainless days.\n\n• Uncover an old passage — Wash heavy mud from a short passage by the water until an old route emerges again.\n\n• Drench scorched ground — Soak a local patch of forest left hot and dry by fire, reaching the dry earth below instead of merely wetting its surface."
     }
   ]

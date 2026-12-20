@@ -2,6 +2,13 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-20-10 减少蘑菇与贝壳的拟声词
+
+基于 d3282c9，前置批次 2026-12-20-09。[交谈语气与复验](Docs/ForestWhisper-20261220.md)。去除固定声音前缀，收敛双语生成与备用句中的拟声词。每天两次回复的规则不变。
+
+- 修改 Source/demo3_UE58/ForestWhisperPolicy.h、ForestWhisperWidget.cpp、Config/ForestElementCodex.json、Config/ForestElementCodex.en.json、Tools/Tests/run_whisper_checks.py 和 Docs/ForestWhisper-20261220.md。双语图鉴仅改 whisper。按原路径合并并用 UE 5.8.3 重编译，沿用原有地图及模型配置，无资产或存档迁移。
+- 本次 Mac arm64 Development 编译成功，离线规则及双语图鉴检查通过。使用 DeepSeek 和提取的游戏判定逻辑回放 18 组中文、6 组英文两轮样本。未启动编辑器或测试打包版本。待上传。
+
 ## 2026-12-20-09 每个采集物每天只回复两次
 
 基于 351e0af，前置批次 2026-12-20-08。[交谈与复验](Docs/ForestWhisper-20261220.md)。每次回复均占一次，包括寒暄、拒答和提醒补充参照。未收到回复的系统失败不占次数。更新双语采集提示及 Fawnia 的教学与提示词。
