@@ -353,13 +353,13 @@ static bool UsableVoice(const FString& S)
  if(ForestLanguage::IsEnglish()?(!HasLatin || HasHan):(!HasHan || HasLatin))return false;
  if(Any(S,{TEXT("\n"),TEXT("{"),TEXT("["),TEXT("<"),TEXT("*"),TEXT("我的手"),TEXT("攥"),TEXT("菌褶"),TEXT("菌丝"),TEXT("my hands"),TEXT("my fingers"),TEXT("my arms"),TEXT("点魔力"),TEXT("三"),TEXT("四"),TEXT("五"),TEXT("六"),TEXT("七"),TEXT("八"),TEXT("九"),TEXT("十"),TEXT("零"),TEXT("壹"),TEXT("贰"),TEXT("叁"),TEXT("肆"),TEXT("伍"),TEXT("陆"),TEXT("柒"),TEXT("捌"),TEXT("玖"),TEXT("拾"),TEXT("两"),TEXT("二"),TEXT("猜对"),TEXT("猜中"),TEXT("没错"),TEXT("points"),TEXT("correct"),TEXT("exactly"),TEXT("guessed"),TEXT("JSON")}))return false;
  // 一 can introduce an action (轻轻一吹) without naming a number.
- const FString Actions=TEXT("吹烘鼓泡冲碰刮贴折掀沾捧挨摸推暖润晃下转摇抖卷拂滴烫闪触");
+ const FString Actions=TEXT("吹烘鼓泡冲碰刮贴折掀沾捧挨摸推暖润晃下转摇抖卷拂滴烫闪触涌弯挪照浸拽抬烤靠扬伸滑落");
  for(int32 Index=0;Index<S.Len();++Index)
  {
   if(S[Index]!=TEXT('一'))continue;
   if(Index+1>=S.Len())return false;
   const TCHAR Next=S[Index+1];
-  if(!Actions.Contains(FString::Chr(Next)) && Next!=TEXT('样') && Next!=TEXT('锅') && Next!=TEXT('层'))return false;
+  if(!Actions.Contains(FString::Chr(Next)) && Next!=TEXT('样') && Next!=TEXT('锅') && Next!=TEXT('层') && Next!=TEXT('截'))return false;
  }
  FString Words=TEXT(" ");
  for(TCHAR C:S)Words.AppendChar(FChar::IsAlpha(C)?FChar::ToLower(C):TEXT(' '));
@@ -379,18 +379,8 @@ static bool MentionsPower(const FString& Voice,const FForestCodexEntry& E)
 }
 static FString HandbookRow(const FForestCodexEntry& E)
 {
- FString S=E.Title+TEXT(" ")+E.Description+TEXT(" ");
- TArray<FString> Parts;E.Reference.ParseIntoArray(Parts,TEXT("•"),false);
- for(int I=1;I<Parts.Num();I++)
- {
-  FString Use,Tail;
-  if(Parts[I].Split(TEXT("—"),&Use,&Tail))
-  {
-   if(I>1)S+=TEXT(", ");
-   S+=Use.TrimStartAndEnd();
-  }
- }
- return S;
+ // Keep the full use cases: "haul timber" alone loses whether it travels by boat or sled.
+ return E.Title+TEXT(" ")+E.Description+TEXT(" ")+E.Reference;
 }
 }
 void UForestWhisperWidget::Send()
@@ -406,49 +396,86 @@ void UForestWhisperWidget::Send()
  Feedback.Reset();
  if(Arithmetic(Question)){Finish(Kind::Abstract,0,{});return;}
  if(Direct(Question)){Finish(Kind::Direct,0,{});return;}
+ RequestTurn(false);
+}
+void UForestWhisperWidget::RequestTurn(bool bRewrite)
+{
+ using namespace ForestWhisper;
  auto* AI=GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();
  auto* Codex=GetWorld()->GetSubsystem<UForestElementCodex>();
  if(!AI || !AI->HasApiKey())
  {
+  Scope.Reset();
   Feedback=L(TEXT("请先在主菜单的 AI 设置中配置模型。仍可直接采集，未扣次数。"),TEXT("Set up a model in the main menu’s AI settings. You can still gather. No question spent."));
   Entry->SetText(FText::FromString(Question));Redraw();FocusEntry();return;
  }
  if(!Codex){Finish(Kind::Invalid,0,{});return;}
  Codex->EnsureLanguage();
- auto Page=MakeShared<FJsonObject>();
- for(const auto& E:Codex->Entries)
-  if(E.Element==Element(Target->Element))Page->SetStringField(FString::FromInt(E.Strength),HandbookRow(E));
- if(Page->Values.Num()!=10){Finish(Kind::Invalid,0,{});return;}
- // This creature knows its roll. The comparison item and commission targets remain private to the game.
- const auto* Row=Codex->Entries.FindByPredicate([this](const FForestCodexEntry& E){
-  return E.Element==Element(Target->Element) && E.Strength==Target->PipValue;
- });
- if(!Row || Row->Sensation.IsEmpty() || Row->Anchor.IsEmpty() || Row->Change.IsEmpty())
- {Finish(Kind::Invalid,0,{});return;}
- auto Profile=MakeShared<FJsonObject>();
- Profile->SetNumberField(TEXT("strength"),Row->Strength);
- Profile->SetStringField(TEXT("sensation"),Row->Sensation);
- Profile->SetStringField(TEXT("anchor"),Row->Anchor);
- Profile->SetStringField(TEXT("change"),Row->Change);
+ const auto& History=Log();
  auto Data=MakeShared<FJsonObject>();
  Data->SetStringField(TEXT("language"),L(TEXT("Chinese"),TEXT("English")));
- Data->SetStringField(TEXT("creature"),VoiceOf(*Target.Get()));
- Data->SetObjectField(TEXT("handbook"),Page);
- Data->SetObjectField(TEXT("self"),Profile);
- Data->SetStringField(TEXT("last_answer"),Log().Answers.IsEmpty()?FString():Log().Answers.Last());
  Data->SetStringField(TEXT("question"),Question);
  Data->SetStringField(TEXT("shown"),SelectedName());
- Data->SetStringField(TEXT("previous"),Log().Questions.IsEmpty()?FString():Log().Questions.Last());
+ Data->SetStringField(TEXT("previous"),History.Questions.IsEmpty()?FString():History.Questions.Last());
+ Data->SetStringField(TEXT("last_answer"),History.Answers.IsEmpty()?FString():History.Answers.Last());
  FDialogueMessage System,User;
- System.Role=TEXT("system");System.Content=UTF8_TO_TCHAR(Prompt);
- System.Content+=UTF8_TO_TCHAR((ForestLanguage::IsEnglish()?EnglishVoice:ChineseVoice));
+ System.Role=TEXT("system");
+ if(!Scope)
+ {
+  // Determine the job without bias from the creature's own roll.
+  auto Page=MakeShared<FJsonObject>();
+  for(const auto& E:Codex->Entries)
+   if(E.Element==Element(Target->Element))Page->SetStringField(FString::FromInt(E.Strength),HandbookRow(E));
+  if(Page->Values.Num()!=10){Finish(Kind::Invalid,0,{});return;}
+  Data->SetObjectField(TEXT("handbook"),Page);
+  System.Content=UTF8_TO_TCHAR(Classifier);
+  Scope=MakeShared<FDialogueRequestScope>();
+  Scope->Deadline=FPlatformTime::Seconds()+45.;Scope->MaxCalls=3;
+  IntentKey.Reset();JobLevel=0;
+ }
+ else
+ {
+  const Kind Intent=Decode(IntentKey);
+  const auto* Row=Codex->Entries.FindByPredicate([this](const FForestCodexEntry& E){
+   return E.Element==Element(Target->Element) && E.Strength==Target->PipValue;
+  });
+  if(!Row || Row->Sensation.IsEmpty() || Row->Anchor.IsEmpty() || Row->Change.IsEmpty())
+  {Finish(Kind::Invalid,0,{});return;}
+  const Result Verdict=Resolve(History.Answers.Num(),Target->PipValue,Intent,JobLevel,ShownPower());
+  if(!Verdict.Spends){Finish(Kind::Invalid,0,{});return;}
+  auto Profile=MakeShared<FJsonObject>();
+  Profile->SetNumberField(TEXT("strength"),Row->Strength);
+  Profile->SetStringField(TEXT("sensation"),Row->Sensation);
+  Profile->SetStringField(TEXT("description"),Row->Description);
+  Profile->SetStringField(TEXT("anchor"),Row->Anchor);
+  Profile->SetStringField(TEXT("change"),Row->Change);
+  Data->SetObjectField(TEXT("self"),Profile);
+  Data->SetStringField(TEXT("creature"),VoiceOf(*Target.Get()));
+  Data->SetStringField(TEXT("kind"),IntentKey);
+  Data->SetStringField(TEXT("outcome"),UTF8_TO_TCHAR(Outcome(Verdict.What)));
+  if(Intent==Kind::Ability)
+  {
+   for(const auto& E:Codex->Entries)
+    if(E.Element==Row->Element && E.Strength==JobLevel)Data->SetStringField(TEXT("job"),E.Description);
+   Data->SetNumberField(TEXT("gap"),FMath::Abs(JobLevel-Row->Strength));
+  }
+  if(bRewrite)Data->SetStringField(TEXT("rewrite"),L(
+   TEXT("上一版没有通过检查。重新用简短中文说清这件事，避开所有数字用字，包括「一」「两」，不用拟声词。按已定结果写，别重复上次回答。若是 nature，选本档的对象和动作。"),
+   TEXT("Try fresh wording. Recheck the outcome, language, object, effect and length. Avoid all numerals, sounds and repetition. For nature use an anchor and its matching effect.")));
+  System.Content=UTF8_TO_TCHAR(Prompt);
+  System.Content+=UTF8_TO_TCHAR((ForestLanguage::IsEnglish()?EnglishVoice:ChineseVoice));
+ }
  User.Role=TEXT("user");FJsonSerializer::Serialize(Data,TJsonWriterFactory<>::Create(&User.Content));
- Scope=MakeShared<FDialogueRequestScope>();
- Scope->Deadline=FPlatformTime::Seconds()+30.;Scope->MaxCalls=1;
  Pending=NewObject<UForestWhisperTurn>(this);Pending->Owner=this;
  FDialogueAICompletion Callback;Callback.BindDynamic(Pending.Get(),&UForestWhisperTurn::Complete);
  Redraw();SetKeyboardFocus();
- AI->RequestScopedCompletion({System,User},.35f,380,Callback,true,Scope);
+ AI->RequestScopedCompletion({System,User},IntentKey.IsEmpty()?0.f:.35f,380,Callback,true,Scope);
+}
+int32 UForestWhisperWidget::ShownPower() const
+{
+ FForestMagicItem I;
+ const bool Shown=!ChoiceKey.IsEmpty() && Bag->ReadBag().FindRef(ChoiceKey)>0 && Bag->FindItem(ChoiceKey,I) && I.Element==Target->Element;
+ return Shown?I.PipValue:0;
 }
 void UForestWhisperTurn::Complete(bool Success,const FString& Text)
 {
@@ -459,75 +486,62 @@ void UForestWhisperWidget::Reply(bool Success,const FString& Text)
  using namespace ForestWhisper;
  if(!Scope)return;
  Pending=nullptr;
- const bool Valid=Success && Scope->IsActive();
- Scope.Reset();
  if(!IsCurrent()){End(false);return;}
  TSharedPtr<FJsonObject> Json;
- FString Key,Voice;
- double N=0;
- if(!Valid || Text.Len()>2048 || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Json) || !Json ||
-    Json->Values.Num()!=3 || !Json->TryGetStringField(TEXT("kind"),Key) || !Json->TryGetNumberField(TEXT("n"),N) ||
-    !Json->TryGetStringField(TEXT("voice"),Voice) || !FMath::IsFinite(N) || N<0 || N>10 || N!=FMath::FloorToDouble(N))
+ if(!Success || !Scope->IsActive() || Text.Len()>2048 || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Json) || !Json)
  {Finish(Kind::Invalid,0,{});return;}
- const Kind Intent=Decode(Key);
- if(Intent!=Kind::Ability && N!=0){Finish(Kind::Invalid,0,{});return;}
- Finish(Intent,int32(N),Voice.TrimStartAndEnd());
+ if(IntentKey.IsEmpty())
+ {
+  double N=0;
+  if(Json->Values.Num()!=2 || !Json->TryGetStringField(TEXT("kind"),IntentKey) || !Json->TryGetNumberField(TEXT("n"),N) ||
+     !FMath::IsFinite(N) || N<0 || N>10 || N!=FMath::FloorToDouble(N))
+  {Finish(Kind::Invalid,0,{});return;}
+  const Kind Intent=Decode(IntentKey);
+  if(Intent==Kind::Invalid || ((Intent==Kind::Ability)!=(N>0))){Finish(Kind::Invalid,0,{});return;}
+  JobLevel=int32(N);
+  if(Intent==Kind::Direct || Intent==Kind::Abstract){Finish(Intent,0,{});return;}
+  RequestTurn(false);
+  return;
+ }
+ FString Voice,OutcomeKey;
+ if(Json->Values.Num()!=2 || !Json->TryGetStringField(TEXT("outcome"),OutcomeKey) || !Json->TryGetStringField(TEXT("voice"),Voice))Voice.Reset();
+ Finish(Decode(IntentKey),JobLevel,Voice.TrimStartAndEnd(),OutcomeKey);
 }
-void UForestWhisperWidget::Finish(ForestWhisper::Kind Intent,int32 Operand,FString Voice)
+void UForestWhisperWidget::Finish(ForestWhisper::Kind Intent,int32 Operand,FString Voice,FString OutcomeKey)
 {
  using namespace ForestWhisper;
- if(!IsCurrent())return;
+ if(!IsCurrent()){End(false);return;}
  auto& History=Log();
- FForestMagicItem I;
- const bool Shown=!ChoiceKey.IsEmpty() && Bag->ReadBag().FindRef(ChoiceKey)>0 && Bag->FindItem(ChoiceKey,I) && I.Element==Target->Element;
- if(!UsableVoice(Voice))Voice.Reset();
- if(!History.Answers.IsEmpty() && HasWhisperSound(Voice))Voice.Reset();
- auto* Codex=GetWorld()->GetSubsystem<UForestElementCodex>();
- const FForestCodexEntry* Row=nullptr;
- if(Codex && (Intent==Kind::Chat || Intent==Kind::Nature))
- {
-  Codex->EnsureLanguage();
-  for(const auto& E:Codex->Entries)
-  {
-   if(E.Element!=Element(Target->Element))continue;
-   if(E.Strength==Target->PipValue)Row=&E;
-   // A greeting is still a turn. Filter unsolicited strength claims.
-   if(Intent==Kind::Chat && !Voice.IsEmpty() && MentionsPower(Voice,E))
-   {
-    Voice.Reset();
-    break;
-   }
-  }
- }
- const Result Verdict=Resolve(History.Answers.Num(),Target->PipValue,Intent,Operand,Shown?I.PipValue:0);
+ const Result Verdict=Resolve(History.Answers.Num(),Target->PipValue,Intent,Operand,ShownPower());
  FString Fact;
- switch(Verdict.What)
+ if(Verdict.What==Answer::Refuse)Fact=L(TEXT("我不会数呀。"),TEXT("I can’t count."));
+ else if(Verdict.What==Answer::Rephrase)Fact=L(TEXT("算不来，晕乎乎……"),TEXT("Ooh, sums make me dizzy…"));
+ else if(Verdict.Spends)
  {
- case Answer::Refuse:Fact=L(TEXT("我不会数呀。"),TEXT("I can’t count."));break;
- case Answer::Rephrase:Fact=L(TEXT("算不来，晕乎乎……"),TEXT("Ooh, sums make me dizzy…"));break;
- case Answer::AskOne:Fact=L(TEXT("慢点呀，听晕啦。"),TEXT("Slower! My head’s spinning."));break;
- case Answer::ShowItem:Fact=L(TEXT("小东西在哪儿？"),TEXT("Where’s the little thing?"));break;
- case Answer::Talk:
-  Fact=Voice;
-  if(Fact.IsEmpty())Fact=Target->bWaterShell?L(TEXT("水底也听得见呢。"),TEXT("I hear you underwater.")):
-    Target->Element==EAlchemyElement::Fire?L(TEXT("小伞底下也听得见呀！"),TEXT("I hear you under my cap!")):
-    L(TEXT("风把话送来啦！"),TEXT("The wind told me!"));
-  break;
- case Answer::Stronger:Fact=L(TEXT("我比它厉害些！"),TEXT("I’m a bit stronger!"));break;
- case Answer::Weaker:Fact=L(TEXT("它比我厉害呀。"),TEXT("It’s stronger than me."));break;
- case Answer::Equal:Fact=L(TEXT("我俩一样厉害！"),TEXT("A tie!"));break;
- case Answer::Gentle:Fact=L(TEXT("使劲了……还是不够。"),TEXT("Oof… still not strong enough."));break;
- case Answer::Fit:Fact=L(TEXT("这个呀，刚刚好！"),TEXT("Just right!"));break;
- case Answer::Excess:Fact=L(TEXT("我的力气太大啦。"),TEXT("I’m too strong for that."));break;
- case Answer::Describe:
-  if(Row)
+  const bool ValidOutcome=OutcomeKey==UTF8_TO_TCHAR(Outcome(Verdict.What));
+  bool Accept=ValidOutcome && UsableVoice(Voice) && !History.Answers.Contains(Voice) &&
+   (History.Answers.IsEmpty() || !HasWhisperSound(Voice)) &&
+   !Any(Voice,{TEXT("self_"),TEXT("nothing_shown"),TEXT("outcome"),TEXT("insufficient"),TEXT("excessive"),TEXT("判定")});
+  if(Accept && (Intent==Kind::Nature || Intent==Kind::Chat))
   {
-   const bool Grounded=MatchesTerm(Voice,Row->Anchor) && MatchesTerm(Voice,Row->Change);
-   Fact=Grounded?Voice:Row->Whisper;
+   auto* Codex=GetWorld()->GetSubsystem<UForestElementCodex>();
+   bool Grounded=false;
+   if(Codex)for(const auto& E:Codex->Entries)
+   {
+    if(E.Element!=Element(Target->Element))continue;
+    if(Intent==Kind::Chat && MentionsPower(Voice,E)){Accept=false;break;}
+    if(E.Strength==Target->PipValue)Grounded=MatchesTerm(Voice,E.Anchor) && MatchesTerm(Voice,E.Change);
+   }
+   if(Intent==Kind::Nature && !Grounded)Accept=false;
   }
-  break;
- default:break;
+  if(Accept)Fact=Voice;
+  else if(Scope && Scope->IsActive() && Scope->Calls<Scope->MaxCalls)
+  {
+   RequestTurn(true);
+   return;
+  }
  }
+ Scope.Reset();
  if(Verdict.What==Answer::Silent){Redraw();return;}
  if(Fact.IsEmpty())
  {
@@ -536,7 +550,7 @@ void UForestWhisperWidget::Finish(ForestWhisper::Kind Intent,int32 Operand,FStri
  }
  else if(Verdict.Spends)
  {
-  History.Questions.Add(Question);History.Answers.Add(Fact);History.References.Add(Shown?I.Name:FString());
+  History.Questions.Add(Question);History.Answers.Add(Fact);History.References.Add(SelectedName());
   Bag->Persist();LastChat.Reset();Feedback.Reset();
  }
  Redraw();FocusEntry();

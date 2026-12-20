@@ -46,7 +46,11 @@ private:
  void Redraw();
  void ShowItems();
  void Send();
- void Finish(ForestWhisper::Kind Intent,int32 Operand,FString Voice);
+ void RequestTurn(bool bRewrite);
+ int32 ShownPower() const;
+ FString IntentKey;
+ int32 JobLevel=0;
+ void Finish(ForestWhisper::Kind Intent,int32 Operand,FString Voice,FString OutcomeKey=FString());
  void End(bool Collect);
  FString CreatureName() const;
  FString SelectedName() const;

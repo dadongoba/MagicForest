@@ -31,17 +31,23 @@ assert 'GrantRegionalMaterial(DailyRow.Element,DailyRow.PipValue' in region
 assert 'E.Element==Element(Target->Element) && E.Strength==Target->PipValue' in payload
 assert 'SetNumberField(TEXT("strength"),Row->Strength)' in payload
 assert 'SetObjectField(TEXT("self"),Profile)' in payload
-assert 'SetStringField(TEXT("last_answer"),Log().Answers.IsEmpty()?FString():Log().Answers.Last())' in payload
+assert 'SetStringField(TEXT("last_answer"),History.Answers.IsEmpty()?FString():History.Answers.Last())' in payload
 for key in ('Sensation','Anchor','Change'):
     assert f'TryGetStringField(TEXT("{key.lower()}"),E.{key})' in code('ForestElementCodex')
     assert f'SetStringField(TEXT("{key.lower()}"),Row->{key})' in payload
-assert not any(key in payload for key in ('I.PipValue','ResourceId','Commission','E.Whisper','Adjust('))
-assert 'MatchesTerm(Voice,Row->Anchor) && MatchesTerm(Voice,Row->Change)' in ui
-assert 'Fact=Grounded?Voice:Row->Whisper;' in ui
-assert ui.index('if(!UsableVoice(Voice))') < ui.index('MentionsPower(Voice,E)') < ui.index('Voice.Reset();',ui.index('MentionsPower(Voice,E)')) < ui.index('const Result Verdict=Resolve')
-assert 'Intent=Kind::Nature;' not in ui
-assert 'if(Intent!=Kind::Ability && N!=0)' in ui
-assert 'Resolve(History.Answers.Num(),Target->PipValue,Intent,Operand,Shown?I.PipValue:0)' in ui
+assert not any(key in payload.split('int32 UForestWhisperWidget::ShownPower()')[0] for key in ('I.PipValue','ResourceId','Commission','E.Whisper','Adjust('))
+classifier=payload.split('if(!Scope)')[1].split('else')[0]
+assert 'UTF8_TO_TCHAR(Classifier)' in classifier and 'PipValue' not in classifier
+assert 'Data->SetObjectField(TEXT("handbook"),Page)' in classifier
+assert 'Data->SetStringField(TEXT("job"),E.Description)' in payload
+assert 'Scope->MaxCalls=3' in payload and 'RequestTurn(true)' in ui
+assert 'MatchesTerm(Voice,E.Anchor) && MatchesTerm(Voice,E.Change)' in ui
+assert 'MentionsPower(Voice,E)' in ui and 'UsableVoice(Voice)' in ui
+assert 'OutcomeKey==UTF8_TO_TCHAR(Outcome(Verdict.What))' in ui
+assert '!History.Answers.Contains(Voice)' in ui and 'if(Accept)Fact=Voice;' in ui
+assert 'Row->Whisper' not in ui and '使劲了……还是不够' not in ui
+assert '((Intent==Kind::Ability)!=(N>0))' in ui
+assert 'Resolve(History.Answers.Num(),Target->PipValue,Intent,Operand,ShownPower())' in ui
 policy=(src/'ForestWhisperPolicy.h').read_text()
 assert 'self.strength' in policy and 'NEVER receive' not in policy
 assert 'Scope->Cancel()' in ui and 'Owner->Pending==this' in ui
@@ -60,8 +66,8 @@ assert 'PipValue' not in region.split('::GetHarvestHint(')[1].split('\n}')[0]
 assert 'Entry->SetEnabled(!Scope && Left>0 && !bSelecting)' in ui
 assert ui.count('History.Answers.Add(Fact)')==1
 assert 'Fact=Voice+' not in ui and 'const bool Sound=' not in ui
-assert '!History.Answers.IsEmpty() && HasWhisperSound(Voice)' in ui
-assert 'ability and compare return an empty voice string' in policy
+assert 'History.Answers.IsEmpty() || !HasWhisperSound(Voice)' in ui
+assert 'not a generic verdict' in policy and 'self_weaker' in policy
 assert 'Puff!' not in policy and '呼——' not in policy
 assert 'Greetings and refusals count too.' in ui
 lesson=code('ForestNPCDialogueSubsystem')

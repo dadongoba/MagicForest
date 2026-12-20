@@ -1,5 +1,6 @@
 #include "ForestWhisperPolicy.h"
 #include <cassert>
+#include <string_view>
 #include <iostream>
 #include <initializer_list>
 using namespace ForestWhisper;
@@ -46,6 +47,8 @@ int main()
     assert(cmp.Spends && job.Spends);
     assert(cmp.What==(p==n?Answer::Equal:p<n?Answer::Weaker:Answer::Stronger));
     assert(job.What==(p==n?Answer::Fit:p<n?Answer::Gentle:Answer::Excess));
+    assert(std::string_view(Outcome(cmp.What))==(p==n?"equal":p<n?"self_weaker":"self_stronger"));
+    assert(std::string_view(Outcome(job.What))==(p==n?"fits":p<n?"insufficient":"excessive"));
     ++pairs;
    }
   }
