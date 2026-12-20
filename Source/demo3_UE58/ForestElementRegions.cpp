@@ -102,14 +102,14 @@ void AForestElementResource::ApplyZoneAppearance(const FForestZoneVisualPreset* 
  else
  {
   AppliedZoneAppearance=Preset->Id;bAppearanceInactive=Inactive;
-  const bool Excess=Preset->Id.ToString().StartsWith(TEXT("overgrown"));
+  const bool Lush=Preset->Id.ToString().StartsWith(TEXT("lush_preview"));
   const bool Storm=Preset->Id.ToString().StartsWith(TEXT("disturbed"));
   const float Strength=Preset->PlantStrength;
   const bool Dead=Preset->Id.ToString().StartsWith(TEXT("inactive"));
   const float Shrink=Dead?.46f:Storm?.07f:bWaterShell?.22f:.32f;
-  const float Scale=Inactive?(Excess?Preset->ResourceScale:.88f-Shrink*Strength):Preset->ResourceScale;
+  const float Scale=Inactive?(Lush?Preset->ResourceScale:.88f-Shrink*Strength):Preset->ResourceScale;
   FVector Shape=OriginalZoneScale*Scale;
-  if(Inactive && !bWaterShell && !Excess && !Storm)Shape.Z*=1.f-.30f*Strength;
+  if(Inactive && !bWaterShell && !Lush && !Storm)Shape.Z*=1.f-.30f*Strength;
   if(Inactive && Storm)
   {
    // A cross-current strands shells on their sides and bends the caps with the gust.
@@ -130,7 +130,7 @@ void AForestElementResource::ApplyZoneAppearance(const FForestZoneVisualPreset* 
   {
    ZoneMaterial=UMaterialInstanceDynamic::Create(InactiveBase,this);
    const FLinearColor Spent=Dead?FLinearColor(.030f,.026f,.025f):
-     Excess?FLinearColor(.22f,.125f,.047f):Storm?FLinearColor(.065f,.09f,.17f):FLinearColor(.14f,.105f,.068f);
+     Lush?FLinearColor(.22f,.125f,.047f):Storm?FLinearColor(.065f,.09f,.17f):FLinearColor(.14f,.105f,.068f);
    ZoneMaterial->SetVectorParameterValue(TEXT("Color"),Spent);
    for(int32 I=0;I<Mesh->GetNumMaterials();++I)Mesh->SetMaterial(I,ZoneMaterial);
   }

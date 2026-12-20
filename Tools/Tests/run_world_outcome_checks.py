@@ -17,7 +17,8 @@ def main():
  for s in rules['States']:
   assert .4<=s['AvailabilityA']<=1 and .85<=s['AvailabilityB']<=1
  zones=json.loads((ROOT/'Config/ForestZones.json').read_text()); ids={p['Id'] for p in zones['VisualPresets']}
- assert all(f'{p}_s{s}' in ids for p in ['weakened','overgrown','disturbed','inactive'] for s in [1,2,3])
+ assert all(f'{p}_s{s}' in ids for p in ['weakened','disturbed','inactive'] for s in [1,2,3])
+ assert not any(p.startswith('overgrown') for p in ids)
  assert len(ids)==len(zones['VisualPresets'])
  for preset in zones['VisualPresets']:
   if '_s' in preset['Id']:
@@ -92,5 +93,5 @@ int main(){
   src=Path(d)/'check.cpp';out=Path(d)/'check';src.write_text(cpp)
   subprocess.run(['clang++','-std=c++17','-fsanitize=address,undefined','-I'+str(ROOT/'Source/demo3_UE58'),'-I'+str(ROOT/'Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Public'),str(src),'-o',str(out)],check=True)
   subprocess.run([str(out)],check=True)
- print('PASS all 20 state transitions, 9 task branches, resource floors and 12 severity presets')
+ print('PASS all 20 state transitions, 9 task branches, resource floors and 9 gameplay severity presets')
 if __name__=='__main__':main()

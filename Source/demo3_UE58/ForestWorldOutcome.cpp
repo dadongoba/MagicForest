@@ -70,7 +70,10 @@ bool Build(int32 Id,const FAlchemyEvaluationResult& Result,int32 Previous,FFores
   Grade<=1 && Id%3!=0?TEXT("上次委托已完成。沿用实际成果，不要凭空添加返工、损失或延误。"):Task->GetStringField(TEXT("Continuity"));
  O.Fallback=O.bDisconnected?Task->GetStringField(TEXT("Refusal")):Grade<=1?TEXT("上回托你的事确实帮上了。今天还有一件需要你帮忙，先听我把用途说清楚。"):TEXT("上回的事没做好，留下的问题我记着。今天这件仍想请你帮忙，你先听清楚要达到什么效果。");
  const double Side=R.PerpendicularCost/FMath::Max(.0001f,FMath::Abs(R.Projection));
- O.Visual=O.NextState==0?TEXT("normal"):Grade==4?TEXT("inactive"):Side>Rules().Bands.GoodSide?TEXT("disturbed"):R.DoseRatio>Rules().Bands.GoodMax?TEXT("overgrown"):R.DoseRatio<Rules().Bands.GoodMin?TEXT("weakened"):TEXT("weakened");
+ // Dose errors in either direction weaken the region. Keep their distinct
+ // verdicts and element tags for the journal, dialogue and causal narrative.
+ O.Visual=O.NextState==0?TEXT("normal"):Grade==4?TEXT("inactive"):
+   Side>Rules().Bands.GoodSide?TEXT("disturbed"):TEXT("weakened");
  return true;
 }
 FString Summary(const FForestWorldOutcome& O,bool FinalNight,const FString& PlayerNotice)

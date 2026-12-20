@@ -141,10 +141,43 @@ FString UForestEnvironmentValidation::RunChecks()
    C.Check(FString(Failure)+TEXT(" disconnects and drives inactive plants"),ForestOutcome::Build(1,Result,0,Computed)
      && Computed.bDisconnected && Computed.Visual==TEXT("inactive") && Computed.NextState==3);
   }
+  // The real first furnace commission needs fire 6. Check the resulting gameplay
+  // state and preserve the distinction between too much and too little in the text.
+  for(const int32 Fire:{4,6,7,8,9})
+  {
+   FAlchemyEvaluationResult Result;Result.bValid=true;Result.Target.Fire=6;Result.Actual.Fire=Fire;
+   Result.Projection=Fire;Result.DoseRatio=Fire/6.f;Result.Cosine=1;
+   FForestWorldOutcome O;
+   const bool OK=ForestOutcome::Build(1,Result,0,O);
+   const int32 Severity=Fire==9?2:(Fire==8 || Fire==4)?1:0;
+   C.Check(FString::Printf(TEXT("Fire %d/6: dose cause, severity and appearance"),Fire),
+     OK && O.NextState==Severity && O.Visual==(Severity?TEXT("weakened"):TEXT("normal")) &&
+     (Fire<8 || O.Tags.Contains(FName(TEXT("fire_excess")))) &&
+     (Fire!=4 || O.Tags.Contains(FName(TEXT("fire_short")))));
+  }
+  FAlchemyEvaluationResult Strong;Strong.bValid=true;Strong.Target.Fire=6;Strong.Actual.Fire=9;
+  Strong.Projection=9;Strong.DoseRatio=1.5f;Strong.Cosine=1;
+  FForestWorldOutcome Outcome;
+  C.Check(TEXT("Accumulated excess keeps severe A and B quotas"),
+    ForestOutcome::Build(1,Strong,2,Outcome) && Outcome.Visual==TEXT("weakened") &&
+    Outcome.NextState==3 && FMath::IsNearlyEqual(Outcome.AvailabilityA,.4f) && FMath::IsNearlyEqual(Outcome.AvailabilityB,.85f));
+  Strong.Actual.Wind=2;Strong.PerpendicularCost=2;Strong.Cosine=.976f;
+  C.Check(TEXT("Off-axis effect still takes precedence over excess"),
+    ForestOutcome::Build(1,Strong,0,Outcome) && Outcome.Visual==TEXT("disturbed"));
+  for(int32 Grade=1;Grade<=3;++Grade)
+  {
+   FForestZoneControlRow Old;Old.ZoneId=TEXT("fire_gather_a");Old.bEnabled=true;
+   Old.State.StateId=TEXT("overgrown");
+   Old.State.MapStateId=FName(*FString::Printf(TEXT("overgrown_s%d"),Grade));Z->Layout.Controls.Add(Old);
+   const auto Mapped=Z->GetZoneState(Old.ZoneId,1);
+   C.Check(FString::Printf(TEXT("Legacy excess %d maps to same grade of weakening"),Grade),
+     Mapped.StateId==TEXT("weakened") && Mapped.MapStateId==FName(*FString::Printf(TEXT("weakened_s%d"),Grade)));
+   Z->Layout.Controls.Reset();
+  }
   auto* Blooms=W->SpawnActor<AForestZoneVisuals>();
   Blooms->AddBlooms({FVector(0,0,0),FVector(60,0,0)});
   TArray<UInstancedStaticMeshComponent*> Batches;Blooms->GetComponents(Batches);
-  C.Check(TEXT("Overgrowth creates a reversible noncolliding flower batch"),Batches.ContainsByPredicate([](auto* B)
+  C.Check(TEXT("Art preview can still create a reversible noncolliding flower batch"),Batches.ContainsByPredicate([](auto* B)
     {return B->GetInstanceCount()==2 && B->GetCollisionEnabled()==ECollisionEnabled::NoCollision && !B->CanEverAffectNavigation();}));
   Blooms->Destroy();
   // Run the actual registration, availability, plant atlas and restoration paths.
@@ -168,7 +201,7 @@ FString UForestEnvironmentValidation::RunChecks()
    }
    Z->Growing.Remove(Anchor);
   }
-  for(const FString& Kind:{FString(TEXT("weakened")),FString(TEXT("overgrown")),FString(TEXT("disturbed")),FString(TEXT("inactive"))})
+  for(const FString& Kind:{FString(TEXT("weakened")),FString(TEXT("disturbed")),FString(TEXT("inactive"))})
   for(int32 Grade=1;Grade<=3;++Grade)
   {
    Z->Layout.Controls.Reset();
@@ -195,7 +228,7 @@ FString UForestEnvironmentValidation::RunChecks()
      const int32 X=FMath::FloorToInt((P.X-B.R)*Size/B.B),Y=FMath::FloorToInt((P.Y-B.G)*Size/B.B);
      if(X<0 || Y<0 || X>=Size || Y>=Size){Correct=false;continue;}
      const auto V=Pixels[Y*Size+X];const int Sum=int(V.R)+V.G+V.B+V.A;
-     const int Channel=Kind==TEXT("weakened")?V.R:Kind==TEXT("overgrown")?V.G:Kind==TEXT("disturbed")?V.B:V.A;
+     const int Channel=Kind==TEXT("weakened")?V.R:Kind==TEXT("disturbed")?V.B:V.A;
      const bool Free=Item->bZoneAvailable,Safe=I==0 || I==5;
      Actual+=Free;Expected+=ForestZonePolicy::Available(Safe,true,.5,FCrc::StrCrc32(*Item->ResourceId),I,-1);
      Correct&=(!Safe||Free) && Item->GetActorEnableCollision()==Free && !Item->IsHidden() && Channel==Sum;
@@ -436,7 +469,7 @@ FString UForestEnvironmentValidation::RenderChecks()
    const auto InitialPose=Item->GetActorTransform();
    State(TEXT(""));const auto Start=SaveCapture(Region+TEXT("_site_normal"));
    TArray<TArray<FColor>> Damaged;
-   for(const TCHAR* Id:{TEXT("weakened_s3"),TEXT("overgrown_s3"),TEXT("disturbed_s3"),TEXT("inactive_s3")})
+   for(const TCHAR* Id:{TEXT("weakened_s3"),TEXT("disturbed_s3"),TEXT("inactive_s3")})
    {
     State(Id);const auto Changed=SaveCapture(Region+TEXT("_site_")+Id);
     const double D=Difference(Start,Changed,24,104);
@@ -446,6 +479,10 @@ FString UForestEnvironmentValidation::RenderChecks()
     Damaged.Add(Changed);
     C.Check(Region+FString::Printf(TEXT(" %s site delta %.3f"),Id,D),D>1);
    }
+   State(TEXT("overgrown_s3"));
+   const auto Excess=SaveCapture(Region+TEXT("_site_excess_s3"));
+   C.Check(Region+TEXT(" excess and weakened site pixels are identical"),
+     Damaged.Num()>0 && Excess.Num()==128*128 && Excess==Damaged[0]);
    State(TEXT(""));const auto Back=SaveCapture(Region+TEXT("_site_reset"));
    C.Check(Region+TEXT(" restored harvest pose"),InitialPose.Equals(Item->GetActorTransform()));
    const double Recovery=Difference(Start,Back,24,104);

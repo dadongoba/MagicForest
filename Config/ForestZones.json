@@ -44,7 +44,7 @@
       "WaterAgitation": 0.0
     },
     {
-      "Id": "overgrown",
+      "Id": "lush_preview",
       "FogColor": {
         "R": 0.55,
         "G": 0.27,
@@ -240,7 +240,7 @@
       "PlantStrength": 1
     },
     {
-      "Id": "overgrown_s1",
+      "Id": "lush_preview_s1",
       "FogColor": {
         "R": 0.55,
         "G": 0.27,
@@ -274,7 +274,7 @@
       "PlantStrength": 0.4
     },
     {
-      "Id": "overgrown_s2",
+      "Id": "lush_preview_s2",
       "FogColor": {
         "R": 0.55,
         "G": 0.27,
@@ -308,7 +308,7 @@
       "PlantStrength": 0.72
     },
     {
-      "Id": "overgrown_s3",
+      "Id": "lush_preview_s3",
       "FogColor": {
         "R": 0.55,
         "G": 0.27,

@@ -2,6 +2,13 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-20-13 药效过量并入林地衰弱
+
+基于 8de0896，前置批次 2026-12-20-12。过量与不足沿用各自的结算归因，林地都按同级衰弱表现。扰动、失活优先级、分数和采集额度不变。旧过盛记录按同级衰弱读取，繁茂美术仅保留手动预览。
+
+- 修改 Source/demo3_UE58/ForestWorldOutcome.cpp、ForestWorldZones.cpp、ForestElementRegions.cpp、ForestEnvironmentValidation.cpp，Config/ForestZones.json、Tools/Tests/run_world_outcome_checks.py 和 [Docs/ForestPlants-20261220.md](Docs/ForestPlants-20261220.md)。合并源码与配置，沿用上一批植物主材质与原 Dreamscape 地图，重编译后重启。无需改存档。
+- Mac arm64 UE 5.8.3 编译成功，离线分档回归、UE 原生 49 项、Metal 离屏 86 项通过。蘑菇和贝壳三级旧过盛与衰弱场景渲染逐像素一致。未运行完整地图或打包版。待上传。
+
 ## 2026-12-20-12 林地植物、蘑菇和贝壳的区块联动
 
 基于 ea47e99，前置批次 2026-12-20-11 与 11 月 30 日环境材质。保留原各区数量规则，按同一空间分布选择受影响的采集点和植物。四类异常各有三档，失活不再误用衰弱。详见[接入说明](Docs/ForestPlants-20261220.md)和[测试记录及本批文件校验值](Docs/Tests/ForestPlants-20261220.json)。

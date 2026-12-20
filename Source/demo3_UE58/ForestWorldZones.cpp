@@ -80,7 +80,7 @@ bool UForestWorldZones::ReloadLayout()
   if(!Preset.IsValid() || Seen.Contains(Preset.Id))return false;
   Seen.Add(Preset.Id);
  }
- for(const TCHAR* Kind:{TEXT("overgrown"),TEXT("weakened"),TEXT("disturbed"),TEXT("inactive")})
+ for(const TCHAR* Kind:{TEXT("weakened"),TEXT("disturbed"),TEXT("inactive")})
  for(int32 Level=1;Level<=3;++Level)
  {
   FForestZoneVisualPreset Preset;
@@ -160,6 +160,17 @@ FForestZoneState UForestWorldZones::GetZoneState(FName Id,int32 Day) const
  if(Day<=0)Day=CurrentDay();
  for(const auto& Row:Layout.Controls)if(Row.bEnabled && Row.ZoneId==Id && Row.TargetDay==Day)Result=Row.State;
  if(Save)for(const auto& Row:Save->Controls)if(Row.bEnabled && Row.ZoneId==Id && Row.TargetDay==Day)Result=Row.State;
+ // Resolve pre-merge control rows before choosing fog, ground, plant or resource visuals.
+ const auto Migrate=[](FName Key)->FName
+ {
+  if(Key==TEXT("overgrown"))return TEXT("weakened");
+  if(Key==TEXT("overgrown_s1"))return TEXT("weakened_s1");
+  if(Key==TEXT("overgrown_s2"))return TEXT("weakened_s2");
+  if(Key==TEXT("overgrown_s3"))return TEXT("weakened_s3");
+  return Key;
+ };
+ Result.StateId=Migrate(Result.StateId);
+ Result.MapStateId=Migrate(Result.MapStateId);
  // Defensive normalization also covers hand-edited config or old save values.
  Result.ResourceAvailabilityScale=FMath::IsFinite(Result.ResourceAvailabilityScale)?FMath::Clamp(Result.ResourceAvailabilityScale,0.f,1.f):1.f;
  Result.MaxAvailableResources=FMath::Max(-1,Result.MaxAvailableResources);
@@ -404,7 +415,7 @@ void UForestWorldZones::ApplyVisuals()
   if(Visual)
   {
    Visual->Configure(Samples,Preset);
-   if(Id.ToString().StartsWith(TEXT("overgrown")) && Preset.PlantStrength>0 && !ZoneName.StartsWith(TEXT("water")))
+   if(Id.ToString().StartsWith(TEXT("lush_preview")) && Preset.PlantStrength>0 && !ZoneName.StartsWith(TEXT("water")))
    {
     // Flower clusters grow around unusable overripe mushrooms, never around healthy ones.
     TArray<FVector> Blooms;
@@ -494,7 +505,7 @@ void UForestWorldZones::ApplyEnvironment()
   const FString Type=Id.ToString();
   FLinearColor Plant(0,0,0,0);
   if(Type.StartsWith(TEXT("weakened")))Plant.R=P.PlantStrength;
-  else if(Type.StartsWith(TEXT("overgrown")))Plant.G=P.PlantStrength;
+  else if(Type.StartsWith(TEXT("lush_preview")))Plant.G=P.PlantStrength;
   else if(Type.StartsWith(TEXT("disturbed")))Plant.B=P.PlantStrength;
   else if(Type.StartsWith(TEXT("inactive")))Plant.A=P.PlantStrength;
   Areas.Add({Z.ZoneId,Z.Center,Radius,P,N.StartsWith(TEXT("water")),Plant});
