@@ -2,6 +2,16 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-20-07 万物有灵、采集背包容量与紫色药液
+
+基于 5c337b0，前置批次 2026-12-20-06。[使用与复验](Docs/ForestWhisper-20261220.md)。新增 Q 与蘑菇和漂浮贝壳交谈，保留 E 和点击采集。两次有效线索，禁止报数、猜值和算术，按同元素小物比较。Fawnia 双语教学跟进。背包暂定三天各 12、15、18 格。药液和涟漪改为紫色。
+
+- Source/demo3_UE58/ 新增 ForestWhisperPolicy.h、ForestWhisperWidget.h 和 .cpp。修改 ForestElementCodex.h 和 .cpp、ForestElementRegions.h 和 .cpp、ForestHarvestMagic.h 和 .cpp、ForestIsometricPlayer.h 和 .cpp、ForestMessengerLesson.h、ForestNPCDialogueSubsystem.cpp、ForestNPCInteraction.cpp、ForestPlayerActions.cpp、ForestBrewGraph.cpp。
+- 修改 Config/DefaultForestResources.ini、Config/ForestElementCodex.json、Config/ForestElementCodex.en.json 和 Content/UI/Textures/Workbench/BrewPot.png。原有图鉴描述和元素数值保留。
+- 新增 Docs/ForestWhisper-20261220.md、Tools/Tests/ForestWhisperTests.cpp、Tools/Tests/run_whisper_checks.py。修改 Tools/Tests/ForestMessengerLessonTests.cpp。
+- 按工程相对路径合并双语图鉴的 whisper 字段、背包配置和源码，更新工作台贴图。完整地图及原有美术资源依赖基线。UE 5.8.3 重新编译，不迁移存档。模型沿用主菜单设置。
+- 本次 Mac arm64 Development 编译成功。离线验证 200 组强度比较和用途判定、两次上限、容量边界、60 条线索、六种话题顺序。DeepSeek 最终 85 个合成问题的意图和用途参数符合预期。未运行 UE 编辑器或实测地图交互，未测试打包版本。待上传。
+
 ## 2026-12-20-06 采集后揭晓点数，按天统一调药槽位
 
 基于 90294ce，前置批次 2026-12-20-05。靠近时只提示物种与采集操作，采集成功后在小物卡和背包显示点数。三位委托人每天各用相同数量的槽，首日四格、次日五格、末日六格。小物、日运和修饰牌各占一格，可留空。取消额外费用，保留药性上限与原有的卡牌效果。未改资源分布、点数生成、评分或委托目标。

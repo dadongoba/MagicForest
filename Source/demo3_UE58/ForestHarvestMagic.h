@@ -38,12 +38,23 @@ struct DEMO3_UE58_API FForestMagicItem
  UPROPERTY(BlueprintReadOnly) bool bGeneratedByAI=false;
  UPROPERTY(BlueprintReadOnly) bool bNamingPending=false;
 };
+class UForestWhisperWidget;
+USTRUCT()
+struct FForestWhisperLog
+{
+ GENERATED_BODY()
+ UPROPERTY() TArray<FString> Questions;
+ UPROPERTY() TArray<FString> Answers;
+ UPROPERTY() TArray<FString> References;
+};
 UCLASS()
 class DEMO3_UE58_API UForestMagicItemSave : public USaveGame
 {
  GENERATED_BODY()
 public:
  UPROPERTY() TArray<FForestMagicItem> Items;
+ UPROPERTY() TMap<FString,FForestWhisperLog> Whispers;
+ UPROPERTY() int32 WhisperDay=0;
 };
 UCLASS()
 class DEMO3_UE58_API UForestHarvestRequest : public UObject
@@ -128,13 +139,21 @@ public:
  /** Keep harvest traces, but never obstruct either character channel or navigation. */
  static void ConfigureMushroomCollision(UStaticMeshComponent* Mesh);
  TMap<FString,int32> ReadBag() const;
- bool IsInventoryOpen() const{return Inventory && Inventory->IsInViewport();}
+ void TalkNearby();
+ void CloseWhisper(bool Gather=false);
+ int32 ElementCount() const;
+ int32 Capacity() const;
+ bool HasBagSpace() const;
+ bool InWhisper() const{return Whisper!=nullptr;}
+ bool IsInventoryOpen() const{return InWhisper() || (Inventory && Inventory->IsInViewport());}
  bool IsNoticeVisible() const { return NoticeWidget && NoticeWidget->GetVisibility()!=ESlateVisibility::Collapsed; }
  void DismissNotice();
  bool TryDismissNoticeWithEscape();
  void HandleResponse(UForestHarvestRequest*,bool,const FString&);
  static FString ElementText(EAlchemyElement Element);
 private:
+ friend class UForestWhisperWidget;
+ UPROPERTY() TObjectPtr<UForestWhisperWidget> Whisper;
  UPROPERTY() TObjectPtr<UForestMagicItemSave> Ledger;
  UPROPERTY() TArray<TObjectPtr<UForestHarvestRequest>> Requests;
  TSet<FString> TranslationAttempted;

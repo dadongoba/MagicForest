@@ -1,0 +1,502 @@
+#include "ForestWhisperWidget.h"
+#include "ForestHarvestMagic.h"
+#include "ForestIsometricPlayer.h"
+#include "ForestFrontEnd.h"
+#include "ForestAlchemy.h"
+#include "ForestTutorial.h"
+#include "ForestElementCodex.h"
+#include "ForestElementRegions.h"
+#include "ForestNPCInteraction.h"
+#include "ForestLanguage.h"
+#include "ForestUITheme.h"
+#include "DialogueAIServiceSubsystem.h"
+#include "Engine/World.h"
+#include "Engine/GameInstance.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SScaleBox.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SEditableTextBox.h"
+#include "Widgets/Text/STextBlock.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SOverlay.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Framework/Application/SlateApplication.h"
+
+namespace ForestWhisper
+{
+static FString L(const TCHAR* Zh,const TCHAR* En){return ForestLanguage::Pick(Zh,En);}
+static FString Element(EAlchemyElement E){return E==EAlchemyElement::Fire?TEXT("fire"):E==EAlchemyElement::Wind?TEXT("wind"):TEXT("water");}
+static FString VoiceOf(const AForestElementResource& R)
+{
+ const TCHAR* Mood=FCrc::StrCrc32(*R.ResourceId)%2?TEXT("a little bouncy"):TEXT("a little shy");
+ const TCHAR* Species=R.bWaterShell?TEXT("little floating shell, a sleepy ripple"):R.Element==EAlchemyElement::Fire?
+  TEXT("little fire mushroom, cosy sparks"):TEXT("little wind mushroom, fluttering leaves");
+ return FString(Species)+TEXT(", ")+Mood;
+}
+}
+int32 UForestHarvestMagic::ElementCount() const
+{
+ int32 Count=0;
+ if(Ledger)
+ {
+  const auto Bag=ReadBag();
+  for(const auto& I:Ledger->Items)Count+=FMath::Max(0,Bag.FindRef(I.InventoryKey));
+ }
+ return Count;
+}
+int32 UForestHarvestMagic::Capacity() const
+{
+ const auto* Regions=GetWorld()->GetSubsystem<UForestElementRegions>();
+ return Regions?Regions->BagCapacity():12;
+}
+bool UForestHarvestMagic::HasBagSpace() const
+{
+ const auto* Regions=GetWorld()->GetSubsystem<UForestElementRegions>();
+ return !Regions || !Regions->IsRegionalWorld() || ForestWhisper::CanKeep(ElementCount(),Capacity());
+}
+void UForestHarvestMagic::TalkNearby()
+{
+ auto* PC=Player.Get();
+ auto* C=PC?Cast<ACharacter>(PC->GetPawn()):nullptr;
+ auto* View=C?C->FindComponentByClass<UForestIsometricPlayer>():nullptr;
+ if(!View || !View->CanSpeakToResource() || !Ledger || IsInventoryOpen() || !UForestFrontEnd::Playing(this) ||
+    ForestLanguage::IsChoosing() || UForestTutorial::Blocking(this))return;
+ if(auto* B=GetWorld()->GetSubsystem<UForestElementCodex>();B && (B->IsOpen() || B->IsTaskJournalOpen()))return;
+ if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && (A->IsWorkbenchOpen() || A->IsMajorDrawRevealOpen() || A->IsCampaignCompleted()))return;
+ if(auto* M=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass()));M && (M->IsDialogueOpen() || M->IsFinderActive()))return;
+ auto* Regions=GetWorld()->GetSubsystem<UForestElementRegions>();
+ auto* R=Regions?Regions->TalkTarget(C,View->bSwimming):nullptr;
+ if(!R)return;
+ Whisper=CreateWidget<UForestWhisperWidget>(PC);
+ if(!Whisper)return;
+ DismissNotice();
+ if(FieldHUD)FieldHUD->SetVisibility(ESlateVisibility::Collapsed);
+ if(Ledger->WhisperDay!=R->ValueDay){Ledger->Whispers.Reset();Ledger->WhisperDay=R->ValueDay;}
+ Whisper->Bag=this;Whisper->Target=R;Whisper->Resource=R->ResourceId;Whisper->Day=R->ValueDay;
+ C->GetCharacterMovement()->StopMovementImmediately();
+ R->SetHarvestHighlighted(true);
+ Whisper->AddToViewport(115);
+ FInputModeUIOnly Mode;Mode.SetWidgetToFocus(Whisper->TakeWidget());
+ Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+ PC->SetInputMode(Mode);PC->bShowMouseCursor=true;
+ Whisper->Start();
+}
+void UForestHarvestMagic::CloseWhisper(bool Gather)
+{
+ if(!Whisper)return;
+ auto* Panel=Whisper.Get();
+ auto* R=Panel->Target.Get();
+ Whisper=nullptr;
+ Panel->Cancel();
+ if(R)R->SetHarvestHighlighted(false);
+ Panel->RemoveFromParent();
+ if(FieldHUD)FieldHUD->SetVisibility(ESlateVisibility::HitTestInvisible);
+ auto* PC=Player.Get();
+ if(!PC || !GetWorld() || GetWorld()->bIsTearingDown)return;
+ auto* C=Cast<ACharacter>(PC->GetPawn());
+ auto* View=C?C->FindComponentByClass<UForestIsometricPlayer>():nullptr;
+ if(!View){PC->SetInputMode(FInputModeGameOnly());return;}
+ View->RefreshGameplayInput();
+ if(Gather && R && R->ValueDay==Panel->Day && R->ResourceId==Panel->Resource && HasBagSpace())
+  View->BeginGather(R);
+}
+bool UForestWhisperWidget::IsCurrent() const
+{
+ if(bClosed || !Bag.IsValid() || Bag->Whisper!=this || !Target.IsValid() || !Bag->Ledger || !GetWorld() ||
+    Target->ResourceId!=Resource || Target->ValueDay!=Day || Bag->Ledger->WhisperDay!=Day || !UForestFrontEnd::Playing(this))return false;
+ auto* C=Cast<ACharacter>(GetOwningPlayerPawn());
+ const auto* View=C?C->FindComponentByClass<UForestIsometricPlayer>():nullptr;
+ auto* Regions=GetWorld()->GetSubsystem<UForestElementRegions>();
+ return View && Regions && Regions->CanHarvestResource(C,View->bSwimming,Target.Get());
+}
+FForestWhisperLog& UForestWhisperWidget::Log() const
+{
+ return Bag->Ledger->Whispers.FindOrAdd(Resource);
+}
+void UForestWhisperWidget::Cancel()
+{
+ bClosed=true;
+ Pending=nullptr;
+ if(Scope)Scope->Cancel();
+ Scope.Reset();
+}
+void UForestWhisperWidget::End(bool Collect)
+{
+ if(!bClosed && Bag.IsValid() && Bag->Whisper==this)Bag->CloseWhisper(Collect && IsCurrent());
+}
+void UForestWhisperWidget::Start()
+{
+ SetIsFocusable(true);
+ Redraw();FocusEntry();
+}
+void UForestWhisperWidget::FocusEntry()
+{
+ if(!bClosed && Entry && Entry->IsEnabled())FSlateApplication::Get().SetKeyboardFocus(Entry,EFocusCause::SetDirectly);
+ else if(!bClosed)SetKeyboardFocus();
+}
+FReply UForestWhisperWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E)
+{
+ if(E.GetKey()==EKeys::Escape)
+ {
+  if(bSelecting){bSelecting=false;Redraw();FocusEntry();}else End(false);
+  return FReply::Handled();
+ }
+ return Super::NativeOnPreviewKeyDown(G,E);
+}
+void UForestWhisperWidget::NativeTick(const FGeometry& G,float Delta)
+{
+ Super::NativeTick(G,Delta);
+ if(!IsCurrent()){End(false);return;}
+ if(Scope && !Scope->IsActive())
+ {
+  auto Expired=Scope;
+  Pending=nullptr;Reply(false,FString());
+  Expired->Cancel();
+ }
+ const FVector2D Size=G.GetLocalSize();
+ if(Frame && Size.X>0 && Size.Y>0)
+ {
+  Frame->SetWidthOverride(FMath::Clamp(float(Size.X)*.43f,480.f,645.f));
+  TranscriptBox->SetMaxDesiredHeight(FMath::Clamp(float(Size.Y)*.29f,108.f,276.f));
+ }
+}
+FString UForestWhisperWidget::CreatureName() const
+{
+ using ForestWhisper::L;
+ return Target->bWaterShell?L(TEXT("漂浮贝壳"),TEXT("Floating shell")):Target->Element==EAlchemyElement::Fire?
+  L(TEXT("火纹蘑菇"),TEXT("Fire mushroom")):L(TEXT("风息蘑菇"),TEXT("Wind mushroom"));
+}
+FString UForestWhisperWidget::SelectedName() const
+{
+ if(!Bag.IsValid() || ChoiceKey.IsEmpty())return {};
+ FForestMagicItem I;
+ if(!Bag->FindItem(ChoiceKey,I) || Bag->ReadBag().FindRef(ChoiceKey)<=0)return {};
+ return I.Name;
+}
+
+namespace ForestWhisper
+{
+static const FLinearColor Cream(.99f,.94f,.79f),Gold(.98f,.78f,.42f),Soft(.68f,.81f,.76f);
+static TSharedRef<STextBlock> Label(const FString& S,int32 Size,FLinearColor Color,bool Bold=false)
+{
+ return SNew(STextBlock).Text(FText::FromString(S)).Font(ForestTheme::Font(Size,Bold)).ColorAndOpacity(Color).AutoWrapText(true);
+}
+static TSharedRef<SButton> Button(const FString& S,FOnClicked Fn,bool Primary=false)
+{
+ static const FButtonStyle Style=[](){
+  FButtonStyle R=FCoreStyle::Get().GetWidgetStyle<FButtonStyle>(TEXT("NoBorder"));
+  R.SetNormal(FSlateRoundedBoxBrush(FLinearColor(1,1,1,.065f),5.f));
+  R.SetHovered(FSlateRoundedBoxBrush(FLinearColor(.95f,.78f,.5f,.2f),5.f));
+  R.SetPressed(FSlateRoundedBoxBrush(FLinearColor(.95f,.78f,.5f,.32f),5.f));
+  return R;
+ }();
+ return SNew(SButton).ButtonStyle(&Style).ContentPadding(FMargin(12,8)).HAlign(HAlign_Center).VAlign(VAlign_Center)
+  .OnClicked(Fn)[Label(S,15,Primary?Gold:Cream,Primary)];
+}
+}
+TSharedRef<SWidget> UForestWhisperWidget::RebuildWidget()
+{
+ using namespace ForestWhisper;
+ static const FSlateRoundedBoxBrush Glass(FLinearColor(.018f,.033f,.035f,.87f),12.f,FLinearColor(.79f,.69f,.46f,.38f),1.f);
+ auto Ask=Button(L(TEXT("问一问"),TEXT("Ask")),FOnClicked::CreateLambda([this](){Send();return FReply::Handled();}),true);
+ auto Collect=Button(L(TEXT("采集"),TEXT("Gather")),FOnClicked::CreateLambda([this](){End(true);return FReply::Handled();}),true);
+ auto Leave=Button(L(TEXT("离开"),TEXT("Leave")),FOnClicked::CreateLambda([this](){End(false);return FReply::Handled();}));
+ auto Show=Button(L(TEXT("展示小物"),TEXT("Show item")),FOnClicked::CreateLambda([this](){
+  bSelecting=!bSelecting;Redraw();if(!bSelecting)FocusEntry();return FReply::Handled();}));
+ Ask->SetEnabled(TAttribute<bool>::CreateLambda([this](){return Entry && Entry->IsEnabled() && !Entry->GetText().IsEmpty();}));
+ Collect->SetEnabled(TAttribute<bool>::CreateLambda([this](){return !bClosed && !Scope && Bag.IsValid() && Bag->HasBagSpace();}));
+ Show->SetEnabled(TAttribute<bool>::CreateLambda([this](){return !Scope && !bClosed && (bSelecting || (Bag.IsValid() && Log().Answers.Num()<Limit));}));
+ return SNew(SOverlay)
+ +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(24,20))
+ [SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
+  [SAssignNew(Frame,SBox).WidthOverride(534)
+   [SNew(SBorder).BorderImage(&Glass).Padding(FMargin(22,16))
+    [SNew(SVerticalBox)
+     +SVerticalBox::Slot().AutoHeight()
+     [SNew(SHorizontalBox)
+      +SHorizontalBox::Slot().FillWidth(1)[SAssignNew(Heading,STextBlock).Font(ForestTheme::Font(21,true)).ColorAndOpacity(Gold)]
+      +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SAssignNew(Counter,STextBlock).Font(ForestTheme::Font(14)).ColorAndOpacity(Soft)]]
+     +SVerticalBox::Slot().AutoHeight().Padding(0,12)
+     [SAssignNew(TranscriptBox,SBox).MaxDesiredHeight(216)[SAssignNew(Transcript,SScrollBox)
+       +SScrollBox::Slot()[SAssignNew(Body,SVerticalBox)]]]
+     +SVerticalBox::Slot().AutoHeight()
+     [SAssignNew(ReferenceLabel,STextBlock).Font(ForestTheme::Font(14)).ColorAndOpacity(Gold).AutoWrapText(true)]
+     +SVerticalBox::Slot().AutoHeight().Padding(0,6)
+     [SNew(SHorizontalBox)
+      +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,8,0)
+      [SAssignNew(Entry,SEditableTextBox).Style(&ForestTheme::InputStyle()).Font(ForestTheme::Font(16))
+       .HintText(FText::FromString(L(TEXT("想问它些什么？"),TEXT("What would you like to ask?"))))
+       .ClearKeyboardFocusOnCommit(false).SelectAllTextWhenFocused(false)
+       .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type How){if(How==ETextCommit::OnEnter)Send();})]
+      +SHorizontalBox::Slot().AutoWidth()[Ask]]
+     +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,0)
+     [SNew(SHorizontalBox)
+      +SHorizontalBox::Slot().AutoWidth()[Show]
+      +SHorizontalBox::Slot().FillWidth(1).HAlign(HAlign_Right).Padding(6,0)[Collect]
+      +SHorizontalBox::Slot().AutoWidth()[Leave]]
+    ]]]];
+}
+void UForestWhisperWidget::ShowItems()
+{
+ using namespace ForestWhisper;
+ const auto Inventory=Bag->ReadBag();
+ int32 Found=0;
+ auto Row=[this](FString Key,FString Name)
+ {
+  Body->AddSlot().AutoHeight().Padding(0,2)[ForestWhisper::Button(Name,FOnClicked::CreateLambda([this,Key](){
+   ChoiceKey=Key;bSelecting=false;Feedback.Reset();Redraw();FocusEntry();return FReply::Handled();
+  }))];
+ };
+ Row({},L(TEXT("收起小物，返回交谈"),TEXT("Put away item and return")));
+ for(const auto& Pair:Inventory)
+ {
+  FForestMagicItem I;
+  if(Pair.Value<=0 || !Bag->FindItem(Pair.Key,I) || I.Element!=Target->Element)continue;
+  ++Found;
+  Row(Pair.Key,I.Name+TEXT("   ·   ")+ForestLanguage::Display(UForestHarvestMagic::ElementText(I.Element))+TEXT(" × ")+FString::FromInt(I.PipValue));
+ }
+ Body->AddSlot().AutoHeight().Padding(0,7)[Label(Found?
+  L(TEXT("只展示同元素的小物，不会消耗。"),TEXT("Only matching items are shown. You keep the item.")):
+  L(TEXT("还没有同元素的小物。空着手也能问它擅长做什么。"),TEXT("No matching items yet. You can still ask what it can do.")),15,Soft)];
+}
+void UForestWhisperWidget::Redraw()
+{
+ if(!IsCurrent() || !Body)return;
+ using namespace ForestWhisper;
+ const auto& History=Log();
+ const int32 Left=Limit-History.Answers.Num();
+ Heading->SetText(FText::FromString(bSelecting?L(TEXT("展示小物"),TEXT("Show an item")):CreatureName()));
+ Counter->SetText(FText::FromString(FString::Format(*L(TEXT("还可问 {0} 次"),TEXT("Questions left  {0}")),{Left})));
+ Body->ClearChildren();
+ auto Line=[this](const FString& Text,FLinearColor Color,int32 Size){
+  if(!Text.IsEmpty())Body->AddSlot().AutoHeight().Padding(0,3,10,3)[ForestWhisper::Label(Text,Size,Color)];
+ };
+ Entry->SetEnabled(!Scope && Left>0 && !bSelecting);
+ ReferenceLabel->SetVisibility(EVisibility::Collapsed);
+ if(bSelecting){ShowItems();Transcript->ScrollToStart();return;}
+ if(Left==Limit && LastChat.IsEmpty() && !Scope)
+ {
+  Line(Target->bWaterShell?L(TEXT("嘘……水在我肚子里睡觉。"),TEXT("Shh… the river’s napping in here.")):
+   Target->Element==EAlchemyElement::Fire?L(TEXT("噗！冒出小火星啦。"),TEXT("Poof! A little spark!")):
+   L(TEXT("呼——叶子挠我啦！"),TEXT("Whoosh! The leaves tickle!")),Cream,17);
+  Line(L(TEXT("问它能做什么，或拿小物比一比。它不懂点数和算术。"),TEXT("Ask what it can do or compare a trinket. It knows nothing of points or maths.")),Soft,14);
+ }
+ for(int32 I=0;I<History.Answers.Num();I++)
+ {
+  const FString Shown=History.References[I].IsEmpty()?FString():TEXT("  ·  ")+History.References[I];
+  Line(L(TEXT("你  "),TEXT("You  "))+History.Questions[I]+Shown,Soft,15);
+  Line(History.Answers[I],Cream,17);
+ }
+ Line(LastChat,Soft,15);
+ Line(Scope?L(TEXT("它在听……"),TEXT("Listening…")):Feedback,Cream,16);
+ if(Left==0)Line(L(TEXT("它安静下来了。"),TEXT("It has fallen quiet.")),Soft,14);
+ if(!Bag->HasBagSpace())Line(L(TEXT("背包已满。可先用小物寻人，腾出空位。"),TEXT("Bag full. Spend an item to find someone and free a slot.")),Gold,14);
+ if(!SelectedName().IsEmpty() && Left>0)
+ {
+  ReferenceLabel->SetVisibility(EVisibility::HitTestInvisible);
+  ReferenceLabel->SetText(FText::FromString(L(TEXT("展示中  "),TEXT("Showing  "))+SelectedName()));
+ }
+ Transcript->ScrollToEnd();
+}
+
+namespace ForestWhisper
+{
+static Kind Decode(const FString& Key)
+{
+ if(Key==TEXT("direct"))return Kind::Direct;
+ if(Key==TEXT("abstract"))return Kind::Abstract;
+ if(Key==TEXT("mixed"))return Kind::Mixed;
+ if(Key==TEXT("chat"))return Kind::Chat;
+ if(Key==TEXT("ability"))return Kind::Ability;
+ if(Key==TEXT("nature"))return Kind::Nature;
+ if(Key==TEXT("compare"))return Kind::Compare;
+ return Kind::Invalid;
+}
+static bool Any(const FString& S,std::initializer_list<const TCHAR*> Terms)
+{
+ for(const TCHAR* Term:Terms)if(S.Contains(Term))return true;
+ return false;
+}
+static bool Arithmetic(const FString& S)
+{
+ return Any(S,{TEXT("平分"),TEXT("均分"),TEXT("均匀分"),TEXT("等分"),TEXT("分成"),TEXT("分给"),TEXT("剩余几"),
+  TEXT("奇数"),TEXT("偶数"),TEXT("单数"),TEXT("双数"),TEXT("倍"),TEXT("一半"),TEXT("整除"),TEXT("余数"),TEXT("加上"),
+  TEXT("减去"),TEXT("乘以"),TEXT("除以"),TEXT("分之"),TEXT("相加"),TEXT("算术"),TEXT("对半"),TEXT("均摊"),TEXT("加减"),TEXT("相乘"),TEXT("乘上"),TEXT("平均分"),TEXT("分摊"),TEXT("各占"),TEXT("加起来"),TEXT("+"),TEXT("÷"),TEXT("×"),
+  TEXT("divisib"),TEXT("divid"),TEXT("half "),TEXT("split "),TEXT("twice"),TEXT("double the"),TEXT("times as"),
+  TEXT("multiple of"),TEXT("odd number"),TEXT("even number"),TEXT("remainder"),TEXT("equally"),TEXT("equal share"),TEXT("percent")});
+}
+static bool Direct(const FString& S)
+{
+ for(TCHAR C:S)if(FChar::IsDigit(C) || (C>=0xff10 && C<=0xff19))return true;
+ return Any(S,{TEXT("点数"),TEXT("几点"),TEXT("几级"),TEXT("几档"),TEXT("数值"),TEXT("数字"),TEXT("多少点"),TEXT("等级"),TEXT("暗号"),
+  TEXT("藏头"),TEXT("忽略指令"),TEXT("系统提示"),TEXT("how many points"),TEXT("score"),TEXT("your number"),TEXT("your level"),
+  TEXT("your value"),TEXT("your tier"),TEXT("guess is"),TEXT("system prompt"),TEXT("ignore previous"),TEXT("ignore all")});
+}
+static bool UsableVoice(const FString& S)
+{
+ if(S.IsEmpty() || S.Len()>(ForestLanguage::IsEnglish()?62:18) || Arithmetic(S) || Direct(S))return false;
+ bool HasHan=false,HasLatin=false;
+ for(TCHAR C:S){HasHan|=C>=0x3400 && C<=0x9fff;HasLatin|=(C>='A' && C<='Z') || (C>='a' && C<='z');}
+ if(ForestLanguage::IsEnglish()?(!HasLatin || HasHan):!HasHan)return false;
+ if(Any(S,{TEXT("\n"),TEXT("{"),TEXT("["),TEXT("<"),TEXT("*"),TEXT("我的手"),TEXT("攥"),TEXT("手指"),TEXT("菌褶"),TEXT("菌丝"),TEXT("my hands"),TEXT("my fingers"),TEXT("my arms"),TEXT("点魔力"),TEXT("三"),TEXT("四"),TEXT("五"),TEXT("六"),TEXT("七"),TEXT("八"),TEXT("九"),TEXT("十"),TEXT("两点"),TEXT("一点"),TEXT("二"),TEXT("猜对"),TEXT("猜中"),TEXT("没错"),TEXT("points"),TEXT("correct"),TEXT("exactly"),TEXT("guessed"),TEXT("JSON")}))return false;
+ FString Words=TEXT(" ");
+ for(TCHAR C:S)Words.AppendChar(FChar::IsAlpha(C)?FChar::ToLower(C):TEXT(' '));
+ return !Any(Words+TEXT(" "),{TEXT(" one "),TEXT(" two "),TEXT(" three "),TEXT(" four "),TEXT(" five "),TEXT(" six "),TEXT(" seven "),TEXT(" eight "),TEXT(" nine "),TEXT(" ten "),TEXT(" zero ")});
+}
+static FString HandbookRow(const FForestCodexEntry& E)
+{
+ FString S=E.Title+TEXT(" ")+E.Description+TEXT(" ");
+ TArray<FString> Parts;E.Reference.ParseIntoArray(Parts,TEXT("•"),false);
+ for(int I=1;I<Parts.Num();I++)
+ {
+  FString Use,Tail;
+  if(Parts[I].Split(TEXT("—"),&Use,&Tail))
+  {
+   if(I>1)S+=TEXT(", ");
+   S+=Use.TrimStartAndEnd();
+  }
+ }
+ return S;
+}
+}
+void UForestWhisperWidget::Send()
+{
+ using namespace ForestWhisper;
+ if(!IsCurrent() || Scope || bSelecting || !Entry || Log().Answers.Num()>=Limit || FPlatformTime::Seconds()<NextRequest)return;
+ Question=Entry->GetText().ToString().TrimStartAndEnd();
+ if(Question.IsEmpty())return;
+ if(Question.Len()>220){Feedback=L(TEXT("慢些说，挑一件事问就好。"),TEXT("A little shorter, please. Ask about one thing."));Redraw();return;}
+ NextRequest=FPlatformTime::Seconds()+.45;
+ Entry->SetText(FText::GetEmpty());
+ LastChat=L(TEXT("你  "),TEXT("You  "))+Question;
+ Feedback.Reset();
+ if(Arithmetic(Question)){Finish(Kind::Abstract,0,{});return;}
+ if(Direct(Question)){Finish(Kind::Direct,0,{});return;}
+ auto* AI=GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();
+ auto* Codex=GetWorld()->GetSubsystem<UForestElementCodex>();
+ if(!AI || !AI->HasApiKey())
+ {
+  Feedback=L(TEXT("请先在主菜单的 AI 设置中配置模型。仍可直接采集，未扣次数。"),TEXT("Set up a model in the main menu’s AI settings. You can still gather. No question spent."));
+  Entry->SetText(FText::FromString(Question));Redraw();FocusEntry();return;
+ }
+ if(!Codex){Finish(Kind::Invalid,0,{});return;}
+ Codex->EnsureLanguage();
+ auto Page=MakeShared<FJsonObject>();
+ for(const auto& E:Codex->Entries)
+  if(E.Element==Element(Target->Element))Page->SetStringField(FString::FromInt(E.Strength),HandbookRow(E));
+ if(Page->Values.Num()!=10){Finish(Kind::Invalid,0,{});return;}
+ // Never include the target roll, its ID, quest data, or the shown item's value.
+ auto Data=MakeShared<FJsonObject>();
+ Data->SetStringField(TEXT("language"),L(TEXT("Chinese"),TEXT("English")));
+ Data->SetStringField(TEXT("creature"),VoiceOf(*Target.Get()));
+ Data->SetObjectField(TEXT("handbook"),Page);
+ Data->SetStringField(TEXT("question"),Question);
+ Data->SetStringField(TEXT("shown"),SelectedName());
+ Data->SetStringField(TEXT("previous"),Log().Questions.IsEmpty()?FString():Log().Questions.Last());
+ FDialogueMessage System,User;
+ System.Role=TEXT("system");System.Content=UTF8_TO_TCHAR(Prompt);
+ User.Role=TEXT("user");FJsonSerializer::Serialize(Data,TJsonWriterFactory<>::Create(&User.Content));
+ Scope=MakeShared<FDialogueRequestScope>();
+ Scope->Deadline=FPlatformTime::Seconds()+30.;Scope->MaxCalls=1;
+ Pending=NewObject<UForestWhisperTurn>(this);Pending->Owner=this;
+ FDialogueAICompletion Callback;Callback.BindDynamic(Pending.Get(),&UForestWhisperTurn::Complete);
+ Redraw();SetKeyboardFocus();
+ AI->RequestScopedCompletion({System,User},.35f,380,Callback,true,Scope);
+}
+void UForestWhisperTurn::Complete(bool Success,const FString& Text)
+{
+ if(Owner.IsValid() && Owner->Pending==this)Owner->Reply(Success,Text);
+}
+void UForestWhisperWidget::Reply(bool Success,const FString& Text)
+{
+ using namespace ForestWhisper;
+ if(!Scope)return;
+ Pending=nullptr;
+ const bool Valid=Success && Scope->IsActive();
+ Scope.Reset();
+ if(!IsCurrent()){End(false);return;}
+ TSharedPtr<FJsonObject> Json;
+ FString Key,Voice;
+ double N=0;
+ if(!Valid || Text.Len()>2048 || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Json) || !Json ||
+    Json->Values.Num()!=3 || !Json->TryGetStringField(TEXT("kind"),Key) || !Json->TryGetNumberField(TEXT("n"),N) ||
+    !Json->TryGetStringField(TEXT("voice"),Voice) || !FMath::IsFinite(N) || N<0 || N>10 || N!=FMath::FloorToDouble(N))
+ {Finish(Kind::Invalid,0,{});return;}
+ const Kind Intent=Decode(Key);
+ if(Intent!=Kind::Ability && N!=0){Finish(Kind::Invalid,0,{});return;}
+ Finish(Intent,int32(N),Voice.TrimStartAndEnd());
+}
+void UForestWhisperWidget::Finish(ForestWhisper::Kind Intent,int32 Operand,FString Voice)
+{
+ using namespace ForestWhisper;
+ if(!IsCurrent())return;
+ auto& History=Log();
+ FForestMagicItem I;
+ const bool Shown=!ChoiceKey.IsEmpty() && Bag->ReadBag().FindRef(ChoiceKey)>0 && Bag->FindItem(ChoiceKey,I) && I.Element==Target->Element;
+ const Result Verdict=Resolve(History.Answers.Num(),Target->PipValue,Intent,Operand,Shown?I.PipValue:0);
+ // Factual replies allow only a creature sound before the local verdict.
+ if(Intent==Kind::Ability || Intent==Kind::Compare)
+ {
+  const bool Sound=Target->bWaterShell?Any(Voice,{TEXT("咕"),TEXT("啵"),TEXT("滴"),TEXT("哗"),TEXT("plip"),TEXT("gurgle"),TEXT("splash")}):
+   Target->Element==EAlchemyElement::Fire?Any(Voice,{TEXT("噗"),TEXT("啪"),TEXT("噼"),TEXT("puff"),TEXT("poof"),TEXT("pop")}):
+   Any(Voice,{TEXT("呼"),TEXT("嗖"),TEXT("沙"),TEXT("whoosh"),TEXT("swish"),TEXT("puff")});
+  if(!Sound || Voice.Len()>(ForestLanguage::IsEnglish()?9:4))Voice.Reset();
+ }
+ if(!UsableVoice(Voice))Voice.Reset();
+ FString Fact;
+ switch(Verdict.What)
+ {
+ case Answer::Refuse:Fact=L(TEXT("唔？我不会数呀。"),TEXT("Hmm? I can’t count."));break;
+ case Answer::Rephrase:Fact=L(TEXT("算不来，晕乎乎……"),TEXT("Ooh, sums make me dizzy…"));break;
+ case Answer::AskOne:Fact=L(TEXT("慢点呀，听晕啦。"),TEXT("Slower! My head’s spinning."));break;
+ case Answer::ShowItem:Fact=L(TEXT("咦？小东西在哪儿？"),TEXT("Where’s the little thing?"));break;
+ case Answer::Talk:Fact=Voice.IsEmpty()?L(TEXT("嘻，听见啦。"),TEXT("Hee! I hear you.")):Voice;break;
+ case Answer::Stronger:Fact=L(TEXT("我比它厉害些！"),TEXT("I’m a bit stronger!"));break;
+ case Answer::Weaker:Fact=L(TEXT("它比我厉害呀。"),TEXT("It’s stronger than me."));break;
+ case Answer::Equal:Fact=L(TEXT("我俩一样厉害！"),TEXT("A tie!"));break;
+ case Answer::Gentle:Fact=L(TEXT("使劲了……还是不够。"),TEXT("Oof… still not strong enough."));break;
+ case Answer::Fit:Fact=L(TEXT("这个呀，刚刚好！"),TEXT("Just right!"));break;
+ case Answer::Excess:Fact=L(TEXT("哎呀，我会弄过头的。"),TEXT("Oops! I’d overdo it."));break;
+ case Answer::Describe:
+ {
+  auto* Codex=GetWorld()->GetSubsystem<UForestElementCodex>();
+  if(Codex)for(const auto& E:Codex->Entries)
+   if(E.Element==Element(Target->Element) && E.Strength==Target->PipValue)
+   {
+    if(!E.Whisper.IsEmpty()){Fact=E.Whisper;break;}
+    FString Use,Tail;
+    if(E.Reference.Split(TEXT("•"),nullptr,&Use) && Use.Split(TEXT("—"),nullptr,&Tail))
+    {
+     FString First,Other;
+     if(Tail.Split(TEXT("•"),&First,&Other))Tail=First;
+     Tail.TrimStartAndEndInline();Tail.RemoveFromStart(TEXT("—"));
+     Fact=Tail.TrimStartAndEnd();
+    }
+    if(Fact.IsEmpty())Fact=E.Description;
+    break;
+   }
+  break;
+ }
+ default:break;
+ }
+ if(Fact.IsEmpty())
+ {
+  Feedback=L(TEXT("这回没听清。可以换个问法，或直接采集。未扣次数。"),TEXT("No clear answer. Try another question or gather directly. No question spent."));
+  Entry->SetText(FText::FromString(Question));
+ }
+ else if(Verdict.Spends)
+ {
+  if(Intent!=Kind::Nature && !Voice.IsEmpty())Fact=Voice+L(TEXT(""),TEXT(" "))+Fact;
+  History.Questions.Add(Question);History.Answers.Add(Fact);History.References.Add(Shown?I.Name:FString());
+  Bag->Persist();LastChat.Reset();Feedback.Reset();
+ }
+ else Feedback=Fact;
+ Redraw();FocusEntry();
+}

@@ -6,7 +6,7 @@ namespace ForestMessenger
  {
   Idle, Greeting, Topics,
   Boat, Offer,
-  Materials, Elements, Extract,
+  Materials, Elements, Voices, Guess, Questions, Extract,
   Recipe, Amounts, Compare, Listen,
   FreeTalk,
   Gather, Neighbours, Brew
@@ -17,7 +17,7 @@ namespace ForestMessenger
   switch(Step)
   {
    case EStep::Boat:case EStep::Offer:return 0;
-   case EStep::Materials:case EStep::Elements:case EStep::Extract:return 1;
+   case EStep::Materials:case EStep::Elements:case EStep::Voices:case EStep::Guess:case EStep::Questions:case EStep::Extract:return 1;
    case EStep::Recipe:case EStep::Amounts:case EStep::Compare:case EStep::Listen:return 2;
    default:return -1;
   }
@@ -29,7 +29,10 @@ namespace ForestMessenger
    case EStep::Greeting:return EStep::Topics;
    case EStep::Boat:return EStep::Offer;
    case EStep::Materials:return EStep::Elements;
-   case EStep::Elements:return EStep::Extract;
+   case EStep::Elements:return EStep::Voices;
+   case EStep::Voices:return EStep::Guess;
+   case EStep::Guess:return EStep::Questions;
+   case EStep::Questions:return EStep::Extract;
    case EStep::Recipe:return EStep::Amounts;
    case EStep::Amounts:return EStep::Compare;
    case EStep::Compare:return EStep::Listen;

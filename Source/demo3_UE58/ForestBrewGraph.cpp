@@ -93,7 +93,7 @@ int32 SForestBrewGraph::OnPaint(const FPaintArgs&,const FGeometry& G,const FSlat
     if(R==0||R>=1)continue;
     TArray<FVector2f> Points;
     for(int32 N=0;N<=48;++N){const double T=N*2*PI/48;Points.Add(FVector2f(Pot+FVector2D(85*R*FMath::Cos(T),14*R*FMath::Sin(T))));}
-    FLinearColor Ripple=Item.Color;Ripple.A=float(1.-R);
+    FLinearColor Ripple(.87f,.58f,1.f);Ripple.A=float(1.-R);
     FSlateDrawElement::MakeLines(Out,Layer+5,G.ToPaintGeometry(),Points,ESlateDrawEffect::None,Ripple,true,1.6f);
    }
   }

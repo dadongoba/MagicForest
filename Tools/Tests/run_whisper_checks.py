@@ -1,0 +1,41 @@
+"""Offline checks. Does not start Unreal, read credentials or make HTTP requests."""
+from pathlib import Path
+import json,re,tempfile,subprocess
+root=Path(__file__).resolve().parents[2]
+src=root/'Source/demo3_UE58'
+def code(name):
+    return (src/(name+'.cpp')).read_text()
+ui=code('ForestWhisperWidget')
+h=code('ForestHarvestMagic')
+region=code('ForestElementRegions')
+for suffix in ['', '.en']:
+    rows=json.loads((root/'Config'/('ForestElementCodex'+suffix+'.json')).read_text())['entries']
+    assert {(x['element'],x['strength']) for x in rows}=={(e,n) for e in ('fire','wind','water') for n in range(1,11)}
+    assert len(set(x['whisper'] for x in rows))==30
+    for row in rows:
+        line=row['whisper']
+        assert bool(re.search('[\u4e00-\u9fff]',line))==bool(not suffix)
+        assert not re.search(r'\d|点数|均分|平分|奇数|偶数|倍数|points|divisible|divide|multiple of',line)
+payload=ui.split('void UForestWhisperWidget::Send()')[1].split('void UForestWhisperTurn::Complete')[0]
+assert 'RequestScopedCompletion(' in payload
+assert not any(key in payload for key in ('PipValue','ResourceId','Commission','E.Whisper','Adjust('))
+assert 'Scope->Cancel()' in ui and 'Owner->Pending==this' in ui
+assert 'Target->ResourceId!=Resource' in ui and 'Target->ValueDay!=Day' in ui
+assert 'Ledger->WhisperDay!=R->ValueDay' in ui and 'Whispers.FindOrAdd(Resource)' in ui
+assert 'Log().Answers.Num()>=Limit' in ui and 'else if(Verdict.Spends)' in ui and 'Bag->Persist()' in ui
+assert 'I.Element==Target->Element' in ui and 'Bag->ReadBag().FindRef(ChoiceKey)>0' in ui
+assert 'Adjust(' not in ui and 'BeginGather(R)' in ui and 'GrantRegionalMaterial(' not in ui
+assert 'EKeys::Q' in h and 'Q Talk' in region and 'Q 交谈' in region
+assert 'EKeys::LeftMouseButton' in code('ForestIsometricPlayer')
+assert '!Bag->HasBagSpace()' in code('ForestPlayerActions') and '!HasBagSpace()' in h
+assert 'CurrentDay<=1?BagCapacityDay1:CurrentDay==2?BagCapacityDay2:BagCapacityDay3' in (src/'ForestElementRegions.h').read_text()
+assert 'CanSpeakToResource()' in ui and 'View->RefreshGameplayInput()' in ui
+assert 'EStep::Questions' in code('ForestNPCDialogueSubsystem') and '不能建议玩家这么问' in code('ForestNPCDialogueSubsystem')
+assert 'PipValue' not in region.split('::GetHarvestHint(')[1].split('\n}')[0]
+assert 'Kind::Divide' not in ui and 'Kind::Odd' not in ui
+print("PASS 60 codex clues, static checks of request contents, session keys, cancellation, costs, inputs and harvest path")
+with tempfile.TemporaryDirectory() as tmp:
+    for test in ('ForestWhisperTests','ForestMessengerLessonTests'):
+        exe=Path(tmp)/test
+        subprocess.run(['clang++','-std=c++17','-I',str(src),'-I',str(root/'Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Public'),str(root/'Tools/Tests'/(test+'.cpp')),'-o',str(exe)],check=True)
+        subprocess.run([str(exe)],check=True)

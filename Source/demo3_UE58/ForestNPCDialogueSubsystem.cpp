@@ -211,6 +211,10 @@ FString UForestNPCDialogueSubsystem::MessengerHint() const
  const auto L=ForestLanguage::Pick;
  switch(Lesson)
  {
+  case EStep::Guess:return L(TEXT("它们不会报出点数，也不会确认猜测。直接问数不会用掉提问机会。"),
+     TEXT("They won’t reveal a number or confirm a guess. Asking for one costs no question."));
+  case EStep::Questions:return L(TEXT("靠近按 Q 交谈。每个采集物每天回答两个线索问题。问它能做什么，或展示一件同元素的小物比较强弱。问点数、猜数字和算术题都不计次。"),
+     TEXT("Press Q nearby. Each creature answers two clue questions a day. Ask what it can do or show an item of the same element. Numbers, guesses and maths don't count."));
   case EStep::Extract:return L(TEXT("靠近蘑菇或贝壳，按 E 采集。按 B 查看获得的物品和元素属性。"),
     TEXT("Press E near a mushroom or shell to gather it. Press B to see the item and its element."));
   case EStep::Listen:return L(TEXT("按 J 打开魔法书，查阅三种元素在不同强度下的性质与用途。"),
@@ -232,7 +236,10 @@ FString UForestNPCDialogueSubsystem::MessengerQuestion() const
   case EStep::Topics:return Topics.Complete()?L(TEXT("开始自由交谈"),TEXT("Talk freely")):FString();
   case EStep::Boat:return L(TEXT("那今天的信岂不是送不成了？"),TEXT("Does that mean you can’t deliver today’s letters?"));
   case EStep::Materials:return L(TEXT("蘑菇和贝壳都可以拿来调药？"),TEXT("I can brew potions with mushrooms and shells?"));
-  case EStep::Elements:return L(TEXT("要怎么把这些力量取出来呢？"),TEXT("How do I get the magic out?"));
+  case EStep::Elements:return L(TEXT("可它们长得那么像，我怎么知道哪一个更合适呢？"),TEXT("They look so alike. How can I tell which one I need?"));
+  case EStep::Voices:return L(TEXT("那我直接问它有多少点魔力，不就好了？"),TEXT("Couldn’t I just ask how many points of magic it has?"));
+  case EStep::Guess:return L(TEXT("那我该问些什么？"),TEXT("What should I ask, then?"));
+  case EStep::Questions:return L(TEXT("那要怎么把这些力量取出来呢？"),TEXT("How do I get the magic out?"));
   case EStep::Recipe:return L(TEXT("也就是说，我得自己判断该用哪些元素？"),TEXT("So it’s up to me to work out which elements to use?"));
   case EStep::Amounts:return L(TEXT("可我怎么知道，多大的风才合适？"),TEXT("How can I tell how much wind is enough?"));
   case EStep::Compare:return L(TEXT("看来，调药之前还得先学会听人说话。"),TEXT("I suppose the first thing a witch learns is how to listen."));
@@ -271,6 +278,15 @@ FString UForestNPCDialogueSubsystem::MessengerLine() const
   case EStep::Elements:
    return L(TEXT("准确地说，是藏在它们里面的元素。\n这片森林里有三种元素，火、风和水。不同的蘑菇和贝壳，蕴含的元素各不相同。即使是同一种元素，力量也有强有弱。"),
             TEXT("Well, you use the elements inside them.\nThere are three in these woods. Fire, Wind and Water. Different mushrooms and shells hold different elements. Even two of the same element can be quite different in strength."));
+  case EStep::Voices:
+   return L(TEXT("问问它们呀！\n……你怎么这样看着我？你可是个女巫！听说女巫连河底的贝壳在嘀咕些什么都听得懂。我倒是试过好几回，可惜它们从来不搭理我。"),
+    TEXT("Ask them!\n…Why are you looking at me like that? You’re a witch! I hear witches can even make out what the shells mutter on the riverbed. I’ve tried a few times. They never say a word to me."));
+  case EStep::Guess:
+   return L(TEXT("哪有这么容易！蘑菇又没读过女巫的魔法书，哪知道你们是怎么给魔力划分等级的？\n不过，它们倒是很清楚自己有多大的本事。至于换算成多少点魔力，就得靠你自己琢磨啦。"),
+    TEXT("If only! Mushrooms don’t read spellbooks. How would they know the scale witches use?\nThey know what they can do, though. You’ll have to work out the points yourself."));
+  case EStep::Questions:
+   return L(TEXT("想知道一株蘑菇里藏着多大的风，就问它能不能吹起一只风筝，或者能不能把树上的苹果吹下来。\n手边有件同样藏着风的小物，也可以拿给它瞧瞧，问问谁的本事更大。可得挑着问，它们答上两件事就不肯再开口啦。"),
+    TEXT("Want to know how much wind a mushroom holds? Ask if it could lift a kite, or shake an apple off a tree.\nIf you’ve got a trinket that holds wind, show it and ask which of them is stronger. Choose carefully, though. After two answers, they clam up!"));
   case EStep::Extract:
    return L(TEXT("你不是带着一本魔法书吗？听说女巫采集的时候，魔法书会把里面的元素提炼出来，变成一件小小的魔法物品。\n至于会变成什么……我倒是一直挺好奇的。下次有机会，让我也瞧瞧吧！"),
             TEXT("You’ve got a spellbook with you, haven’t you? I hear that when a witch gathers something, her book draws out the element and turns it into a little magical object.\nI’ve always wondered what those look like… Show me one sometime, will you?"));
@@ -291,8 +307,8 @@ FString UForestNPCDialogueSubsystem::MessengerLine() const
             TEXT("Well, I’ve talked so much I nearly forgot about my boat!\nIs there anything else you’d like to know before you decide?"));
   case EStep::Gather:
    return (Night?L(TEXT("要是还缺材料，"),TEXT("If you still need supplies, ")):L(TEXT("趁天还亮，"),TEXT("While there’s daylight, ")))+
-    L(TEXT("去风符文石旁找找风息蘑菇。走近按 E，魔法书就会把蘑菇里的风炼成一件小物。按 B 翻翻背包，它就在里面。"),
-      TEXT("look for Wind mushrooms by the Wind runestone. Step close and press E. Your spellbook will draw the wind into a little keepsake. Press B to find it in your bag."));
+    L(TEXT("去风符文石旁找找风息蘑菇吧。记得先和它们聊聊，说不定就能找到适合我那条小船的风。你的背包可别一下子就装满啦，给别的药也留点地方！"),
+      TEXT("look for wind mushrooms by the wind runestone. Have a word with them first. One might have just the breeze my boat needs! Leave a little room in your bag for the other potions, too."));
   case EStep::Neighbours:
   {
    const auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();
@@ -499,7 +515,7 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
  {
   Prompt+=TEXT("\n【初次带路】你是送信的 Fawnia。对方刚住进小屋。用对方的语言，像带一位新邻居上手一样交谈。只回答她眼下问的事，必要时顺带给一个能马上做的动作。不要逐条念教程，不重复开场，不打断闲聊。")
    TEXT("问你的船怎么了，按本轮获准的委托线索描述小船、帆和所需的风，让她自己对照魔法书，绝不说目标数字。问怎样帮忙，先说可以在交谈中答应帮忙，只有登记成功才说已接下。")
-   TEXT("首次接取成功时，另有带路对话紧随其后，你只需简短回应她刚才说的话。平时问采集，去风符文石附近找风息蘑菇，走近后按 E，魔法书会把元素炼成小物，按 B 可以看。没问清的事可以继续问，别替她选档。")
+   TEXT("首次接取成功时，另有带路对话紧随其后，你只需简短回应她刚才说的话。问采集时，指路去风符文石找风息蘑菇。女巫靠近按 Q 可先和蘑菇或水中贝壳聊天，按 E 直接采集，按 B 查看小物。你自己听不懂它们。追问时才解释：每个采集物每天只答两个有效线索问题，它们不懂女巫的刻度，不回答数学题，包括平分、奇偶、数量、倍数或任何包装成故事的算术，不能建议玩家这么问。它们只凭体验说自己能做什么、魔力是什么感觉，或与展示的一件同元素小物比较强弱。展示不消耗小物。算术问题不计次。闲聊、直接问点数或猜数字都不计次，它们绝不会报数或确认猜测。不要声称知道具体任何一株的强度。背包容量有限。没问清的事可以继续问，别替她选档。")
    TEXT("问交付或时间，天黑前回小屋，等小地图旁出现月亮后靠近锅按 E，选委托调药并封瓶，不必把原料递给你。问怎样过夜，要完成今天所有仍有效的委托。没有问就不抢着解释后面的步骤。以上是玩法常识，不新增委托事实。");
  }
  Prompt+=TEXT("\n【本轮意图】\n")+Context->Intent;

@@ -338,6 +338,11 @@ bool UForestElementRegions::CollectResource(ACharacter* Character,bool Swimming,
  Resource->bCollected=true;Resource->SetActorHiddenInGame(true);Resource->SetActorEnableCollision(false);Resource->SetActorTickEnabled(false);
  return true;
 }
+AForestElementResource* UForestElementRegions::TalkTarget(const ACharacter* Character,bool Swimming) const
+{
+ auto* Target=Nearest(Character,230.f);
+ return CanHarvestResource(Character,Swimming,Target)?Target:nullptr;
+}
 FString UForestElementRegions::GetHarvestHint(const ACharacter* Character,bool Swimming) const
 {
  if(!bInitialized)return FString();
@@ -345,12 +350,15 @@ FString UForestElementRegions::GetHarvestHint(const ACharacter* Character,bool S
  if(!Daily || Daily->GetRegionalValueRules().Num()!=3)return ForestLanguage::Pick(TEXT("暂时无法采集。"),TEXT("Gathering unavailable."));
  if(const auto* Resource=Nearest(Character,300.f))
  {
+  if(Resource->bWaterShell && !Swimming)return ForestLanguage::Pick(TEXT("游近漂浮贝壳后按 E 采集"),TEXT("E Gather shell while swimming"));
+  if(!CanHarvestResource(Character,Swimming,Resource))return ForestLanguage::Pick(TEXT("再靠近一点"),TEXT("Move a little closer"));
+  if(auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>();H && !H->HasBagSpace())
+   return ForestLanguage::Pick(TEXT("Q 交谈 · 背包已满"),TEXT("Q Talk · Bag full"));
   if(Resource->bWaterShell)
-   return Swimming?ForestLanguage::Pick(TEXT("E 采集漂浮贝壳"),TEXT("E Gather floating shell")):
-    ForestLanguage::Pick(TEXT("游近漂浮贝壳后按 E 采集"),TEXT("E Gather shell while swimming"));
+   return ForestLanguage::Pick(TEXT("E 采集漂浮贝壳 · Q 交谈"),TEXT("E Gather floating shell · Q Talk"));
   return Resource->Element==EAlchemyElement::Fire?
-   ForestLanguage::Pick(TEXT("E 采集火纹蘑菇"),TEXT("E Gather fire mushroom")):
-   ForestLanguage::Pick(TEXT("E 采集风息蘑菇"),TEXT("E Gather wind mushroom"));
+   ForestLanguage::Pick(TEXT("E 采集火纹蘑菇 · Q 交谈"),TEXT("E Gather fire mushroom · Q Talk")):
+   ForestLanguage::Pick(TEXT("E 采集风息蘑菇 · Q 交谈"),TEXT("E Gather wind mushroom · Q Talk"));
  }
  if(Character)for(const auto& Region:Regions)if(FVector::DistSquared2D(Character->GetActorLocation(),Region.Center)<=FMath::Square(Region.Radius))
  {

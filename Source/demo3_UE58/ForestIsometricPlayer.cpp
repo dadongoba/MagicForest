@@ -161,6 +161,10 @@ void UForestIsometricPlayer::BeginPlay()
  if(Minimap){Minimap->SetVisibility(ESlateVisibility::HitTestInvisible);Minimap->AddToViewport(80);Minimap->UpdateMap(0);}
  UE_LOG(LogTemp,Log,TEXT("Forest isometric ready: %s, ChengYi mesh, inherited inventory preserved"),*C->GetName());
 }
+bool UForestIsometricPlayer::CanSpeakToResource() const
+{
+ return !MenuOpen() && !ActionBusy() && !bObserving && !(Minimap && Minimap->bOverview);
+}
 bool UForestIsometricPlayer::MenuOpen() const
 {
  if(auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();Book && Book->IsOpen())return true;

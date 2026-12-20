@@ -9,7 +9,7 @@ class UForestElementCodex;class UInputComponent;class USkeletalMesh;class UAnimS
 class SBox;class SHorizontalBox;class SVerticalBox;
 struct FForestCodexEntry
 {
- FString Element,Title,Description,Reference;
+ FString Element,Title,Description,Reference,Whisper;
  int32 Strength=1;
 };
 UCLASS()

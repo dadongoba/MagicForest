@@ -134,6 +134,7 @@ void UForestElementCodex::LoadEntries()
    !(*Row)->TryGetStringField(TEXT("description"),E.Description) || E.Description.TrimStartAndEnd().IsEmpty() ||
    !(*Row)->TryGetStringField(TEXT("reference"),E.Reference) || E.Reference.TrimStartAndEnd().IsEmpty())
   {LoadError=ForestLanguage::Pick(ForestLanguage::Translate(TEXT("书页中有无法辨认的条目。")),TEXT("A handbook entry is unreadable."));break;}
+  (*Row)->TryGetStringField(TEXT("whisper"),E.Whisper);
   E.Strength=static_cast<int32>(Strength);
   if(E.Element!=TEXT("fire") && E.Element!=TEXT("wind") && E.Element!=TEXT("water")){LoadError=ForestLanguage::Pick(ForestLanguage::Translate(TEXT("书页元素分类有误。")),TEXT("A handbook element category is invalid."));break;}
   const FString Key=E.Element+FString::FromInt(E.Strength);if(Seen.Contains(Key)){LoadError=ForestLanguage::Pick(ForestLanguage::Translate(TEXT("书页条目重复。")),TEXT("A handbook entry is duplicated."));break;}

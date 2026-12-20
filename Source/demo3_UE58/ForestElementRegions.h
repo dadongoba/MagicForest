@@ -91,6 +91,11 @@ public:
  UPROPERTY(Config,EditAnywhere,Category="Resources",meta=(ClampMin="1",ClampMax="150")) int32 MushroomsPerRegion=36;
  UPROPERTY(Config,EditAnywhere,Category="Resources",meta=(ClampMin="1",ClampMax="100")) int32 ShellsPerRegion=24;
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Regions") TArray<FForestElementRegion> Regions;
+ UPROPERTY(Config) int32 BagCapacityDay1=12;
+ UPROPERTY(Config) int32 BagCapacityDay2=15;
+ UPROPERTY(Config) int32 BagCapacityDay3=18;
+ int32 BagCapacity() const {return FMath::Max(1,CurrentDay<=1?BagCapacityDay1:CurrentDay==2?BagCapacityDay2:BagCapacityDay3);}
+ AForestElementResource* TalkTarget(const ACharacter* Character,bool Swimming) const;
  bool IsRegionalWorld() const;
  bool CanHarvestResource(const ACharacter* Character,bool bSwimming,const AForestElementResource* Resource) const;
  bool TryHarvest(ACharacter* Character,bool bSwimming);

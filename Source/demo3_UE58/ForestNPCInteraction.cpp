@@ -633,6 +633,7 @@ void AForestNPCInteraction::Tick(float DT)
  if(!Dialogue){Dialogue=GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>();if(Dialogue){Dialogue->OnConversationUpdated.AddDynamic(this,&AForestNPCInteraction::RefreshConversation);Dialogue->OnDialoguePerformance.AddDynamic(this,&AForestNPCInteraction::HandleDialoguePerformance);}}
  if(!Widget){Widget=CreateWidget<UForestNPCInteractionWidget>(PC);if(Widget){Widget->Manager=this;Widget->AddToViewport(20);}}if(!Widget)return;
  EnableInput(PC);if(InputComponent && !bInputBound){auto& InteractBinding=InputComponent->BindKey(EKeys::E,IE_Pressed,this,&AForestNPCInteraction::InteractNearby);InteractBinding.bConsumeInput=false;auto& FinderBinding=InputComponent->BindKey(EKeys::C,IE_Pressed,this,&AForestNPCInteraction::ToggleNpcFinder);FinderBinding.bConsumeInput=true;bInputBound=true;}
+ if(auto* Bag=GetWorld()->GetSubsystem<UForestHarvestMagic>();Bag && Bag->InWhisper())return;
  if(FinderStage==EFinderStage::Travelling){UpdateNpcFinder();UpdateNpcFinderFacing(DT);return;}
  if(FinderStage==EFinderStage::Selecting || FinderStage==EFinderStage::Confirming)return;
  if(auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>())for(TActorIterator<ACharacter> It(GetWorld());It;++It)if(const FName Id=PersonaId(*It);!Id.IsNone())if(auto* Road=Cast<AForestRoadAIController>(It->GetController()))Road->SetCommissionWorkState(Alchemy->NpcWorkState(Id));

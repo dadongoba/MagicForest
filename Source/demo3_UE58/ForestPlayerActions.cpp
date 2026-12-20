@@ -1,5 +1,6 @@
 #include "ForestIsometricPlayer.h"
 #include "ForestElementRegions.h"
+#include "ForestHarvestMagic.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Components/CapsuleComponent.h"
@@ -68,6 +69,8 @@ void UForestIsometricPlayer::RestoreLocomotion()
 bool UForestIsometricPlayer::BeginGather(AForestElementResource* Resource)
 {
  auto* C=Character.Get();if(!C || !IsValid(Resource) || Resource->bCollected || ActionBusy() || MenuOpen())return false;
+ auto* Bag=GetWorld()->GetSubsystem<UForestHarvestMagic>();
+ if(!Bag || !Bag->HasBagSpace())return false;
  if(!bSwimming && !C->GetCharacterMovement()->IsMovingOnGround())return false;
  const int32 Offset=bSwimming?3:0;
  for(int32 Index=0;Index<3;++Index)if(!GatherAnimations.IsValidIndex(Offset+Index) || !GatherAnimations[Offset+Index])return false;

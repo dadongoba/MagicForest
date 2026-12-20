@@ -1,4 +1,5 @@
 #include "ForestHarvestMagic.h"
+#include "ForestWhisperWidget.h"
 #include "DailyResourceValuePolicy.h"
 #include "ForestFortuneText.h"
 #include "ForestFrontEnd.h"
@@ -157,9 +158,10 @@ void UForestFieldHUDWidget::NativeTick(const FGeometry& Geometry,float DeltaTime
 }
 void UForestHarvestMagic::RefreshFieldUI()
 {
+ if(InWhisper())return;
  if(!FieldHUD || !FieldHUD->Counts.IsValid() || !FieldHUD->Task.IsValid() || !FieldHUD->Context.IsValid() || !FieldHUD->Action.IsValid())return;
- int32 Total=0,Kinds=0;for(const auto& Pair:ReadBag())if(Pair.Value>0){Total+=Pair.Value;++Kinds;}
- FieldHUD->Counts->SetText(FText::FromString(ForestLanguage::Display(FString::Format(*ForestLanguage::Pick(TEXT("背包  {0} 件  ·  {1} 种"),TEXT("Inventory  {0} items · {1} kinds")),{Total,Kinds}))));
+ int32 Total=ElementCount();
+ FieldHUD->Counts->SetText(FText::FromString(ForestLanguage::Display(FString::Format(*ForestLanguage::Pick(TEXT("元素小物  {0} / {1}"),TEXT("Elemental items  {0} / {1}")),{Total,Capacity()}))));
  FString Action,Task,Context;
  TArray<UUserWidget*> Widgets;UWidgetBlueprintLibrary::GetAllWidgetsOfClass(GetWorld(),Widgets,UUserWidget::StaticClass(),false);
  for(auto* Widget:Widgets)
@@ -198,7 +200,7 @@ void UForestHarvestMagic::RefreshFieldUI()
   {
    const auto* View=Pawn->FindComponentByClass<UForestIsometricPlayer>();
    const FString Hint=Regions->GetHarvestHint(Cast<ACharacter>(Pawn),View && View->bSwimming);
-   if(Hint.StartsWith(TEXT("E ")) || Hint.Contains(TEXT("按 E")))Context=Hint;else Task=Hint;
+   if(Hint.StartsWith(TEXT("E ")) || Hint.StartsWith(TEXT("Q ")) || Hint.Contains(TEXT("按 E")))Context=Hint;else Task=Hint;
    if(View->bCanClimb)Context=ForestLanguage::Pick(TEXT("靠近可攀爬面 · 按 F 抓附（可提前按）\n"),TEXT("Near a climbable surface · F to grab (can be pressed early)\n"))+Context;
    if(View->bClimbing){Context=ForestLanguage::Pick(TEXT("攀爬中 · W 上爬 / S 下爬 / A D 横移 · F 松手 · 到达边缘自动登顶"),TEXT("Climbing · W Up / S Down / A D Sideways · F Let go · Climb over edges automatically"));Action.Reset();}
    if(View->bGathering){Context=ForestLanguage::Pick(TEXT("正在采集…"),TEXT("Gathering…"));Action.Reset();}
@@ -245,7 +247,7 @@ void UForestHarvestMagic::RefreshFieldUI()
    else if(Known==Done && Known<Required.Num())
     Task=ForestLanguage::Pick(TEXT("今晚还有人等着你。找没谈妥委托的同伴聊聊。"),TEXT("Someone is still waiting. Talk to the others about what they need tonight."));
    else if(!Total)
-    Task=ForestLanguage::Pick(TEXT("在符文石附近找蘑菇，或游近水里的浮贝。采集后，魔法书会把元素炼成小物。"),TEXT("Look for mushrooms by the runestones or swim to a shell. Your spellbook turns what you gather into an item."));
+    Task=ForestLanguage::Pick(TEXT("在符文石附近找蘑菇，或游近水里的浮贝。按 Q 先聊聊，按 E 采集。"),TEXT("Look for mushrooms by the runestones or swim to a shell. Q to talk first, E to gather."));
    else if(Known<Required.Num())
     Task=FString::Format(*ForestLanguage::Pick(TEXT("今日已接 {0} / {1} 份委托。再去问问其他人，今晚得把她们的药都配好。"),TEXT("{0} of {1} commissions accepted. Ask the others what they need before you finish tonight’s brews.")),{Known,Required.Num()});
    else Task=ForestLanguage::Pick(TEXT("按 K 核对委托，按 J 查药性。天黑前回小屋，等月亮升起再调药。"),TEXT("K for requests, J for effects. Be home before dark and brew when the moon rises."));
@@ -307,7 +309,7 @@ TSharedRef<SWidget> UForestMagicInventoryWidget::RebuildWidget()
      [SNew(SBorder).BorderImage(HarvestMagic::Fill()).BorderBackgroundColor(FLinearColor::Transparent).Padding(FMargin(16,4,16,6))
       [SNew(SHorizontalBox)
        +SHorizontalBox::Slot().FillWidth(1.f)[SNew(SVerticalBox)
-        +SVerticalBox::Slot().AutoHeight().Padding(0,2,0,0)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("背包"),TEXT("Inventory"))))).Font(HarvestMagic::Font(19)).ColorAndOpacity(HarvestMagic::Ink)]]
+        +SVerticalBox::Slot().AutoHeight().Padding(0,2,0,0)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("背包"),TEXT("Inventory"))+FString::Printf(TEXT("   %d / %d"),Owner.IsValid()?Owner->ElementCount():0,Owner.IsValid()?Owner->Capacity():0)))).Font(HarvestMagic::Font(19)).ColorAndOpacity(HarvestMagic::Ink)]]
        +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ForestLanguage::Pick(TEXT("B / ESC 关闭"),TEXT("B / ESC to close"))))).Font(HarvestMagic::Font(10,true)).ColorAndOpacity(HarvestMagic::Muted)]]]
      +SVerticalBox::Slot().AutoHeight().Padding(FMargin(16,4,16,0))
       [SNew(SHorizontalBox)
@@ -469,7 +471,7 @@ void UForestHarvestMagic::RefreshLegacyHUD()
 bool UForestHarvestMagic::FindItem(const FString& Key,FForestMagicItem& Out) const{if(Ledger)for(const auto& Item:Ledger->Items)if(Item.InventoryKey==Key){Out=Item;ForestItemNarrativePolicy::LocalizeDisplay(Out,ForestLanguage::IsEnglish());return true;}return false;}
 bool UForestHarvestMagic::GrantRegionalMaterial(EAlchemyElement Element,int32 Pip,UStaticMeshComponent* SourceMesh)
 {
- if(!bReady)Setup();if(!bReady || !Ledger || !BagOwner.IsValid() || !SourceMesh)return false;
+ if(!bReady)Setup();if(!bReady || !Ledger || !BagOwner.IsValid() || !SourceMesh || !HasBagSpace())return false;
  FForestMagicItem Item;Item.Id=FGuid::NewGuid().ToString();Item.Element=Element;Item.PipValue=FMath::Clamp(Pip,1,DailyResourceValuePolicy::MaxPip);
  auto* Daily=GetWorld()->GetGameInstance()->GetSubsystem<UDailyMushroomSubsystem>();Item.HarvestDay=Daily?Daily->GetCurrentDay():1;
  Item.SourceMushroom=Element==EAlchemyElement::Water?TEXT("Region_Water_Shell"):Element==EAlchemyElement::Wind?TEXT("Region_Wind_Mushroom"):TEXT("Region_Fire_Mushroom");
@@ -504,7 +506,7 @@ void UForestHarvestMagic::Setup()
 {
  auto* PC=UGameplayStatics::GetPlayerController(GetWorld(),0);if(!PC || !PC->GetPawn())return;Player=PC;BagOwner=PC->GetPawn();if(!FindFProperty<FMapProperty>(BagOwner->GetClass(),TEXT("Backpack")))return;
  Ledger=Cast<UForestMagicItemSave>(UDialogueSessionStorage::Load(this,HarvestMagic::Slot,0));if(!Ledger)Ledger=NewObject<UForestMagicItemSave>(this);
- Input=NewObject<UInputComponent>(PC);Input->RegisterComponent();Input->Priority=50;Input->BindKey(EKeys::B,IE_Pressed,this,&UForestHarvestMagic::ToggleInventory);PC->PushInputComponent(Input);Previous=ReadBag();bReady=true;
+ Input=NewObject<UInputComponent>(PC);Input->RegisterComponent();Input->Priority=50;Input->BindKey(EKeys::B,IE_Pressed,this,&UForestHarvestMagic::ToggleInventory);Input->BindKey(EKeys::Q,IE_Pressed,this,&UForestHarvestMagic::TalkNearby).bConsumeInput=true;PC->PushInputComponent(Input);Previous=ReadBag();bReady=true;
  FieldHUD=CreateWidget<UForestFieldHUDWidget>(PC);if(FieldHUD){FieldHUD->AddToViewport(10);FieldHUD->SetVisibility(ESlateVisibility::HitTestInvisible);}
  for(TActorIterator<AActor> It(GetWorld());It;++It)if(auto* M=It->FindComponentByClass<UStaticMeshComponent>(); M && M->GetStaticMesh() && M->GetStaticMesh()->GetName().StartsWith(TEXT("SM_Env_Mushroom"))){ConfigureMushroomCollision(M);MushroomVisibility.Add(M,It->IsHidden());}
  auto* NewNotice=CreateWidget<UForestHarvestNoticeWidget>(PC);
@@ -537,6 +539,7 @@ bool UForestHarvestMagic::TryDismissNoticeWithEscape()
 }
 void UForestHarvestMagic::ToggleInventory()
 {
+ if(InWhisper())return;
  if(auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();Book && Book->IsOpen())return;
  auto* PC=Player.Get();if(!PC)return;if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->IsWorkbenchOpen())return;if(Inventory && Inventory->IsInViewport()){Inventory->RemoveFromParent();PC->SetInputMode(FInputModeGameOnly());PC->bShowMouseCursor=bOldCursor;return;}
  if(auto* Manager=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass()));Manager && (Manager->IsDialogueOpen() || Manager->IsFinderActive()))return;
@@ -677,4 +680,4 @@ void UForestHarvestMagic::Tick(float DT)
  const auto Bag=ReadBag();for(const auto& Pair:Bag){if(!Pair.Key.StartsWith(TEXT("SM_Env_Mushroom")))continue;const int Delta=Pair.Value-Previous.FindRef(Pair.Key);if(Delta>0)Harvest(Pair.Key,Delta);}Previous=ReadBag();
 }
 TStatId UForestHarvestMagic::GetStatId() const{RETURN_QUICK_DECLARE_CYCLE_STAT(UForestHarvestMagic,STATGROUP_Tickables);}
-void UForestHarvestMagic::Deinitialize(){LegacyTextSources.Reset();if(NoticeInputProcessor && FSlateApplication::IsInitialized())FSlateApplication::Get().UnregisterInputPreProcessor(NoticeInputProcessor);NoticeInputProcessor.Reset();for(auto& R:Requests)if(R){R->Owner.Reset();if(R->Scope)R->Scope->Cancel();}Requests.Reset();for(auto& V:Visuals)if(V.Actor.IsValid())V.Actor->Destroy();Visuals.Reset();if(auto* PC=Player.Get())if(Input)PC->PopInputComponent(Input);if(Inventory)Inventory->RemoveFromParent();if(NoticeWidget)NoticeWidget->RemoveFromParent();if(FieldHUD)FieldHUD->RemoveFromParent();Super::Deinitialize();}
+void UForestHarvestMagic::Deinitialize(){CloseWhisper();LegacyTextSources.Reset();if(NoticeInputProcessor && FSlateApplication::IsInitialized())FSlateApplication::Get().UnregisterInputPreProcessor(NoticeInputProcessor);NoticeInputProcessor.Reset();for(auto& R:Requests)if(R){R->Owner.Reset();if(R->Scope)R->Scope->Cancel();}Requests.Reset();for(auto& V:Visuals)if(V.Actor.IsValid())V.Actor->Destroy();Visuals.Reset();if(auto* PC=Player.Get())if(Input)PC->PopInputComponent(Input);if(Inventory)Inventory->RemoveFromParent();if(NoticeWidget)NoticeWidget->RemoveFromParent();if(FieldHUD)FieldHUD->RemoveFromParent();Super::Deinitialize();}

@@ -51,6 +51,7 @@ public:
  UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Swimming") float SwimSpeed=230.f;
  UFUNCTION(BlueprintCallable) void HarvestNearby();
  bool BeginGather(class AForestElementResource* Resource);
+ bool CanSpeakToResource() const;
  bool ActionBusy() const { return bGathering || bClimbing; }
  void RefreshGameplayInput() { ApplyGameplayInputMode(); }
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Actions") bool bGathering=false;
