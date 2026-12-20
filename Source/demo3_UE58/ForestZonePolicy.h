@@ -31,7 +31,7 @@ namespace ForestZonePolicy
  inline Presentation ResourcePresentation(bool Collected,bool Available,bool HideUnavailable,bool Water)
  {
   const bool Hidden=Collected || (!Available && HideUnavailable);
-  return {Hidden,!Collected && Available,Water && !Collected && !Hidden};
+  return {Hidden,!Collected && Available,Water && !Collected && Available};
  }
 
 }

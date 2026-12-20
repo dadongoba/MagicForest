@@ -28,13 +28,22 @@ namespace ForestGroundPattern
  // Same field at every grade: increasing severity expands existing damage instead of relocating it.
  inline double Smooth(double A,double B,double X)
  {const double T=std::clamp((X-A)/(B-A),0.0,1.0);return T*T*(3-2*T);}
+ // The radii are less than half the spawn spacing, so no two patches compete.
+ inline double AtHarvest(double Base,double DistanceSquared,double Radius,bool Spent)
+ {
+  const double Weight=1.-Smooth(.12,.99,DistanceSquared/(Radius*Radius));
+  return Base+((Spent?1.:0.)-Base)*Weight;
+ }
+ inline double Field(double X,double Y)
+ {
+  return .50+.26*std::sin(X*.0023+std::sin(Y*.0017))+
+   .16*std::cos(Y*.002-X*.0007)+.08*std::sin(X*.006+Y*.004);
+ }
  inline double Damage(double X,double Y,int Severity)
  {
   if(Severity<=0)return 0;
-  const double Field=.50+.26*std::sin(X*.0023+std::sin(Y*.0017))+
-   .16*std::cos(Y*.002-X*.0007)+.08*std::sin(X*.006+Y*.004);
   const double Threshold=Severity==1?.76:Severity==2?.53:.28;
-  return Smooth(Threshold-.07,Threshold+.07,Field);
+  return Smooth(Threshold-.07,Threshold+.07,Field(X,Y));
  }
  struct Surface {double Mask,Roughness,Height;};
  inline Surface Sample(double X,double Y,int Severity,bool Wet)

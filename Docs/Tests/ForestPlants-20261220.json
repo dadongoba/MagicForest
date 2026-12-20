@@ -1,0 +1,573 @@
+{
+  "Native": {
+    "passed": true,
+    "checks": [
+      {
+        "check": "Actual grass material loaded",
+        "passed": true
+      },
+      {
+        "check": "Patched material defaults to disabled",
+        "passed": true
+      },
+      {
+        "check": "Actual component bound to dynamic material",
+        "passed": true
+      },
+      {
+        "check": "Protected actor excluded",
+        "passed": true
+      },
+      {
+        "check": "Player/NPC pawn excluded",
+        "passed": true
+      },
+      {
+        "check": "Instance count and collision unchanged",
+        "passed": true
+      },
+      {
+        "check": "Cross-region instance transforms unchanged",
+        "passed": true
+      },
+      {
+        "check": "Repeated bind does not stack materials",
+        "passed": true
+      },
+      {
+        "check": "Field update reuses MID and switches texture",
+        "passed": true
+      },
+      {
+        "check": "Late-loaded mesh receives field",
+        "passed": true
+      },
+      {
+        "check": "Destroy restores original materials",
+        "passed": true
+      },
+      {
+        "check": "Restore preserves another system's replacement",
+        "passed": true
+      },
+      {
+        "check": "Production world subsystems present",
+        "passed": true
+      },
+      {
+        "check": "Production preset table parses",
+        "passed": true
+      },
+      {
+        "check": "Normal state allocates no environment actor",
+        "passed": true
+      },
+      {
+        "check": "Grade 1 unchanged state reuses texture",
+        "passed": true
+      },
+      {
+        "check": "Grade 2 unchanged state reuses texture",
+        "passed": true
+      },
+      {
+        "check": "Grade 3 unchanged state reuses texture",
+        "passed": true
+      },
+      {
+        "check": "No field leaks into adjacent/protected zones",
+        "passed": true
+      },
+      {
+        "check": "Water channels never affect fire region",
+        "passed": true
+      },
+      {
+        "check": "Three grades monotonically expand and intensify",
+        "passed": true
+      },
+      {
+        "check": "Reset removes environment actor",
+        "passed": true
+      },
+      {
+        "check": "empty_bottle disconnects and drives inactive plants",
+        "passed": true
+      },
+      {
+        "check": "contract_breach disconnects and drives inactive plants",
+        "passed": true
+      },
+      {
+        "check": "caput_mortuum disconnects and drives inactive plants",
+        "passed": true
+      },
+      {
+        "check": "reversed_effect disconnects and drives inactive plants",
+        "passed": true
+      },
+      {
+        "check": "Overgrowth creates a reversible noncolliding flower batch",
+        "passed": true
+      },
+      {
+        "check": "Resource mesh /Game/Biomes/PNB_Enchanted_Forest/Models/Environment/SM_Env_Mushroom_01",
+        "passed": true
+      },
+      {
+        "check": "Resource mesh /Game/Corals2/Meshes/Shells_Shell1_SM",
+        "passed": true
+      },
+      {
+        "check": "weakened_s1 plant channel, mushroom/shell visibility, protection, rank and quota",
+        "passed": true
+      },
+      {
+        "check": "weakened_s2 plant channel, mushroom/shell visibility, protection, rank and quota",
+        "passed": true
+      },
+      {
+        "check": "weakened_s3 plant channel, mushroom/shell visibility, protection, rank and quota",
+        "passed": true
+      },
+      {
+        "check": "overgrown_s1 plant channel, mushroom/shell visibility, protection, rank and quota",
+        "passed": true
+      },
+      {
+        "check": "overgrown_s2 plant channel, mushroom/shell visibility, protection, rank and quota",
+        "passed": true
+      },
+      {
+        "check": "overgrown_s3 plant channel, mushroom/shell visibility, protection, rank and quota",
+        "passed": true
+      },
+      {
+        "check": "disturbed_s1 plant channel, mushroom/shell visibility, protection, rank and quota",
+        "passed": true
+      },
+      {
+        "check": "disturbed_s2 plant channel, mushroom/shell visibility, protection, rank and quota",
+        "passed": true
+      },
+      {
+        "check": "disturbed_s3 plant channel, mushroom/shell visibility, protection, rank and quota",
+        "passed": true
+      },
+      {
+        "check": "inactive_s1 plant channel, mushroom/shell visibility, protection, rank and quota",
+        "passed": true
+      },
+      {
+        "check": "inactive_s2 plant channel, mushroom/shell visibility, protection, rank and quota",
+        "passed": true
+      },
+      {
+        "check": "inactive_s3 plant channel, mushroom/shell visibility, protection, rank and quota",
+        "passed": true
+      },
+      {
+        "check": "Recovery leaves harvested items collected and restores all others",
+        "passed": true
+      }
+    ]
+  },
+  "Render": {
+    "passed": true,
+    "checks": [
+      {
+        "check": "Load actual master Foliage/M_Tree_GlobalWind_Master",
+        "passed": true
+      },
+      {
+        "check": "Load actual master Foliage/M_Plants_Master",
+        "passed": true
+      },
+      {
+        "check": "Load actual master Foliage/M_Grass_Master",
+        "passed": true
+      },
+      {
+        "check": "Load actual master Foliage/M_FoliageBillboard_Master",
+        "passed": true
+      },
+      {
+        "check": "Load actual master Water/M_RiverMaster",
+        "passed": true
+      },
+      {
+        "check": "Load actual master Water/M_Water_Base",
+        "passed": true
+      },
+      {
+        "check": "M_Tree_GlobalWind_Master compiled shader map, no fallback",
+        "passed": true
+      },
+      {
+        "check": "M_Plants_Master compiled shader map, no fallback",
+        "passed": true
+      },
+      {
+        "check": "M_Grass_Master compiled shader map, no fallback",
+        "passed": true
+      },
+      {
+        "check": "M_FoliageBillboard_Master compiled shader map, no fallback",
+        "passed": true
+      },
+      {
+        "check": "M_RiverMaster compiled shader map, no fallback",
+        "passed": true
+      },
+      {
+        "check": "M_Water_Base compiled shader map, no fallback",
+        "passed": true
+      },
+      {
+        "check": "grass actual fixture loads",
+        "passed": true
+      },
+      {
+        "check": "grass original reference shader is ready, no checkerboard fallback",
+        "passed": true
+      },
+      {
+        "check": "grass patched default matches original graph pixels",
+        "passed": true
+      },
+      {
+        "check": "grass enabled neutral field matches disabled pixels",
+        "passed": true
+      },
+      {
+        "check": "grass grade1 delta affected=1.610 protected=0.002",
+        "passed": true
+      },
+      {
+        "check": "grass grade2 delta affected=3.429 protected=0.116",
+        "passed": true
+      },
+      {
+        "check": "grass grade3 delta affected=4.699 protected=0.122",
+        "passed": true
+      },
+      {
+        "check": "grass three grades change actual rendered pixels",
+        "passed": true
+      },
+      {
+        "check": "grass three grades increase rendered difference",
+        "passed": true
+      },
+      {
+        "check": "grass same mesh protected half stays unchanged",
+        "passed": true
+      },
+      {
+        "check": "grass disabled field restores rendered baseline",
+        "passed": true
+      },
+      {
+        "check": "grass density grade1 delta=10.129 protected=0.114",
+        "passed": true
+      },
+      {
+        "check": "grass density grade2 delta=15.288 protected=0.141",
+        "passed": true
+      },
+      {
+        "check": "grass density grade3 delta=18.460 protected=0.108",
+        "passed": true
+      },
+      {
+        "check": "Rendered grass thinning increases without changing instance count/collision",
+        "passed": true
+      },
+      {
+        "check": "Grass thinning leaves protected half unchanged",
+        "passed": true
+      },
+      {
+        "check": "Grass density reset restores pixels",
+        "passed": true
+      },
+      {
+        "check": "leaves actual fixture loads",
+        "passed": true
+      },
+      {
+        "check": "leaves original reference shader is ready, no checkerboard fallback",
+        "passed": true
+      },
+      {
+        "check": "leaves patched default matches original graph pixels",
+        "passed": true
+      },
+      {
+        "check": "leaves enabled neutral field matches disabled pixels",
+        "passed": true
+      },
+      {
+        "check": "leaves grade1 delta affected=1.081 protected=0.006",
+        "passed": true
+      },
+      {
+        "check": "leaves grade2 delta affected=2.127 protected=0.007",
+        "passed": true
+      },
+      {
+        "check": "leaves grade3 delta affected=3.156 protected=0.007",
+        "passed": true
+      },
+      {
+        "check": "leaves three grades change actual rendered pixels",
+        "passed": true
+      },
+      {
+        "check": "leaves three grades increase rendered difference",
+        "passed": true
+      },
+      {
+        "check": "leaves same mesh protected half stays unchanged",
+        "passed": true
+      },
+      {
+        "check": "leaves disabled field restores rendered baseline",
+        "passed": true
+      },
+      {
+        "check": "water actual fixture loads",
+        "passed": true
+      },
+      {
+        "check": "water original reference shader is ready, no checkerboard fallback",
+        "passed": true
+      },
+      {
+        "check": "water patched default matches original graph pixels",
+        "passed": true
+      },
+      {
+        "check": "water enabled neutral field matches disabled pixels",
+        "passed": true
+      },
+      {
+        "check": "water grade1 delta affected=2.155 protected=0.005",
+        "passed": true
+      },
+      {
+        "check": "water grade2 delta affected=5.963 protected=0.010",
+        "passed": true
+      },
+      {
+        "check": "water grade3 delta affected=15.913 protected=0.016",
+        "passed": true
+      },
+      {
+        "check": "water three grades change actual rendered pixels",
+        "passed": true
+      },
+      {
+        "check": "water three grades increase rendered difference",
+        "passed": true
+      },
+      {
+        "check": "water same mesh protected half stays unchanged",
+        "passed": true
+      },
+      {
+        "check": "water disabled field restores rendered baseline",
+        "passed": true
+      },
+      {
+        "check": "Load Foliage/SM_Grass_Medium",
+        "passed": true
+      },
+      {
+        "check": "SM_Grass_Medium wilt 14.408 growth 23.489 gust 8.020 wilt/dead 12.762 reset 0.000",
+        "passed": true
+      },
+      {
+        "check": "Load Foliage/SM_Bush_01_WIP",
+        "passed": true
+      },
+      {
+        "check": "SM_Bush_01_WIP wilt 18.435 growth 20.707 gust 8.828 wilt/dead 17.474 reset 0.000",
+        "passed": true
+      },
+      {
+        "check": "Load Trees/SM_Tree_A_01",
+        "passed": true
+      },
+      {
+        "check": "SM_Tree_A_01 wilt 9.368 growth 3.310 gust 5.395 wilt/dead 11.669 reset 0.000",
+        "passed": true
+      },
+      {
+        "check": "Scene uses production presets",
+        "passed": true
+      },
+      {
+        "check": "fire interaction ",
+        "passed": true
+      },
+      {
+        "check": "fire interaction weakened_s3",
+        "passed": true
+      },
+      {
+        "check": "fire weakened_s3 site delta 36.698",
+        "passed": true
+      },
+      {
+        "check": "fire interaction overgrown_s3",
+        "passed": true
+      },
+      {
+        "check": "fire distinct site overgrown_s3",
+        "passed": true
+      },
+      {
+        "check": "fire overgrown_s3 site delta 26.698",
+        "passed": true
+      },
+      {
+        "check": "fire interaction disturbed_s3",
+        "passed": true
+      },
+      {
+        "check": "fire distinct site disturbed_s3",
+        "passed": true
+      },
+      {
+        "check": "fire disturbed_s3 site delta 24.627",
+        "passed": true
+      },
+      {
+        "check": "fire interaction inactive_s3",
+        "passed": true
+      },
+      {
+        "check": "fire distinct site inactive_s3",
+        "passed": true
+      },
+      {
+        "check": "fire inactive_s3 site delta 41.045",
+        "passed": true
+      },
+      {
+        "check": "fire interaction ",
+        "passed": true
+      },
+      {
+        "check": "fire restored harvest pose",
+        "passed": true
+      },
+      {
+        "check": "fire site restored delta 0.000",
+        "passed": true
+      },
+      {
+        "check": "water interaction ",
+        "passed": true
+      },
+      {
+        "check": "water interaction weakened_s3",
+        "passed": true
+      },
+      {
+        "check": "water weakened_s3 site delta 26.780",
+        "passed": true
+      },
+      {
+        "check": "water interaction overgrown_s3",
+        "passed": true
+      },
+      {
+        "check": "water distinct site overgrown_s3",
+        "passed": true
+      },
+      {
+        "check": "water overgrown_s3 site delta 3.745",
+        "passed": true
+      },
+      {
+        "check": "water interaction disturbed_s3",
+        "passed": true
+      },
+      {
+        "check": "water distinct site disturbed_s3",
+        "passed": true
+      },
+      {
+        "check": "water disturbed_s3 site delta 28.420",
+        "passed": true
+      },
+      {
+        "check": "water interaction inactive_s3",
+        "passed": true
+      },
+      {
+        "check": "water distinct site inactive_s3",
+        "passed": true
+      },
+      {
+        "check": "water inactive_s3 site delta 27.067",
+        "passed": true
+      },
+      {
+        "check": "water interaction ",
+        "passed": true
+      },
+      {
+        "check": "water restored harvest pose",
+        "passed": true
+      },
+      {
+        "check": "water site restored delta 0.000",
+        "passed": true
+      }
+    ]
+  },
+  "Environment": "UE 5.8.3 Mac arm64 Development, Metal SM6, commandlet, isolated test world",
+  "Coverage": {
+    "map": "/Game/DreamscapeSeries/DreamscapeTower/Maps/DemoMap",
+    "dependency_packages": 2353,
+    "patched_foliage_water_masters": [
+      "/Game/DreamscapeSeries/SharedResources/Materials/Foliage/M_FoliageBillboard_Master",
+      "/Game/DreamscapeSeries/SharedResources/Materials/Foliage/M_Grass_Master",
+      "/Game/DreamscapeSeries/SharedResources/Materials/Foliage/M_Plants_Master",
+      "/Game/DreamscapeSeries/SharedResources/Materials/Foliage/M_Tree_GlobalWind_Master",
+      "/Game/DreamscapeSeries/SharedResources/Materials/Water/M_RiverMaster",
+      "/Game/DreamscapeSeries/SharedResources/Materials/Water/M_Water_Base"
+    ],
+    "unpatched_foliage_water_masters": [],
+    "map_opened": false
+  },
+  "SHA256": {
+    "Config/ForestZones.json": "201203921772cb32c1b6c539bec16339cedbecf4428f9c40d23108265d024331",
+    "Source/demo3_UE58/ForestElementRegions.cpp": "135a09d5c8e03c2a144cd291feabf663b52fbf9b4804f637ee5bc5d224b0ac25",
+    "Source/demo3_UE58/ForestEnvironmentValidation.cpp": "c70d8dcf31d01173f2692aa67f43e658fe103dc2ac21a7c8d3cb78657fece049",
+    "Source/demo3_UE58/ForestGroundPattern.h": "c64630840a00df69d43b2a54bc0e3b73d3b2f6f13edb59d8d5117a140eb5711a",
+    "Source/demo3_UE58/ForestIsometricPlayer.cpp": "c1c12dc29863d36126a40091552cf84f56f729638a53a22d129c57b6f59e1ffb",
+    "Source/demo3_UE58/ForestPlantMaterial.cpp": "c31313e2b705c78e17c656ded0812a853f762e08822ed19dceb2d350fc58c944",
+    "Source/demo3_UE58/ForestPlantMaterial.h": "00563fab21fd0cdc6a34e49f3c514e766b4b2fa961665ce838e195dcfc163ffc",
+    "Source/demo3_UE58/ForestWorldOutcome.cpp": "569b9dcb1ab867303b0860a7c898fa939f277849be12eb68e77297f13edb1e9d",
+    "Source/demo3_UE58/ForestWorldZones.cpp": "e484829c94ef72a91d359dcce4a563a0fc1da39786cf713750bd6bbfc1e1ea55",
+    "Source/demo3_UE58/ForestWorldZones.h": "5400df588de27891d6d54a8c0f9201331c36e47dff9e536dadb9bc2d56820791",
+    "Source/demo3_UE58/ForestZoneEnvironment.cpp": "47fc42323b79440a96e92dedc0f9ad5d508096f5121a96f31f9b26f8c03b3c68",
+    "Source/demo3_UE58/ForestZoneEnvironment.h": "4f2c65febc1a3bff004b7d52108a02188c41e4190219af821ebb072df28f493e",
+    "Source/demo3_UE58/ForestZonePolicy.h": "2391a22b8a10ec9a2374cc8c67f6e1d556f046b0cfdb6c5333d314a0c16349b1",
+    "Source/demo3_UE58/ForestZoneVisuals.h": "3333cad899e059c077d5d30f7a9dc2a3ebb824107562e0d546d2d975fa459956",
+    "Source/demo3_UE58/ForestZoneVisuals.cpp": "ee13214bc520a09a6c0c94853d9a653519bfc78e0476120e1a9357e5c69a3fcd",
+    "Content/DreamscapeSeries/SharedResources/Materials/Foliage/M_FoliageBillboard_Master.uasset": "06176ac9866c3f5c7d22d088600d501a82645dcf5d9b164d7e5202d0d573b170",
+    "Content/DreamscapeSeries/SharedResources/Materials/Foliage/M_Grass_Master.uasset": "9e8cf8d76c84e50911d2ff956788d042dc7e0083e13360c80676705aec848ba8",
+    "Content/DreamscapeSeries/SharedResources/Materials/Foliage/M_Plants_Master.uasset": "ecd6ed629418e18c990604204dff95741e3947a6e436611d18623d2f73551130",
+    "Content/DreamscapeSeries/SharedResources/Materials/Foliage/M_Tree_GlobalWind_Master.uasset": "6a11d10bc9d07f14a2b7ec9d335312c0c02fd01ec78d3508c7b6bb788df13e8f",
+    "Tools/Editor/check_zone_material_coverage.py": "25f75e439ea3400ec8fb9f8691d82104adf8eb62bca61e26852efd26b1a6a1b3",
+    "Tools/Editor/install_zone_environment_materials.py": "ed56edddac73b4462a422006b16c8bdc279b71789ad66e746bf5f147eeeb4b49",
+    "Tools/Tests/ForestGroundPatternTests.cpp": "f1fa051ca3edfde1be7708d8e8b3c4c69c90cbfb1f6cae0e191e98251c113769",
+    "Tools/Tests/ForestZonePolicyTests.cpp": "5bc7aae24e622843d06fb64e663b3e38ed84b1df7c82e9079fe4e51ba0b07224",
+    "Source/demo3_UE58/ForestElementRegions.h": "5c3f08b3019090319b96d94ce768f77f4956a9482fbdead13839e1193fc57bbf"
+  }
+}

@@ -5,6 +5,21 @@
 int main()
 {
  using namespace ForestGroundPattern;
+ for(double R:{112.,146.})for(int I=0;I<=100;++I)
+ {
+  const double Base=I/100.;
+  assert(AtHarvest(Base,0,R,true)==1.);
+  assert(AtHarvest(Base,0,R,false)==0.);
+  assert(AtHarvest(Base,R*R,R,true)==Base);
+  assert(AtHarvest(Base,R*R,R,false)==Base);
+  // The shell can drift 18 cm. Even including half a texel it stays in the healthy core.
+  assert(AtHarvest(Base,36.*36.,R,false)==0.);
+  for(int D=0;D<150;++D)
+  {
+   assert(AtHarvest(Base,D*D,R,true)>=Base);
+   assert(AtHarvest(Base,D*D,R,false)<=Base);
+  }
+ }
  auto Center=WorldPoint(.5,.5,4000,10000,20000);assert(Center.X==10000 && Center.Y==20000);
  auto Corner=WorldPoint(1,0,4000,10000,20000);assert(Corner.X==14000 && Corner.Y==16000);
  // A sector with an embedded protected circle, simulating the authoritative membership callback.

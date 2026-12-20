@@ -178,16 +178,38 @@ bool UForestWorldZones::SetZoneState(FName Id,const FForestZoneState& State,int3
  const auto Before=Save->Controls;Save->Controls.RemoveAll([&](const auto& R){return R.ZoneId==Id && R.TargetDay==Day;});
  FForestZoneControlRow Row;Row.ZoneId=Id;Row.TargetDay=Day;Row.bEnabled=true;Row.State=State;Row.State.ResourceAvailabilityScale=FMath::Clamp(State.ResourceAvailabilityScale,0.f,1.f);Row.State.MaxAvailableResources=FMath::Max(-1,State.MaxAvailableResources);Save->Controls.Add(Row);
  if(!UDialogueSessionStorage::Save(this,Save,ZoneSlot,0)){Save->Controls=Before;return false;}
- if(Day==CurrentDay()){ApplyControls();OnZoneStateChanged.Broadcast(Id,GetZoneState(Id));}return true;
+ if(Day==CurrentDay()){AppliedVisualIds.Remove(Id);EnvironmentSignature.Reset();ApplyControls();OnZoneStateChanged.Broadcast(Id,GetZoneState(Id));}return true;
 }
 bool UForestWorldZones::ResetZone(FName Id,int32 Day){return SetZoneState(Id,FForestZoneState(),Day);}
 void UForestWorldZones::BeginResourceDay(int32 Day)
-{ResourceDay=Day;Resources.Reset();ZoneOrdinals.Reset();}
+{
+ ResourceDay=Day;Resources.Reset();ZoneOrdinals.Reset();Growing.Reset();
+ HarvestPatches.Reset();AppliedVisualIds.Reset();EnvironmentSignature.Reset();
+}
 void UForestWorldZones::RegisterResource(AForestElementResource* R,const FString& AnchorId,int32 Ordinal)
 {
  if(!IsValid(R))return;if(!bLoaded)ReloadLayout();if(Zones.Num()<10)DiscoverZones();
  R->ProductionAnchorId=AnchorId;R->ProductionOrdinal=Ordinal;R->ZoneId=Locate(R->RestLocation,AnchorId);
- R->ZoneOrdinal=ZoneOrdinals.FindOrAdd(R->ZoneId)++;R->bZoneReserve=Ordinal<Layout.ProtectedResourcesPerProductionRegion;Resources.Add(R);ApplyResource(R);
+ R->ZoneOrdinal=ZoneOrdinals.FindOrAdd(R->ZoneId)++;R->bZoneReserve=Ordinal<Layout.ProtectedResourcesPerProductionRegion;Resources.Add(R);
+ // Never let a player consume a provisional roll while the zone is still being populated.
+ Growing.Add(AnchorId);
+ const auto S=GetZoneState(R->ZoneId);
+ if(!R->bZoneReserve && (!S.bHarvestEnabled || S.ResourceAvailabilityScale<1 || S.MaxAvailableResources>=0))
+  R->ApplyZoneAvailability(false,true);
+}
+void UForestWorldZones::FinishResourceRegion(const FString& AnchorId)
+{
+ if(!Growing.Remove(AnchorId))return;
+ bool Refresh=false;
+ for(const auto& Z:Zones)if(Z.ProductionAnchorId==AnchorId && !Z.bProtected)
+ {
+  const auto State=GetZoneState(Z.ZoneId);
+  if(!State.MapStateId.IsNone() && State.MapStateId!=TEXT("normal"))Refresh=true;
+  if(State.StateId!=TEXT("normal"))Refresh=true;
+  AppliedVisualIds.Remove(Z.ZoneId);
+ }
+ if(Refresh)EnvironmentSignature.Reset();
+ ApplyControls();
 }
 void UForestWorldZones::ReassignResources()
 {
@@ -198,18 +220,76 @@ void UForestWorldZones::ReassignResources()
   R->bZoneReserve=R->ProductionOrdinal<Layout.ProtectedResourcesPerProductionRegion;
  }
 }
-void UForestWorldZones::ApplyResource(AForestElementResource* R)
+double UForestWorldZones::LocalDamage(FName Id,double X,double Y,int Severity) const
 {
- if(!IsValid(R) || ResourceDay!=CurrentDay())return;
- const auto* Z=Zones.FindByPredicate([&](const auto& X){return X.ZoneId==R->ZoneId;});const auto State=GetZoneState(R->ZoneId);
- const bool Available=ForestZonePolicy::Available(R->bZoneReserve || (Z && Z->bProtected),State.bHarvestEnabled,State.ResourceAvailabilityScale,FCrc::StrCrc32(*R->ResourceId),R->ZoneOrdinal,State.MaxAvailableResources);
- FForestZoneVisualPreset Preset;
- const FName VisualId=State.MapStateId.IsNone()?State.StateId:State.MapStateId;
- const bool HasVisual=Z && !Z->bProtected && !R->bZoneReserve && FForestZoneVisualPreset::Find(VisualId,Layout.VisualPresets,Preset);
- Preset.ResolveRegionColor(R->ZoneId);
- // A disabled resource remains visibly spent in the visual states, but never regains collision/harvest.
- R->ApplyZoneAvailability(Available,HasVisual && Preset.bShowInactiveResources?false:State.bHideUnavailableResources);
- R->ApplyZoneAppearance(HasVisual?&Preset:nullptr);
+ if(Severity<=0)return 1;
+ const double Base=ForestGroundPattern::Damage(X,Y,Severity);
+ if(const auto* Patches=HarvestPatches.Find(Id))
+ for(const auto& Patch:*Patches)
+ {
+  const double D2=FVector2D::DistSquared(Patch.Center,FVector2D(X,Y));
+  if(D2<Patch.Radius*Patch.Radius)
+   return ForestGroundPattern::AtHarvest(Base,D2,Patch.Radius,Patch.Spent);
+ }
+ return Base;
+}
+void UForestWorldZones::ApplyResources()
+{
+ HarvestPatches.Reset();
+ if(ResourceDay!=CurrentDay())return;
+ TMap<FName,TArray<AForestElementResource*>> Groups;
+ for(const auto& Weak:Resources)if(auto* R=Weak.Get();R && !Growing.Contains(R->ProductionAnchorId))
+  Groups.FindOrAdd(R->ZoneId).Add(R);
+ for(auto& Pair:Groups)
+ {
+  const auto Id=Pair.Key;
+  const auto* Z=Zones.FindByPredicate([&](const auto& V){return V.ZoneId==Id;});
+  const auto State=GetZoneState(Id);
+  FForestZoneVisualPreset P;
+  const FName Visual=State.MapStateId.IsNone()?State.StateId:State.MapStateId;
+  const bool Show=Z && !Z->bProtected && FForestZoneVisualPreset::Find(Visual,Layout.VisualPresets,P);
+  P.ResolveRegionColor(Id);
+  const bool Spatial=Show && P.GroundDamageSeverity>0;
+  TArray<AForestElementResource*> Eligible;
+  TSet<AForestElementResource*> Survive;
+  int32 Count=0;
+  for(auto* R:Pair.Value)
+  {
+   const bool Protected=R->bZoneReserve || (Z && Z->bProtected);
+   const bool Allowed=ForestZonePolicy::Available(Protected,State.bHarvestEnabled,State.ResourceAvailabilityScale,
+       FCrc::StrCrc32(*R->ResourceId),R->ZoneOrdinal,State.MaxAvailableResources);
+   if(!Spatial || Protected)
+   {if(Allowed)Survive.Add(R);continue;}
+   if(State.MaxAvailableResources>=0 && R->ZoneOrdinal>=State.MaxAvailableResources)continue;
+   Eligible.Add(R);Count+=Allowed?1:0;
+  }
+  // Same quota as the saved rules, reassigned to the healthiest sites. Collected
+  // entries still occupy their original slots so harvesting never rerolls neighbours.
+  // The eroded sector edge cannot carry a full visual patch. Keep it healthy first.
+  const auto Risk=[&](const FVector& P)
+  {
+   if(!Z || Z->ProductionRadius<=0)return ForestGroundPattern::Field(P.X,P.Y);
+   const auto Inside=[&](double X,double Y){return Locate(FVector(X,Y,P.Z))==Id;};
+   const double Covered=ForestGroundPattern::Coverage(P.X,P.Y,Z->Center.X,Z->Center.Y,
+     Z->ProductionRadius,2.*Z->ProductionRadius/256,Inside);
+   return ForestGroundPattern::Field(P.X,P.Y)-(1-Covered)*2.;
+  };
+  Eligible.Sort([&](const AForestElementResource& A,const AForestElementResource& B)
+  {
+   const double X=Risk(A.RestLocation);
+   const double Y=Risk(B.RestLocation);
+   return X==Y?A.ResourceId<B.ResourceId:X<Y;
+  });
+  for(int32 I=0;I<Count;++I)Survive.Add(Eligible[I]);
+  for(auto* R:Pair.Value)
+  {
+   const bool Available=Survive.Contains(R);
+   if(Spatial)HarvestPatches.FindOrAdd(Id).Add({FVector2D(R->RestLocation),R->bWaterShell?146.:112.,!Available});
+   R->ApplyZoneAvailability(Available,Show && P.bShowInactiveResources?false:State.bHideUnavailableResources);
+   // Keep intact, collectable specimens in their authored materials. Gray means spent.
+   R->ApplyZoneAppearance(Show && !R->bZoneReserve && (!Spatial || !Available)?&P:nullptr);
+  }
+ }
 }
 bool UForestWorldZones::HasActorControls() const
 {
@@ -222,7 +302,7 @@ void UForestWorldZones::RestoreActors()
 }
 void UForestWorldZones::ApplyControls()
 {
- Resources.RemoveAll([](const auto& R){return !R.IsValid();});for(const auto& R:Resources)ApplyResource(R.Get());
+ Resources.RemoveAll([](const auto& R){return !R.IsValid();});ApplyResources();
  ApplyVisuals();
  // No tagged actor scan or setter calls on the neutral path.
  if(!HasActorControls()){if(!ActorOriginals.IsEmpty())RestoreActors();return;}
@@ -285,6 +365,7 @@ void UForestWorldZones::ApplyVisuals()
   if(AppliedVisualIds.FindRef(Zone.ZoneId)==Id && IsValid(VisualActors.FindRef(Zone.ZoneId)) &&
      (!GroundRetryAt.Contains(Zone.ZoneId) || GroundRetryAt.FindRef(Zone.ZoneId)>FPlatformTime::Seconds()))continue;
   if(auto* Existing=VisualActors.Find(Zone.ZoneId)){if(IsValid(*Existing))(*Existing)->Destroy();VisualActors.Remove(Zone.ZoneId);}
+  const bool Disturbed=Id.ToString().StartsWith(TEXT("disturbed"));
   const FString ZoneName=Zone.ZoneId.ToString();
   const float Radius=ZoneName.StartsWith(TEXT("water"))?RegionSystem->WaterRadius:ZoneName.StartsWith(TEXT("fire"))?RegionSystem->FireRadius:RegionSystem->WindRadius;
   TArray<FVector> Samples;
@@ -300,6 +381,7 @@ void UForestWorldZones::ApplyVisuals()
     if(Locate(Edge)!=Zone.ZoneId){Inside=false;break;}
    }
    if(!Inside || Locate(P)!=Zone.ZoneId)continue;
+   if(Preset.GroundDamageSeverity && LocalDamage(Zone.ZoneId,P.X,P.Y,Preset.GroundDamageSeverity)<.5)continue;
    TArray<FHitResult> Hits;FCollisionObjectQueryParams Objects;Objects.AddObjectTypesToQuery(ECC_WorldStatic);Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
    GetWorld()->LineTraceMultiByObjectType(Hits,P+FVector(0,0,20000),P-FVector(0,0,20000),Objects,FCollisionQueryParams(SCENE_QUERY_STAT(ZoneVisualSurface),true));
    Hits.Sort([](const auto& A,const auto& B){return A.ImpactPoint.Z>B.ImpactPoint.Z;});
@@ -322,6 +404,36 @@ void UForestWorldZones::ApplyVisuals()
   if(Visual)
   {
    Visual->Configure(Samples,Preset);
+   if(Id.ToString().StartsWith(TEXT("overgrown")) && Preset.PlantStrength>0 && !ZoneName.StartsWith(TEXT("water")))
+   {
+    // Flower clusters grow around unusable overripe mushrooms, never around healthy ones.
+    TArray<FVector> Blooms;
+    const int32 Limit=Preset.GroundDamageSeverity*8;
+    if(const auto* Centers=HarvestPatches.Find(Zone.ZoneId))
+    for(const auto& C:*Centers)
+    {
+     if(!C.Spent || Blooms.Num()>=Limit)continue;
+     for(int32 I=0;I<2+Preset.GroundDamageSeverity && Blooms.Num()<Limit;++I)
+     {
+      const double Angle=I*2.399963+FMath::Fmod(C.Center.X,.9);
+      const FVector P(C.Center.X+68*FMath::Cos(Angle),C.Center.Y+68*FMath::Sin(Angle),Zone.Center.Z);
+      if(Locate(P)!=Zone.ZoneId || LocalDamage(Zone.ZoneId,P.X,P.Y,Preset.GroundDamageSeverity)<.5)continue;
+      TArray<FHitResult> Hits;
+      FCollisionObjectQueryParams Static;Static.AddObjectTypesToQuery(ECC_WorldStatic);
+      GetWorld()->LineTraceMultiByObjectType(Hits,P+FVector(0,0,6000),P-FVector(0,0,12000),Static);
+      for(const auto& Hit:Hits)
+      {
+       auto* Surface=Hit.GetActor();auto* M=Cast<UStaticMeshComponent>(Hit.GetComponent());
+       if(!Surface || Hit.ImpactNormal.Z<.8 || Surface->ActorHasTag(TEXT("ForestSwimWater")))continue;
+       if(Surface->GetClass()->GetName().Contains(TEXT("Landscape")) ||
+          (M && M->GetStaticMesh() && (M->ComponentHasTag(TEXT("ForestResourceGround")) ||
+           M->GetStaticMesh()->GetName().Contains(TEXT("Ground")) || M->GetStaticMesh()->GetName().Contains(TEXT("Terrain")))))
+       {Blooms.Add(Hit.ImpactPoint);break;}
+      }
+     }
+    }
+    Visual->AddBlooms(Blooms);
+   }
    bool GroundReady=false;
    constexpr int32 Resolution=256;
    auto MakeTexture=[](bool SRGB)
@@ -342,9 +454,9 @@ void UForestWorldZones::ApplyVisuals()
      const auto P=ForestGroundPattern::WorldPoint((U+.5)/Resolution,(V+.5)/Resolution,Radius,Zone.Center.X,Zone.Center.Y);
      const auto Inside=[&](double X,double Y){return Locate(FVector(X,Y,Zone.Center.Z))==Zone.ZoneId;};
      const float Coverage=ForestGroundPattern::Coverage(P.X,P.Y,Zone.Center.X,Zone.Center.Y,Radius,2*Radius/Resolution,Inside);
-     const float Mottle=ForestGroundPattern::Mottle(P.X,P.Y,Id==TEXT("disturbed"));
+     const float Mottle=ForestGroundPattern::Mottle(P.X,P.Y,Disturbed);
      const auto Surface=ForestGroundPattern::Sample(P.X,P.Y,Preset.GroundDamageSeverity,Wet);
-     const float Alpha=Coverage*(Preset.GroundDamageSeverity>0?Surface.Mask:1.0);
+     const float Alpha=Coverage*LocalDamage(Zone.ZoneId,P.X,P.Y,Preset.GroundDamageSeverity);
      FLinearColor Tint=Preset.GroundColor*Mottle;Tint.A=Alpha;
      Colors[V*Resolution+U]=Tint.ToFColorSRGB();
      Masks[V*Resolution+U]=FColor(255,FMath::RoundToInt((Preset.GroundDamageSeverity>0?Surface.Roughness:.9)*255),0,FMath::RoundToInt(Alpha*255));
@@ -370,16 +482,22 @@ void UForestWorldZones::ApplyVisuals()
 void UForestWorldZones::ApplyEnvironment()
 {
  auto* R=GetWorld()->GetSubsystem<UForestElementRegions>();if(!R)return;
- struct FArea {FName Id;FVector Center;float Radius;FForestZoneVisualPreset Preset;bool bWater;};
+ struct FArea {FName Id;FVector Center;float Radius;FForestZoneVisualPreset Preset;bool bWater;FLinearColor Plant;};
  TArray<FArea> Areas;FString Signature;FVector2D Min(MAX_dbl,MAX_dbl),Max(-MAX_dbl,-MAX_dbl);
  for(const auto& Z:Zones)
  {
   const auto S=GetZoneState(Z.ZoneId);FForestZoneVisualPreset P;
   const FName Id=S.MapStateId.IsNone()?S.StateId:S.MapStateId;
   if(Z.bProtected || !FForestZoneVisualPreset::Find(Id,Layout.VisualPresets,P) ||
-   (P.FoliageWilt==0 && P.FoliageDensityLoss==0 && P.WaterTurbidity==0 && P.WaterAgitation==0))continue;
+   (P.PlantStrength==0 && P.FoliageWilt==0 && P.FoliageDensityLoss==0 && P.WaterTurbidity==0 && P.WaterAgitation==0))continue;
   const FString N=Z.ZoneId.ToString();const float Radius=N.StartsWith(TEXT("water"))?R->WaterRadius:N.StartsWith(TEXT("fire"))?R->FireRadius:R->WindRadius;
-  Areas.Add({Z.ZoneId,Z.Center,Radius,P,N.StartsWith(TEXT("water"))});
+  const FString Type=Id.ToString();
+  FLinearColor Plant(0,0,0,0);
+  if(Type.StartsWith(TEXT("weakened")))Plant.R=P.PlantStrength;
+  else if(Type.StartsWith(TEXT("overgrown")))Plant.G=P.PlantStrength;
+  else if(Type.StartsWith(TEXT("disturbed")))Plant.B=P.PlantStrength;
+  else if(Type.StartsWith(TEXT("inactive")))Plant.A=P.PlantStrength;
+  Areas.Add({Z.ZoneId,Z.Center,Radius,P,N.StartsWith(TEXT("water")),Plant});
   Min.X=FMath::Min(Min.X,Z.Center.X-Radius);Min.Y=FMath::Min(Min.Y,Z.Center.Y-Radius);
   Max.X=FMath::Max(Max.X,Z.Center.X+Radius);Max.Y=FMath::Max(Max.Y,Z.Center.Y+Radius);
   Signature+=N+Id.ToString()+Z.Center.ToString()+FString::Printf(TEXT("/%.3f/%.3f/%.3f/%.3f/%.3f;"),Radius,P.FoliageWilt,P.FoliageDensityLoss,P.WaterTurbidity,P.WaterAgitation);
@@ -391,6 +509,10 @@ void UForestWorldZones::ApplyEnvironment()
  Min-=FVector2D(2,2);
  auto* Texture=UTexture2D::CreateTransient(Size,Size,PF_B8G8R8A8);if(!Texture)return;
  Texture->SRGB=false;Texture->NeverStream=true;Texture->Filter=TF_Bilinear;Texture->AddressX=TA_Clamp;Texture->AddressY=TA_Clamp;
+ auto* Plants=UTexture2D::CreateTransient(Size,Size,PF_B8G8R8A8);if(!Plants)return;
+ Plants->SRGB=false;Plants->NeverStream=true;Plants->Filter=TF_Bilinear;Plants->AddressX=TA_Clamp;Plants->AddressY=TA_Clamp;
+ auto* PlantPixels=static_cast<FColor*>(Plants->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
+ FMemory::Memzero(PlantPixels,Size*Size*sizeof(FColor));
  auto* Pixels=static_cast<FColor*>(Texture->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
  for(int32 Y=0;Y<Size;++Y)for(int32 X=0;X<Size;++X)
  {
@@ -402,15 +524,17 @@ void UForestWorldZones::ApplyEnvironment()
   {
    const auto Inside=[&](double WX,double WY){return Locate(FVector(WX,WY,0))==A.Id;};
    const double C=ForestGroundPattern::Coverage(P.X,P.Y,A.Center.X,A.Center.Y,A.Radius,Span/Size,Inside);
-   const double Damage=A.Preset.GroundDamageSeverity>0?ForestGroundPattern::Damage(P.X,P.Y,A.Preset.GroundDamageSeverity):1;
+   const double Damage=LocalDamage(A.Id,P.X,P.Y,A.Preset.GroundDamageSeverity);
    const float Strength=C*Damage;
+   PlantPixels[Y*Size+X]=(A.Plant*float(Strength)).ToFColor(false);
    const auto Channels=ForestZonePolicy::Channels(A.bWater,Strength,A.Preset.FoliageWilt,A.Preset.FoliageDensityLoss,
     A.Preset.WaterTurbidity,A.Preset.WaterAgitation);
    Value=FLinearColor(Channels.Wilt,Channels.Loss,Channels.Turbidity,Channels.Agitation);break;
   }
   Pixels[Y*Size+X]=Value.ToFColor(false);
  }
+ Plants->GetPlatformData()->Mips[0].BulkData.Unlock();Plants->UpdateResource();
  Texture->GetPlatformData()->Mips[0].BulkData.Unlock();Texture->UpdateResource();
  if(!IsValid(Environment))Environment=GetWorld()->SpawnActor<AForestZoneEnvironment>();
- if(Environment){Environment->Configure(Texture,FLinearColor(Min.X,Min.Y,Span,0));EnvironmentSignature=Signature;}
+ if(Environment){Environment->Configure(Texture,FLinearColor(Min.X,Min.Y,Span,0),Plants);EnvironmentSignature=Signature;}
 }

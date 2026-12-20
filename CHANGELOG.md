@@ -2,6 +2,14 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-20-12 林地植物、蘑菇和贝壳的区块联动
+
+基于 ea47e99，前置批次 2026-12-20-11 与 11 月 30 日环境材质。保留原各区数量规则，按同一空间分布选择受影响的采集点和植物。四类异常各有三档，失活不再误用衰弱。详见[接入说明](Docs/ForestPlants-20261220.md)和[测试记录及本批文件校验值](Docs/Tests/ForestPlants-20261220.json)。
+
+- 新增 Source/demo3_UE58/ForestPlantMaterial.h、ForestPlantMaterial.cpp 及上述两份文档。修改同目录 ForestElementRegions.h/.cpp、ForestEnvironmentValidation.cpp、ForestGroundPattern.h、ForestIsometricPlayer.cpp、ForestWorldOutcome.cpp、ForestWorldZones.h/.cpp、ForestZoneEnvironment.h/.cpp、ForestZonePolicy.h、ForestZoneVisuals.h/.cpp。
+- 修改 Config/ForestZones.json 与 Content/DreamscapeSeries/SharedResources/Materials/Foliage/ 下 M_FoliageBillboard_Master、M_Grass_Master、M_Plants_Master、M_Tree_GlobalWind_Master 四个 .uasset。修改 Tools/Editor/check_zone_material_coverage.py、install_zone_environment_materials.py 及 Tools/Tests/ForestGroundPatternTests.cpp、ForestZonePolicyTests.cpp。
+- 按相对路径合并到完整 Dreamscape 工程，保留原地图、水材质和花草资产，重编译后重启。无存档迁移。本次 Mac Development 编译、离线规则回归、UE 原生 42 项及 Metal 离屏 88 项通过。未在完整地图、打包版或 Windows 验收。待上传。
+
 ## 2026-12-20-11 采集物按具体用途与比较结果生成回答
 
 基于 fd682b8，前置批次 2026-12-20-10。[对话流程](Docs/ForestWhisper-20261220.md)。用途识别、程序判定与生成分开。显示生成的短句，撤下普通问答的预设台词和备用句。保留数值和算术拒答。普通问题通常请求两次，最多重写一次，每个采集物每天仍只回复两次。

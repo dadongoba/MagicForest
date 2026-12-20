@@ -24,7 +24,7 @@ class DEMO3_UE58_API AForestZoneEnvironment : public AActor
  GENERATED_BODY()
 public:
  AForestZoneEnvironment();
- void Configure(UTexture2D* InMask,const FLinearColor& InBounds);
+ void Configure(UTexture2D* InMask,const FLinearColor& InBounds,UTexture2D* InPlants=nullptr);
  void BindLoadedMeshes();
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  virtual void Destroyed() override;
@@ -32,6 +32,7 @@ private:
  friend class UForestEnvironmentValidation;
  void RestoreMaterials();
  UPROPERTY() TObjectPtr<UTexture2D> Mask;
+ UPROPERTY() TObjectPtr<UTexture2D> PlantField;
  UPROPERTY() TArray<FForestEnvironmentMaterialSlot> Slots;
  FLinearColor Bounds;
  TSet<TWeakObjectPtr<UStaticMeshComponent>> Warned;

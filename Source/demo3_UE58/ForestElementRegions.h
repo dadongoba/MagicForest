@@ -59,6 +59,7 @@ private:
  UPROPERTY(Transient) TObjectPtr<UMaterialInterface> OriginalZoneOverlay;
  UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> ZoneOverlay;
  FVector OriginalZoneScale=FVector::OneVector;
+ FRotator OriginalZoneRotation=FRotator::ZeroRotator;
  FName AppliedZoneAppearance;
  bool bAppearanceInactive=false;
  bool bHarvestHighlighted=false;

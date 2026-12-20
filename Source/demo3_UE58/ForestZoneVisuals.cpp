@@ -12,7 +12,7 @@ bool FForestZoneVisualPreset::IsValid() const
 {
  auto ValidColor=[](const FLinearColor& C){return FMath::IsFinite(C.R) && FMath::IsFinite(C.G) && FMath::IsFinite(C.B) && FMath::IsFinite(C.A) && C.R>=0 && C.G>=0 && C.B>=0;};
  auto Unit=[](float X){return FMath::IsFinite(X) && X>=0 && X<=1;};
- return Unit(FoliageWilt) && Unit(FoliageDensityLoss) && Unit(WaterTurbidity) && Unit(WaterAgitation) && GroundDamageSeverity>=0 && GroundDamageSeverity<=3 && !Id.IsNone() && ValidColor(FogColor) && ValidColor(ResourceColor) && ValidColor(GroundColor) && FMath::IsFinite(GroundOpacity) && GroundOpacity>=0 && GroundOpacity<=1 &&
+ return Unit(PlantStrength) && Unit(FoliageWilt) && Unit(FoliageDensityLoss) && Unit(WaterTurbidity) && Unit(WaterAgitation) && GroundDamageSeverity>=0 && GroundDamageSeverity<=3 && !Id.IsNone() && ValidColor(FogColor) && ValidColor(ResourceColor) && ValidColor(GroundColor) && FMath::IsFinite(GroundOpacity) && GroundOpacity>=0 && GroundOpacity<=1 &&
   FMath::IsFinite(FogDensity) && FogDensity>=0 && FogDensity<=2 &&
   FMath::IsFinite(FogRadius) && FogRadius>=200 && FogRadius<=1500 &&
   FMath::IsFinite(ResourceScale) && ResourceScale>=.5f && ResourceScale<=1.5f &&
@@ -47,6 +47,8 @@ AForestZoneVisuals::AForestZoneVisuals()
  Motes->SetCollisionEnabled(ECollisionEnabled::NoCollision);Motes->SetCanEverAffectNavigation(false);Motes->SetCastShadow(false);
  static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
  static ConstructorHelpers::FObjectFinder<UMaterialInterface> Material(TEXT("/Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial"));
+ static ConstructorHelpers::FObjectFinder<UStaticMesh> Flower(TEXT("/Game/DreamscapeSeries/DreamscapeTower/Meshes/Foliage/SM_Flower_01.SM_Flower_01"));
+ FlowerMesh=Flower.Object;
  MoteMesh=Sphere.Object;GlowMaterial=Material.Object;
  Tags.Add(TEXT("Forest.ZoneProtected"));SetActorEnableCollision(false);
 }
@@ -75,6 +77,24 @@ void AForestZoneVisuals::Configure(const TArray<FVector>& Points,const FForestZo
   }
  }
  SetActorTickEnabled(!Origins.IsEmpty());
+}
+void AForestZoneVisuals::AddBlooms(const TArray<FVector>& GroundPoints)
+{
+ if(!FlowerMesh || GroundPoints.IsEmpty())return;
+ // One transient batch per affected patch. Do not modify painted foliage or navigation.
+ auto* Field=NewObject<UInstancedStaticMeshComponent>(this);
+ AddInstanceComponent(Field);Field->SetupAttachment(GetRootComponent());
+ Field->SetStaticMesh(FlowerMesh);Field->SetMobility(EComponentMobility::Movable);
+ Field->SetCollisionEnabled(ECollisionEnabled::NoCollision);Field->SetCanEverAffectNavigation(false);
+ Field->SetCastShadow(false);Field->InstancingRandomSeed=2347;Field->RegisterComponent();
+ const auto& Box=FlowerMesh->GetBounds();
+ const double BaseScale=FMath::Clamp(26./FMath::Max(1.,double(Box.BoxExtent.Z)),.1,3.);
+ int32 I=0;
+ for(const auto& P:GroundPoints)
+ {
+  const double Scale=BaseScale*(.67+.11*(I%4));
+  Field->AddInstance(FTransform(FRotator(0,137.5*I++,0),P-FVector(0,0,(Box.Origin.Z-Box.BoxExtent.Z)*Scale),FVector(Scale)),true);
+ }
 }
 void AForestZoneVisuals::Tick(float DT)
 {

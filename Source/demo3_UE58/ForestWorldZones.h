@@ -96,6 +96,7 @@ public:
  UFUNCTION(BlueprintCallable,Category="Forest|Zones") bool SetActorZoneControlled(AActor* Actor,bool bControlled);
  UPROPERTY(BlueprintAssignable,Category="Forest|Zones") FForestZoneStateChanged OnZoneStateChanged;
  void BeginResourceDay(int32 Day);
+ void FinishResourceRegion(const FString& AnchorId);
  void RegisterResource(AForestElementResource* Resource,const FString& AnchorId,int32 ProductionOrdinal);
 private:
  friend class UForestEnvironmentValidation;
@@ -113,7 +114,11 @@ private:
  int32 CurrentDay() const;
  bool DiscoverZones();
  FName Locate(FVector Position,const FString& AnchorId=FString()) const;
- void ApplyResource(AForestElementResource* Resource);
+ struct FHarvestPatch { FVector2D Center; double Radius; bool Spent; };
+ TMap<FName,TArray<FHarvestPatch>> HarvestPatches;
+ TSet<FString> Growing;
+ void ApplyResources();
+ double LocalDamage(FName Id,double X,double Y,int Severity) const;
  void ReassignResources();
  void ApplyControls();
  void RestoreActors();

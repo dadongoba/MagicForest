@@ -24,7 +24,10 @@ for package in sorted(seen):
     if not isinstance(asset,u.Material):
         continue
     parameters=[str(p) for p in u.MaterialEditingLibrary.get_texture_parameter_names(asset)]
-    (patched if 'ForestZoneMask' in parameters else unpatched).append(package)
+    needed = {'ForestZoneMask'}
+    if '/Foliage/' in package:
+        needed.add('ForestPlantField')
+    (patched if needed.issubset(parameters) else unpatched).append(package)
 result={'map':start,'dependency_packages':len(seen),'patched_foliage_water_masters':patched,
         'unpatched_foliage_water_masters':unpatched,'map_opened':False}
 (root/'Saved/ForestZoneMaterialCoverage.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))

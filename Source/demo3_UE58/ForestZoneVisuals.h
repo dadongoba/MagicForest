@@ -28,6 +28,7 @@ struct DEMO3_UE58_API FForestZoneVisualPreset
  UPROPERTY(EditAnywhere,BlueprintReadWrite) float GroundOpacity=.65f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite) int32 GroundDamageSeverity=0;
  UPROPERTY(EditAnywhere,BlueprintReadWrite) float FoliageWilt=0.f;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite) float PlantStrength=0.f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite) float FoliageDensityLoss=0.f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite) float WaterTurbidity=0.f;
  UPROPERTY(EditAnywhere,BlueprintReadWrite) float WaterAgitation=0.f;
@@ -43,6 +44,7 @@ class DEMO3_UE58_API AForestZoneVisuals : public AActor
  GENERATED_BODY()
 public:
  AForestZoneVisuals();
+ void AddBlooms(const TArray<FVector>& GroundPoints);
  void Configure(const TArray<FVector>& SurfacePoints,const FForestZoneVisualPreset& Preset);
  bool ConfigureGround(const FVector& Center,float Radius,UTexture2D* ColorMask,UTexture2D* PackedMask,UTexture2D* NormalMask,const FForestZoneVisualPreset& Preset);
  virtual void Tick(float DeltaTime) override;
@@ -56,6 +58,7 @@ private:
  UPROPERTY() TObjectPtr<UTexture2D> GroundNormalMask;
  UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Motes;
  UPROPERTY() TArray<TObjectPtr<ULocalFogVolumeComponent>> Fog;
+ UPROPERTY() TObjectPtr<UStaticMesh> FlowerMesh;
  UPROPERTY() TObjectPtr<UStaticMesh> MoteMesh;
  UPROPERTY() TObjectPtr<UMaterialInterface> GlowMaterial;
  UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> GlowInstance;

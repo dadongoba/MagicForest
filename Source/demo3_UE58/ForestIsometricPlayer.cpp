@@ -25,6 +25,7 @@
 #include "GameFramework/PhysicsVolume.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Kismet/KismetMaterialLibrary.h"
 #include "Engine/World.h"
@@ -534,7 +535,7 @@ void UForestIsometricPlayer::InitializeSwimming()
    bool Water=M->ComponentHasTag(TEXT("ForestSwimSurface"));
    if(!Water && It->ActorHasTag(TEXT("ForestSwimWater")))
     for(int32 I=0;I<M->GetNumMaterials();++I)
-     if(auto* Mat=M->GetMaterial(I);Mat && Mat->GetPathName().Contains(TEXT("/Water/")))Water=true;
+     if(auto* Mat=M->GetMaterial(I);Mat && (Mat->GetPathName().Contains(TEXT("/Water/")) || (Mat->GetMaterial() && Mat->GetMaterial()->GetPathName().Contains(TEXT("/Water/")))))Water=true;
    if(!Water)continue;
    M->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
    M->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);

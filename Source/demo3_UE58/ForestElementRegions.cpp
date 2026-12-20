@@ -15,6 +15,7 @@
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInterface.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -26,7 +27,7 @@ namespace
   if(Mesh->ComponentHasTag(TEXT("ForestSwimSurface")))return true;
   if(!Mesh->GetOwner()->ActorHasTag(TEXT("ForestSwimWater")))return false;
   for(int32 I=0;I<Mesh->GetNumMaterials();++I)
-   if(const auto* Mat=Mesh->GetMaterial(I);Mat && Mat->GetPathName().Contains(TEXT("/Water/")))return true;
+   if(const auto* Mat=Mesh->GetMaterial(I);Mat && (Mat->GetPathName().Contains(TEXT("/Water/")) || (Mat->GetMaterial() && Mat->GetMaterial()->GetPathName().Contains(TEXT("/Water/")))))return true;
   return false;
  }
  bool IsNaturalGround(const FHitResult& Hit)
@@ -74,7 +75,7 @@ void AForestElementResource::ApplyZoneAvailability(bool Available,bool HideUnava
  const bool Hidden=!Available && HideUnavailable;
  if(Available==bZoneAvailable && Hidden==bZoneHidden)return;
  bZoneAvailable=Available;bZoneHidden=Hidden;
- if(!Available)SetHarvestHighlighted(false);
+ if(!Available){SetHarvestHighlighted(false);if(bWaterShell)SetActorLocation(RestLocation);}
  const auto P=ForestZonePolicy::ResourcePresentation(bCollected,Available,HideUnavailable,bWaterShell);
  SetActorHiddenInGame(P.Hidden);SetActorEnableCollision(P.Collision);SetActorTickEnabled(P.Tick);
 }
@@ -88,22 +89,49 @@ void AForestElementResource::ApplyZoneAppearance(const FForestZoneVisualPreset* 
  if(AppliedZoneAppearance.IsNone())
  {
   OriginalZoneMaterials.Reset();for(int32 I=0;I<Mesh->GetNumMaterials();++I)OriginalZoneMaterials.Add(Mesh->GetMaterial(I));
-  OriginalZoneScale=GetActorScale3D();OriginalZoneOverlay=Mesh->GetOverlayMaterial();
+  OriginalZoneScale=GetActorScale3D();OriginalZoneRotation=GetActorRotation();OriginalZoneOverlay=Mesh->GetOverlayMaterial();
  }
  // First restore so transitions never compound scale or retain the previous state's gray material.
  for(int32 I=0;I<OriginalZoneMaterials.Num();++I)Mesh->SetMaterial(I,OriginalZoneMaterials[I]);
  Mesh->SetOverlayMaterial(OriginalZoneOverlay);SetActorScale3D(OriginalZoneScale);
  ZoneMaterial=nullptr;ZoneOverlay=nullptr;
+ SetActorRotation(OriginalZoneRotation);
+ SetActorLocation(RestLocation);
  if(!Preset)
  {AppliedZoneAppearance=NAME_None;OriginalZoneMaterials.Reset();OriginalZoneOverlay=nullptr;}
  else
  {
   AppliedZoneAppearance=Preset->Id;bAppearanceInactive=Inactive;
-  SetActorScale3D(OriginalZoneScale*(Inactive?.85f:Preset->ResourceScale));
+  const bool Excess=Preset->Id.ToString().StartsWith(TEXT("overgrown"));
+  const bool Storm=Preset->Id.ToString().StartsWith(TEXT("disturbed"));
+  const float Strength=Preset->PlantStrength;
+  const bool Dead=Preset->Id.ToString().StartsWith(TEXT("inactive"));
+  const float Shrink=Dead?.46f:Storm?.07f:bWaterShell?.22f:.32f;
+  const float Scale=Inactive?(Excess?Preset->ResourceScale:.88f-Shrink*Strength):Preset->ResourceScale;
+  FVector Shape=OriginalZoneScale*Scale;
+  if(Inactive && !bWaterShell && !Excess && !Storm)Shape.Z*=1.f-.30f*Strength;
+  if(Inactive && Storm)
+  {
+   // A cross-current strands shells on their sides and bends the caps with the gust.
+   FRotator Lean=OriginalZoneRotation;
+   Lean.Roll+=(bWaterShell?66.f:27.f)*Strength*(ProductionOrdinal%2?1.f:-1.f);
+   SetActorRotation(Lean);
+  }
+  SetActorScale3D(Shape);
+  // Scale around the base, not the mesh origin. The interaction/field anchor never moves.
+  if((!bWaterShell || Inactive) && Mesh->GetStaticMesh())
+  {
+   const auto& B=Mesh->GetStaticMesh()->GetBounds();
+   const double Base=RestLocation.Z+(B.Origin.Z-B.BoxExtent.Z)*OriginalZoneScale.Z;
+   const auto Adjusted=Mesh->GetStaticMesh()->GetBoundingBox().TransformBy(GetActorTransform());
+   SetActorLocation(RestLocation+FVector(0,0,Base-Adjusted.Min.Z));
+  }
   if(Inactive && InactiveBase)
   {
    ZoneMaterial=UMaterialInstanceDynamic::Create(InactiveBase,this);
-   ZoneMaterial->SetVectorParameterValue(TEXT("Color"),FLinearColor(.19f,.18f,.16f));
+   const FLinearColor Spent=Dead?FLinearColor(.030f,.026f,.025f):
+     Excess?FLinearColor(.22f,.125f,.047f):Storm?FLinearColor(.065f,.09f,.17f):FLinearColor(.14f,.105f,.068f);
+   ZoneMaterial->SetVectorParameterValue(TEXT("Color"),Spent);
    for(int32 I=0;I<Mesh->GetNumMaterials();++I)Mesh->SetMaterial(I,ZoneMaterial);
   }
   else if(HighlightBase)
@@ -120,6 +148,7 @@ void AForestElementResource::Tick(float DT)
  Super::Tick(DT);
  if(bWaterShell && !bCollected)
  {
+  if(!bZoneAvailable)return;
   const float Time=GetWorld()->GetTimeSeconds();
   // Small anchored drift, never a physics object that can float onto land.
   SetActorLocation(RestLocation+FVector(18.f*FMath::Sin(Time*.3f+FloatPhase),18.f*FMath::Cos(Time*.3f+FloatPhase),7.f*FMath::Sin(Time*1.5f+FloatPhase)));
@@ -237,6 +266,7 @@ void UForestElementRegions::GrowCandidates(int32 Budget)
   if(BuildCount>=Goal || BuildAttempt>=Goal*150)
   {
    UE_LOG(LogTemp,Log,TEXT("Element region %s: placed %d/%d, attempts=%d"),*Region.AnchorId,BuildCount,Goal,BuildAttempt);
+   if(auto* Zones=GetWorld()->GetSubsystem<UForestWorldZones>())Zones->FinishResourceRegion(Region.AnchorId);
    ++BuildRegion;BuildCount=0;BuildAttempt=0;
    if(Regions.IsValidIndex(BuildRegion))PlacementRandom.Initialize(static_cast<int32>(FCrc::StrCrc32(*Regions[BuildRegion].AnchorId)));
    continue;

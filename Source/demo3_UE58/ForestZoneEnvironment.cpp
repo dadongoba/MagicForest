@@ -12,11 +12,13 @@ AForestZoneEnvironment::AForestZoneEnvironment()
  PrimaryActorTick.bCanEverTick=false;
  Tags.Add(TEXT("Forest.ZoneProtected"));SetActorEnableCollision(false);
 }
-void AForestZoneEnvironment::Configure(UTexture2D* InMask,const FLinearColor& InBounds)
+void AForestZoneEnvironment::Configure(UTexture2D* InMask,const FLinearColor& InBounds,UTexture2D* InPlants)
 {
- Mask=InMask;Bounds=InBounds;
+ Mask=InMask;PlantField=InPlants;Bounds=InBounds;
  for(auto& S:Slots)if(S.Applied)
  {
+  S.Applied->SetScalarParameterValue(TEXT("ForestPlantEnabled"),PlantField?1.f:0.f);
+  if(PlantField)S.Applied->SetTextureParameterValue(TEXT("ForestPlantField"),PlantField);
   S.Applied->SetScalarParameterValue(TEXT("ForestZoneEnabled"),1.f);
   S.Applied->SetTextureParameterValue(TEXT("ForestZoneMask"),Mask);
   S.Applied->SetVectorParameterValue(TEXT("ForestZoneBounds"),Bounds);
@@ -55,12 +57,25 @@ void AForestZoneEnvironment::BindLoadedMeshes()
     }
     // Another system may have replaced a slot. Do not restore stale material over its change.
     Slots.RemoveAll([&](const auto& S){return S.Mesh==Mesh && S.Slot==I;});
-    auto* Dynamic=UMaterialInstanceDynamic::Create(Current,this);if(!Dynamic)continue;
+    // A MID cannot parent another MID. Keep the original instance for restoration.
+    auto* Existing=Cast<UMaterialInstanceDynamic>(Current);
+    auto* Parent=Existing?Existing->Parent.Get():Current;
+    if(!Parent)continue;
+    auto* Dynamic=UMaterialInstanceDynamic::Create(Parent,this);if(!Dynamic)continue;
+    if(Existing)Dynamic->CopyParameterOverrides(Existing);
     Dynamic->SetScalarParameterValue(TEXT("ForestZoneEnabled"),1.f);
     Dynamic->SetTextureParameterValue(TEXT("ForestZoneMask"),Mask);
     Dynamic->SetVectorParameterValue(TEXT("ForestZoneBounds"),Bounds);
-    // Trees retain their silhouette/collision; only low plants use whole-instance thinning.
-    Dynamic->SetScalarParameterValue(TEXT("ForestDensityEnabled"),(!MeshName.Contains(TEXT("Tree")) && Mesh->GetCollisionEnabled()==ECollisionEnabled::NoCollision)?1.f:0.f);
+    // Keep solid trunks and collision. Only noncolliding low plants can disappear.
+    const bool Tree=MeshName.Contains(TEXT("Tree")) || MeshName.Contains(TEXT("Billboard"));
+    const bool Solid=Mesh->GetCollisionEnabled()!=ECollisionEnabled::NoCollision;
+    Dynamic->SetScalarParameterValue(TEXT("ForestDensityEnabled"),(!Tree && !Solid)?1.f:0.f);
+    if(Params.ContainsByPredicate([](const auto& P){return P.Name==TEXT("ForestPlantField");}))
+    {
+     Dynamic->SetScalarParameterValue(TEXT("ForestWoody"),Tree || Solid?1.f:0.f);
+     Dynamic->SetScalarParameterValue(TEXT("ForestPlantEnabled"),PlantField?1.f:0.f);
+     if(PlantField)Dynamic->SetTextureParameterValue(TEXT("ForestPlantField"),PlantField);
+    }
     FForestEnvironmentMaterialSlot S;S.Mesh=Mesh;S.Slot=I;S.Original=Current;S.Applied=Dynamic;Slots.Add(S);
     Mesh->SetMaterial(I,Dynamic);
    }
@@ -70,7 +85,7 @@ void AForestZoneEnvironment::BindLoadedMeshes()
 void AForestZoneEnvironment::RestoreMaterials()
 {
  for(auto& S:Slots)if(auto* M=S.Mesh.Get();M && M->GetMaterial(S.Slot)==S.Applied)M->SetMaterial(S.Slot,S.Original);
- Slots.Reset();Mask=nullptr;UnsupportedMaterials.Reset();Warned.Reset();
+ Slots.Reset();Mask=nullptr;PlantField=nullptr;UnsupportedMaterials.Reset();Warned.Reset();
 }
 
 void AForestZoneEnvironment::EndPlay(const EEndPlayReason::Type Reason)

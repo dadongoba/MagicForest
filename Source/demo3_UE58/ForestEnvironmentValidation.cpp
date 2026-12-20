@@ -7,6 +7,9 @@
 #endif
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "ForestWorldZones.h"
+#include "ForestGroundPattern.h"
+#include "ForestWorldOutcome.h"
+#include "ForestZonePolicy.h"
 #include "ForestZoneEnvironment.h"
 #include "ForestElementRegions.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -131,6 +134,87 @@ FString UForestEnvironmentValidation::RunChecks()
   C.Check(TEXT("Water channels never affect fire region"),WaterOnly);
   C.Check(TEXT("Three grades monotonically expand and intensify"),Monotone&&Painted[1]>0&&Painted[2]>Painted[1]&&Painted[3]>Painted[2]);
   Z->Layout.Controls.Reset();Z->ApplyEnvironment();C.Check(TEXT("Reset removes environment actor"),!IsValid(Z->Environment));
+  for(const TCHAR* Failure:{TEXT("empty_bottle"),TEXT("contract_breach"),TEXT("caput_mortuum"),TEXT("reversed_effect")})
+  {
+   FAlchemyEvaluationResult Result;Result.bValid=true;Result.VerdictCode=Failure;
+   FForestWorldOutcome Computed;
+   C.Check(FString(Failure)+TEXT(" disconnects and drives inactive plants"),ForestOutcome::Build(1,Result,0,Computed)
+     && Computed.bDisconnected && Computed.Visual==TEXT("inactive") && Computed.NextState==3);
+  }
+  auto* Blooms=W->SpawnActor<AForestZoneVisuals>();
+  Blooms->AddBlooms({FVector(0,0,0),FVector(60,0,0)});
+  TArray<UInstancedStaticMeshComponent*> Batches;Blooms->GetComponents(Batches);
+  C.Check(TEXT("Overgrowth creates a reversible noncolliding flower batch"),Batches.ContainsByPredicate([](auto* B)
+    {return B->GetInstanceCount()==2 && B->GetCollisionEnabled()==ECollisionEnabled::NoCollision && !B->CanEverAffectNavigation();}));
+  Blooms->Destroy();
+  // Run the actual registration, availability, plant atlas and restoration paths.
+  Z->bLoaded=true;Z->BeginResourceDay(1);
+  TArray<AForestElementResource*> TestResources;
+  const TCHAR* Objects[]={TEXT("/Game/Biomes/PNB_Enchanted_Forest/Models/Environment/SM_Env_Mushroom_01"),
+     TEXT("/Game/Corals2/Meshes/Shells_Shell1_SM")};
+  for(int32 Region=0;Region<2;++Region)
+  {
+   auto* Object=LoadObject<UStaticMesh>(nullptr,Objects[Region]);
+   C.Check(FString(TEXT("Resource mesh "))+Objects[Region],Object!=nullptr);
+   const FString Anchor=Region?TEXT("water"):TEXT("fire");
+   int32 Index=0;
+   for(const auto& Offset:{FVector(0,-240,0),FVector(330,-215,0),FVector(-175,-520,0),FVector(190,-565,0),FVector(530,-485,0),FVector(-450,0,0)})
+   {
+    auto* Item=W->SpawnActor<AForestElementResource>();
+    Item->Mesh->SetStaticMesh(Object);Item->bWaterShell=Region==1;
+    Item->RestLocation=Offset+FVector(Region?3200:1200,0,0);Item->SetActorLocation(Item->RestLocation);
+    Item->ResourceId=Anchor+FString::FromInt(Index);
+    Z->RegisterResource(Item,Anchor,Index++);TestResources.Add(Item);
+   }
+   Z->Growing.Remove(Anchor);
+  }
+  for(const FString& Kind:{FString(TEXT("weakened")),FString(TEXT("overgrown")),FString(TEXT("disturbed")),FString(TEXT("inactive"))})
+  for(int32 Grade=1;Grade<=3;++Grade)
+  {
+   Z->Layout.Controls.Reset();
+   const FString Look=Kind+TEXT("_s")+FString::FromInt(Grade);
+   for(const TCHAR* Zone:{TEXT("fire_gather_a"),TEXT("water_gather_a")})
+   {
+    FForestZoneControlRow Row;Row.ZoneId=Zone;Row.TargetDay=1;Row.bEnabled=true;
+    Row.State.MapStateId=FName(*Look);Row.State.ResourceAvailabilityScale=.5;
+    Z->Layout.Controls.Add(Row);
+   }
+   Z->ApplyResources();Z->ApplyEnvironment();
+   auto* Env=Z->Environment.Get();if(!Env || !Env->PlantField){C.Check(Look+TEXT(" plant field"),false);break;}
+   auto* T=Env->PlantField.Get();const int32 Size=T->GetSizeX();
+   const auto* Pixels=static_cast<const FColor*>(T->GetPlatformData()->Mips[0].BulkData.LockReadOnly());
+   bool Correct=true;
+   for(int32 Region=0;Region<2;++Region)
+   {
+    int Actual=0,Expected=0;
+    double MaxHealthy=-1,MinLost=2;
+    for(int32 I=0;I<6;++I)
+    {
+     auto* Item=TestResources[Region*6+I];const auto P=Item->RestLocation;
+     const auto& B=Env->Bounds;
+     const int32 X=FMath::FloorToInt((P.X-B.R)*Size/B.B),Y=FMath::FloorToInt((P.Y-B.G)*Size/B.B);
+     if(X<0 || Y<0 || X>=Size || Y>=Size){Correct=false;continue;}
+     const auto V=Pixels[Y*Size+X];const int Sum=int(V.R)+V.G+V.B+V.A;
+     const int Channel=Kind==TEXT("weakened")?V.R:Kind==TEXT("overgrown")?V.G:Kind==TEXT("disturbed")?V.B:V.A;
+     const bool Free=Item->bZoneAvailable,Safe=I==0 || I==5;
+     Actual+=Free;Expected+=ForestZonePolicy::Available(Safe,true,.5,FCrc::StrCrc32(*Item->ResourceId),I,-1);
+     Correct&=(!Safe||Free) && Item->GetActorEnableCollision()==Free && !Item->IsHidden() && Channel==Sum;
+     Correct&=Free?(Sum==0 && Item->GetActorScale3D().Equals(FVector::OneVector)):(Sum>60 && !Item->GetActorScale3D().Equals(FVector::OneVector));
+     if(Safe)continue;
+     const double Risk=ForestGroundPattern::Field(P.X,P.Y);
+     if(Free)MaxHealthy=FMath::Max(MaxHealthy,Risk);else MinLost=FMath::Min(MinLost,Risk);
+    }
+    Correct&=Actual==Expected && MaxHealthy<=MinLost && Actual<6;
+   }
+   T->GetPlatformData()->Mips[0].BulkData.Unlock();
+   C.Check(Look+TEXT(" plant channel, mushroom/shell visibility, protection, rank and quota"),Correct);
+  }
+  TestResources[2]->bCollected=true;TestResources[2]->SetActorHiddenInGame(true);TestResources[2]->SetActorEnableCollision(false);
+  Z->Layout.Controls.Reset();Z->ApplyResources();Z->ApplyEnvironment();
+  bool Restored=!IsValid(Z->Environment);
+  for(auto* Item:TestResources)Restored&=Item->bZoneAvailable && Item->IsHidden()==Item->bCollected &&
+    Item->GetActorEnableCollision()!=Item->bCollected && Item->GetActorScale3D().Equals(FVector::OneVector);
+  C.Check(TEXT("Recovery leaves harvested items collected and restores all others"),Restored);
  }
  W->DestroyWorld(false);return C.Report();
 #else
@@ -198,9 +282,9 @@ FString UForestEnvironmentValidation::RenderChecks()
   // Reconstruct the original graph in a transient duplicate, preserving all resolved instance settings.
   // No original/project material is modified or saved by this comparison.
   auto* Reference=DuplicateObject<UMaterial>(Parent->GetMaterial(),GetTransientPackage());
-  for(EMaterialProperty Property:{MP_MaterialAttributes,MP_BaseColor,MP_Roughness,MP_Normal,MP_Opacity,MP_OpacityMask})
+  for(EMaterialProperty Property:{MP_MaterialAttributes,MP_WorldPositionOffset,MP_BaseColor,MP_Roughness,MP_Normal,MP_Opacity,MP_OpacityMask})
    if(auto* Input=Reference->GetExpressionInputForProperty(Property))
-    {if(auto* Node=Cast<UMaterialExpressionCustom>(Input->Expression);Node && Node->Description==TEXT("ForestZoneEnvironment_v2") && !Node->Inputs.IsEmpty())*Input=Node->Inputs[0].Input;
+    {if(auto* Node=Cast<UMaterialExpressionCustom>(Input->Expression);Node && (Node->Description==TEXT("ForestZoneEnvironment_v2") || Node->Description==TEXT("ForestPlant_v3")) && !Node->Inputs.IsEmpty())*Input=Node->Inputs[0].Input;
      else if(auto* Set=Cast<UMaterialExpressionSetMaterialAttributes>(Input->Expression);Set && Set->Desc==TEXT("ForestZoneEnvironment_v2") && !Set->Inputs.IsEmpty())*Input=Set->Inputs[0];}
   Reference->PostEditChange();Reference->ForceRecompileForRendering(EMaterialShaderPrecompileMode::Synchronous);
   auto* ReferenceInstance=NewObject<UMaterialInstanceConstant>(GetTransientPackage());
@@ -260,6 +344,116 @@ FString UForestEnvironmentValidation::RenderChecks()
    Instances->DestroyComponent();Subject->SetVisibility(true);
   }
  }
+ // Real 3D assets, stationary camera and clock. Test the shader on instanced geometry.
+ Subject->SetVisibility(false);
+ Floor->SetVisibility(false);
+ const FRotator View(-55,-90,0);
+ for(const TCHAR* Asset:{TEXT("Foliage/SM_Grass_Medium"),TEXT("Foliage/SM_Bush_01_WIP"),TEXT("Trees/SM_Tree_A_01")})
+ {
+  auto* Model=LoadObject<UStaticMesh>(nullptr,*(FString(TEXT("/Game/DreamscapeSeries/DreamscapeTower/Meshes/"))+Asset));
+  C.Check(FString(TEXT("Load "))+Asset,Model!=nullptr);if(!Model)continue;
+  const auto Box=Model->GetBounds();const double Width=Box.SphereRadius*2.4;
+  Capture->OrthoWidth=Width;
+  Camera->SetActorLocationAndRotation(Box.Origin-View.Vector()*Width*1.4,View);
+  auto* Component=NewObject<UInstancedStaticMeshComponent>(SubjectActor);SubjectActor->AddInstanceComponent(Component);
+  Component->SetStaticMesh(Model);Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+  Component->InstancingRandomSeed=37;Component->RegisterComponent();Component->SetWorldTransform(FTransform::Identity);
+  Component->AddInstance(FTransform::Identity);
+  const auto Name=Model->GetName();
+  auto* Env=W->SpawnActor<AForestZoneEnvironment>();
+  auto Draw=[&](const FString& Suffix,FColor Channels,FColor Plant)
+  {
+   Env->Configure(Texture(Channels),FLinearColor(-3000,-3000,6000,0),Texture(Plant));
+   return SaveCapture(Name+Suffix);
+  };
+  const FColor Empty(0,0,0,0);
+  const auto Normal=Draw(TEXT("_normal"),Empty,Empty);
+  const auto Wilt=Draw(TEXT("_wilt"),FColor(230,0,0,0),FColor(255,0,0,0));
+  const auto Grow=Draw(TEXT("_growth"),Empty,FColor(0,255,0,0));
+  const auto Gust=Draw(TEXT("_gust"),FColor(38,0,0,0),FColor(0,0,255,0));
+  const auto Dead=Draw(TEXT("_dead"),FColor(255,0,0,0),FColor(0,0,0,255));
+  const auto Reset=Draw(TEXT("_reset"),Empty,Empty);
+  const double DW=Difference(Normal,Wilt,12,116),DG=Difference(Normal,Grow,12,116),
+      DT=Difference(Normal,Gust,12,116),DD=Difference(Wilt,Dead,12,116),DR=Difference(Normal,Reset,12,116);
+  C.Check(Name+FString::Printf(TEXT(" wilt %.3f growth %.3f gust %.3f wilt/dead %.3f reset %.3f"),DW,DG,DT,DD,DR),
+     DW>.1 && DG>.1 && DT>.1 && DD>.1 && DR>=0 && DR<1);
+  Env->Destroy();Component->DestroyComponent();
+ }
+ // At gameplay pitch, place the same live harvest actors beside real plants.
+ // Feed the real spatial field to the scene; no postprocessing of the PNGs.
+ auto* FieldZones=W->GetSubsystem<UForestWorldZones>();auto* Regions=W->GetSubsystem<UForestElementRegions>();
+ if(FieldZones && Regions)
+ {
+  auto* Z=FieldZones;
+  FString Table;FFileHelper::LoadFileToString(Table,*(FPaths::ProjectConfigDir()/TEXT("ForestZones.json")));
+  C.Check(TEXT("Scene uses production presets"),FJsonObjectConverter::JsonObjectStringToUStruct(Table,&Z->Layout,0,0));
+  Z->bLoaded=true;Z->Zones.Reset();Z->Layout.HomeCenter=FVector(-3000,0,0);
+  Regions->FireRadius=1000;Regions->WaterRadius=1000;
+  Capture->OrthoWidth=285;Capture->PostProcessSettings.AutoExposureBias=-1.4f;
+  auto* Bed=NewObject<UInstancedStaticMeshComponent>(SubjectActor);SubjectActor->AddInstanceComponent(Bed);
+  Bed->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/DreamscapeSeries/DreamscapeTower/Meshes/Foliage/SM_Grass_Medium")));
+  Bed->SetCollisionEnabled(ECollisionEnabled::NoCollision);Bed->InstancingRandomSeed=601;
+  Bed->RegisterComponent();Bed->SetWorldTransform(FTransform::Identity);
+  for(int32 I=0;I<16;++I)
+  {
+   const double A=I*2.399963,R=54+13*(I%5);
+   Bed->AddInstance(FTransform(FRotator(0,33*I,0),FVector(R*FMath::Cos(A),R*FMath::Sin(A),0),FVector(.48)));
+  }
+  for(int32 WaterCase=0;WaterCase<=1;++WaterCase)
+  {
+   const FString Region=WaterCase?TEXT("water"):TEXT("fire");
+   Z->Zones.Reset();
+   for(int32 Part=0;Part<3;++Part)
+   {
+    FForestWorldZone Zone;Zone.ProductionAnchorId=Region;Zone.Center=FVector(-280,500,0);
+    Zone.ZoneId=FName(*(Region+(Part==0?TEXT("_entry_safe"):Part==1?TEXT("_gather_a"):TEXT("_gather_b"))));
+    Zone.EntryDirection=FVector2D(-1,0);Zone.bProtected=Part==0;Zone.ProductionRadius=1000;Z->Zones.Add(Zone);
+   }
+   Bed->SetVisibility(!WaterCase);
+   Floor->SetVisibility(true);Floor->SetWorldLocation(FVector(0,0,-1));Floor->SetWorldScale3D(FVector(7));
+   Floor->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,WaterCase?Water:TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")));
+   auto* Item=W->SpawnActor<AForestElementResource>();
+   auto* Model=LoadObject<UStaticMesh>(nullptr,WaterCase?TEXT("/Game/Corals2/Meshes/Shells_Shell1_SM"):TEXT("/Game/Biomes/PNB_Enchanted_Forest/Models/Environment/SM_Env_Mushroom_01"));
+   if(!Model){C.Check(TEXT("Harvest capture asset"),false);break;}
+   const auto B=Model->GetBounds();
+   const double Scale=WaterCase?37.5/FMath::Max(B.BoxExtent.X,B.BoxExtent.Y):42.5/B.BoxExtent.Z;
+   Item->Mesh->SetStaticMesh(Model);Item->SetActorScale3D(FVector(Scale));
+   Item->RestLocation=FVector(0,0,(WaterCase?10:2)-(B.Origin.Z-B.BoxExtent.Z)*Scale);
+   Item->SetActorLocation(Item->RestLocation);Item->bWaterShell=WaterCase;Item->ResourceId=Region+TEXT("_probe");
+   Z->BeginResourceDay(1);Z->RegisterResource(Item,Region,1);Z->Growing.Reset();
+   Camera->SetActorLocationAndRotation(FVector(0,0,30)-View.Vector()*650,View);
+   auto State=[&](const TCHAR* Id)
+   {
+    Z->Layout.Controls.Reset();
+    if(*Id)
+    {
+     FForestZoneControlRow Row;Row.ZoneId=Z->Zones[1].ZoneId;Row.TargetDay=1;Row.bEnabled=true;
+     Row.State.MapStateId=Id;Row.State.ResourceAvailabilityScale=0;Z->Layout.Controls.Add(Row);
+    }
+    Z->ApplyResources();Z->ApplyEnvironment();
+    C.Check(Region+TEXT(" interaction ")+Id,Item->bZoneAvailable==(!*Id) && Item->GetActorEnableCollision()==(!*Id));
+   };
+   const auto InitialPose=Item->GetActorTransform();
+   State(TEXT(""));const auto Start=SaveCapture(Region+TEXT("_site_normal"));
+   TArray<TArray<FColor>> Damaged;
+   for(const TCHAR* Id:{TEXT("weakened_s3"),TEXT("overgrown_s3"),TEXT("disturbed_s3"),TEXT("inactive_s3")})
+   {
+    State(Id);const auto Changed=SaveCapture(Region+TEXT("_site_")+Id);
+    const double D=Difference(Start,Changed,24,104);
+    bool Distinct=true;
+    for(const auto& Other:Damaged)Distinct&=Difference(Changed,Other,48,80)>.2;
+    if(!Damaged.IsEmpty())C.Check(Region+FString::Printf(TEXT(" distinct site %s"),Id),Distinct);
+    Damaged.Add(Changed);
+    C.Check(Region+FString::Printf(TEXT(" %s site delta %.3f"),Id,D),D>1);
+   }
+   State(TEXT(""));const auto Back=SaveCapture(Region+TEXT("_site_reset"));
+   C.Check(Region+TEXT(" restored harvest pose"),InitialPose.Equals(Item->GetActorTransform()));
+   const double Recovery=Difference(Start,Back,24,104);
+   C.Check(Region+FString::Printf(TEXT(" site restored delta %.3f"),Recovery),Recovery>=0 && Recovery<1);
+   Item->Destroy();
+  }
+ }
+ else C.Check(TEXT("Site subsystems available"),false);
  W->DestroyWorld(false);return C.Report();
 #else
  return TEXT("{\"passed\":false,\"error\":\"development checks unavailable\"}");

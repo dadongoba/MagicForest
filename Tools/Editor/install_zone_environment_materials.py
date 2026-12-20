@@ -94,13 +94,16 @@ def custom(material, shared, original, output, code, output_type):
 def patch(path, kind):
     m = u.load_asset(path)
     checked(isinstance(m, u.Material), 'Missing material: ' + path)
-    if any(str(n.get_editor_property('desc')) == MARKER for n in LIB.get_material_expressions(m)):
+    installed = any(str(n.get_editor_property('desc')) == MARKER for n in LIB.get_material_expressions(m))
+    if installed and (kind == 'water' or 'ForestPlantField' in map(str, LIB.get_texture_parameter_names(m))):
         return {'path': path, 'status': 'already_installed'}
     source = ROOT / ('Content' + path.removeprefix('/Game') + '.uasset')
     backup = BACKUP / source.relative_to(ROOT)
     backup.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, backup)
     attrs = m.get_editor_property('use_material_attributes')
+    if installed:
+        return save_master(m, path, backup, kind)
     if attrs:
         bridge = u.ForestEnvironmentValidation.create_attribute_bridge(m, kind == 'water')
         checked(len(bridge) == 2, 'Cannot create selective attribute bridge: ' + path)
@@ -144,6 +147,12 @@ def patch(path, kind):
             code = ('float3' if vector else 'float') + ' V=Original; return ' + expr + ';'
             n = custom(m, shared, origin, output, code, typ)
             checked(LIB.connect_material_property(n, '', prop), 'Cannot attach ' + str(prop))
+    return save_master(m, path, backup, kind)
+
+
+def save_master(m, path, backup, kind):
+    if kind == 'foliage':
+        checked(u.ForestPlantMaterial.upgrade(m), 'Could not upgrade plant expressions: ' + path)
     LIB.recompile_material(m)
     checked(u.EditorAssetLibrary.save_loaded_asset(m, only_if_is_dirty=False), 'Save failed: ' + path)
     return {'path': path, 'status': 'saved_needs_shader_validation', 'backup': str(backup)}

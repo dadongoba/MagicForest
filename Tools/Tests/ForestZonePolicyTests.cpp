@@ -47,7 +47,7 @@ int main()
  const auto Inactive=ResourcePresentation(false,false,true,true);
  assert(Inactive.Hidden && !Inactive.Collision && !Inactive.Tick);
  const auto VisibleInactive=ResourcePresentation(false,false,false,true);
- assert(!VisibleInactive.Hidden && !VisibleInactive.Collision && VisibleInactive.Tick);
+ assert(!VisibleInactive.Hidden && !VisibleInactive.Collision && !VisibleInactive.Tick);
  const auto SpentAfterReset=ResourcePresentation(true,true,true,true);
  assert(SpentAfterReset.Hidden && !SpentAfterReset.Collision && !SpentAfterReset.Tick);
  std::cout<<"PASS: neutral candidates, sector boundaries, independent controls, reserves, caps\n";
