@@ -232,7 +232,7 @@ TSharedRef<SWidget> UForestWhisperWidget::RebuildWidget()
      [SNew(SHorizontalBox)
       +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,8,0)
       [SAssignNew(Entry,SEditableTextBox).Style(&ForestTheme::InputStyle()).Font(ForestTheme::Font(16))
-       .HintText(FText::FromString(L(TEXT("想问它些什么？"),TEXT("What would you like to ask?"))))
+       .HintText(FText::FromString(L(TEXT("你能做些什么？"),TEXT("What can you do?"))))
        .ClearKeyboardFocusOnCommit(false).SelectAllTextWhenFocused(false)
        .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type How){if(How==ETextCommit::OnEnter)Send();})]
       +SHorizontalBox::Slot().AutoWidth()[Ask]]
@@ -273,7 +273,7 @@ void UForestWhisperWidget::Redraw()
  const auto& History=Log();
  const int32 Left=Limit-History.Answers.Num();
  Heading->SetText(FText::FromString(bSelecting?L(TEXT("展示小物"),TEXT("Show an item")):CreatureName()));
- Counter->SetText(FText::FromString(FString::Format(*L(TEXT("还可问 {0} 次"),TEXT("Questions left  {0}")),{Left})));
+ Counter->SetText(FText::FromString(FString::Format(*L(TEXT("还会回答 {0} 次"),TEXT("Replies left  {0}")),{Left})));
  Body->ClearChildren();
  auto Line=[this](const FString& Text,FLinearColor Color,int32 Size){
   if(!Text.IsEmpty())Body->AddSlot().AutoHeight().Padding(0,3,10,3)[ForestWhisper::Label(Text,Size,Color)];
@@ -283,10 +283,8 @@ void UForestWhisperWidget::Redraw()
  if(bSelecting){ShowItems();Transcript->ScrollToStart();return;}
  if(Left==Limit && LastChat.IsEmpty() && !Scope)
  {
-  Line(Target->bWaterShell?L(TEXT("嘘……水在我肚子里睡觉。"),TEXT("Shh… the river’s napping in here.")):
-   Target->Element==EAlchemyElement::Fire?L(TEXT("噗！冒出小火星啦。"),TEXT("Poof! A little spark!")):
-   L(TEXT("呼——叶子挠我啦！"),TEXT("Whoosh! The leaves tickle!")),Cream,17);
-  Line(L(TEXT("试着问「你的力气怎么样」，或拿小物比一比。它不会报点数，也不做算术。"),TEXT("Try “How strong are you?” or show a trinket. No numbers or maths.")),Soft,14);
+  Line(L(TEXT("它每天只答两次，打招呼和被拒答也算。"),TEXT("Only two replies a day. Greetings and refusals count too.")),Cream,17);
+  Line(L(TEXT("问问它能做什么，或拿同元素的小物比一比。"),TEXT("Ask what it can do, or show a trinket of the same element to compare.")),Soft,14);
  }
  for(int32 I=0;I<History.Answers.Num();I++)
  {
@@ -296,7 +294,7 @@ void UForestWhisperWidget::Redraw()
  }
  Line(LastChat,Soft,15);
  Line(Scope?L(TEXT("它在听……"),TEXT("Listening…")):Feedback,Cream,16);
- if(Left==0)Line(L(TEXT("它安静下来了。"),TEXT("It has fallen quiet.")),Soft,14);
+ if(Left==0)Line(L(TEXT("它今天不再开口了。仍可采集。"),TEXT("It’s quiet for today. You can still gather.")),Soft,14);
  if(!Bag->HasBagSpace())Line(L(TEXT("背包已满。可先用小物寻人，腾出空位。"),TEXT("Bag full. Spend an item to find someone and free a slot.")),Gold,14);
  if(!SelectedName().IsEmpty() && Left>0)
  {
@@ -484,7 +482,7 @@ void UForestWhisperWidget::Finish(ForestWhisper::Kind Intent,int32 Operand,FStri
   {
    if(E.Element!=Element(Target->Element))continue;
    if(E.Strength==Target->PipValue)Row=&E;
-   // Never spend a question on unsolicited clues in small talk.
+   // A greeting is still a turn. Filter unsolicited strength claims.
    if(Intent==Kind::Chat && !Voice.IsEmpty() && MentionsPower(Voice,E))
    {
     Voice.Reset();
@@ -529,6 +527,7 @@ void UForestWhisperWidget::Finish(ForestWhisper::Kind Intent,int32 Operand,FStri
   break;
  default:break;
  }
+ if(Verdict.What==Answer::Silent){Redraw();return;}
  if(Fact.IsEmpty())
  {
   Feedback=L(TEXT("这回没听清。可以换个问法，或直接采集。未扣次数。"),TEXT("No clear answer. Try another question or gather directly. No question spent."));
@@ -536,10 +535,9 @@ void UForestWhisperWidget::Finish(ForestWhisper::Kind Intent,int32 Operand,FStri
  }
  else if(Verdict.Spends)
  {
-  if(Intent!=Kind::Nature && !Voice.IsEmpty())Fact=Voice+L(TEXT(""),TEXT(" "))+Fact;
+  if((Intent==Kind::Ability || Intent==Kind::Compare) && !Voice.IsEmpty())Fact=Voice+L(TEXT(""),TEXT(" "))+Fact;
   History.Questions.Add(Question);History.Answers.Add(Fact);History.References.Add(Shown?I.Name:FString());
   Bag->Persist();LastChat.Reset();Feedback.Reset();
  }
- else Feedback=Fact;
  Redraw();FocusEntry();
 }

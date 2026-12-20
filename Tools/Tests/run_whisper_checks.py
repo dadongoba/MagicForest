@@ -57,6 +57,13 @@ assert 'CurrentDay<=1?BagCapacityDay1:CurrentDay==2?BagCapacityDay2:BagCapacityD
 assert 'CanSpeakToResource()' in ui and 'View->RefreshGameplayInput()' in ui
 assert 'EStep::Questions' in code('ForestNPCDialogueSubsystem') and '不能建议玩家这么问' in code('ForestNPCDialogueSubsystem')
 assert 'PipValue' not in region.split('::GetHarvestHint(')[1].split('\n}')[0]
+assert 'Entry->SetEnabled(!Scope && Left>0 && !bSelecting)' in ui
+assert ui.count('History.Answers.Add(Fact)')==1
+assert 'if((Intent==Kind::Ability || Intent==Kind::Compare) && !Voice.IsEmpty())' in ui
+assert 'Greetings and refusals count too.' in ui
+lesson=code('ForestNPCDialogueSubsystem')
+assert '打招呼和被拒答也算' in lesson and '所有回复都计次' in lesson
+assert "maths don't count" not in lesson and '都不计次' not in lesson
 assert 'Kind::Divide' not in ui and 'Kind::Odd' not in ui
 print("PASS 60 codex clues, static checks of request contents, session keys, cancellation, costs, inputs and harvest path")
 with tempfile.TemporaryDirectory() as tmp:

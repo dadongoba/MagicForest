@@ -213,8 +213,8 @@ FString UForestNPCDialogueSubsystem::MessengerHint() const
  {
   case EStep::Guess:return L(TEXT("它们不会报出点数，也不会确认猜测。直接问数不会用掉提问机会。"),
      TEXT("They won’t reveal a number or confirm a guess. Asking for one costs no question."));
-  case EStep::Questions:return L(TEXT("靠近按 Q 交谈。每个采集物每天回答两个线索问题。问它能做什么，或展示一件同元素的小物比较强弱。问点数、猜数字和算术题都不计次。"),
-     TEXT("Press Q nearby. Each creature answers two clue questions a day. Ask what it can do or show an item of the same element. Numbers, guesses and maths don't count."));
+  case EStep::Questions:return L(TEXT("靠近按 Q 交谈。每株蘑菇、每枚贝壳每天只答两次，打招呼和被拒答也算。直接问它能做什么，或拿同元素的小物比一比。"),
+     TEXT("Press Q nearby. Each mushroom or shell replies twice a day. Greetings and refusals count too. Ask what it can do or compare a trinket of the same element."));
   case EStep::Extract:return L(TEXT("靠近蘑菇或贝壳，按 E 采集。按 B 查看获得的物品和元素属性。"),
     TEXT("Press E near a mushroom or shell to gather it. Press B to see the item and its element."));
   case EStep::Listen:return L(TEXT("按 J 打开魔法书，查阅三种元素在不同强度下的性质与用途。"),
@@ -285,8 +285,8 @@ FString UForestNPCDialogueSubsystem::MessengerLine() const
    return L(TEXT("哪有这么容易！蘑菇又没读过女巫的魔法书，哪知道你们是怎么给魔力划分等级的？\n不过，它们倒是很清楚自己有多大的本事。至于换算成多少点魔力，就得靠你自己琢磨啦。"),
     TEXT("If only! Mushrooms don’t read spellbooks. How would they know the scale witches use?\nThey know what they can do, though. You’ll have to work out the points yourself."));
   case EStep::Questions:
-   return L(TEXT("想知道一株蘑菇里藏着多大的风，就问它能不能吹起一只风筝，或者能不能把树上的苹果吹下来。\n手边有件同样藏着风的小物，也可以拿给它瞧瞧，问问谁的本事更大。可得挑着问，它们答上两件事就不肯再开口啦。"),
-    TEXT("Want to know how much wind a mushroom holds? Ask if it could lift a kite, or shake an apple off a tree.\nIf you’ve got a trinket that holds wind, show it and ask which of them is stronger. Choose carefully, though. After two answers, they clam up!"));
+   return L(TEXT("可别像我一样，见了谁都先问声好！每株蘑菇、每枚贝壳一天只肯回你两句。哪怕只回了句「你好」，也就剩一句啦。\n想知道风有多大，就直接问它能不能吹起风筝。手边要是有件藏着风的小物，也可以拿给它瞧瞧，问问谁的本事更大。"),
+    TEXT("Don’t do what I do and say hello to everyone! Each mushroom or shell only answers twice a day. A little “hello” back and you’ve only got one reply left.\nWant to know how strong the wind is? Ask if it can lift a kite. Or show it a trinket that holds wind and ask which is stronger."));
   case EStep::Extract:
    return L(TEXT("你不是带着一本魔法书吗？听说女巫采集的时候，魔法书会把里面的元素提炼出来，变成一件小小的魔法物品。\n至于会变成什么……我倒是一直挺好奇的。下次有机会，让我也瞧瞧吧！"),
             TEXT("You’ve got a spellbook with you, haven’t you? I hear that when a witch gathers something, her book draws out the element and turns it into a little magical object.\nI’ve always wondered what those look like… Show me one sometime, will you?"));
@@ -515,7 +515,7 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
  {
   Prompt+=TEXT("\n【初次带路】你是送信的 Fawnia。对方刚住进小屋。用对方的语言，像带一位新邻居上手一样交谈。只回答她眼下问的事，必要时顺带给一个能马上做的动作。不要逐条念教程，不重复开场，不打断闲聊。")
    TEXT("问你的船怎么了，按本轮获准的委托线索描述小船、帆和所需的风，让她自己对照魔法书，绝不说目标数字。问怎样帮忙，先说可以在交谈中答应帮忙，只有登记成功才说已接下。")
-   TEXT("首次接取成功时，另有带路对话紧随其后，你只需简短回应她刚才说的话。问采集时，指路去风符文石找风息蘑菇。女巫靠近按 Q 可先和蘑菇或水中贝壳聊天，按 E 直接采集，按 B 查看小物。你自己听不懂它们。追问时才解释：每个采集物每天只答两个有效线索问题，它们不懂女巫的刻度，不回答数学题，包括平分、奇偶、数量、倍数或任何包装成故事的算术，不能建议玩家这么问。它们只凭体验说自己能做什么、魔力是什么感觉，或与展示的一件同元素小物比较强弱。展示不消耗小物。算术问题不计次。闲聊、直接问点数或猜数字都不计次，它们绝不会报数或确认猜测。不要声称知道具体任何一株的强度。背包容量有限。没问清的事可以继续问，别替她选档。")
+   TEXT("首次接取成功时，另有带路对话紧随其后，你只需简短回应她刚才说的话。问采集时，指路去风符文石找风息蘑菇。女巫靠近按 Q 可先和蘑菇或水中贝壳聊天，按 E 直接采集，按 B 查看小物。你自己听不懂它们。追问时才解释：每株蘑菇和每枚贝壳每天最多回复两次，建议直接问本事，别把机会花在寒暄上，它们不懂女巫的刻度，不回答数学题，包括平分、奇偶、数量、倍数或任何包装成故事的算术，不能建议玩家这么问。它们只凭体验说自己能做什么、魔力是什么感觉，或与展示的一件同元素小物比较强弱。展示不消耗小物。所有回复都计次，包括寒暄、算术和猜数字被拒答、让人换个问法或提醒展示小物，它们绝不会报数或确认猜测。不要声称知道具体任何一株的强度。背包容量有限。没问清的事可以继续问，别替她选档。")
    TEXT("问交付或时间，天黑前回小屋，等小地图旁出现月亮后靠近锅按 E，选委托调药并封瓶，不必把原料递给你。问怎样过夜，要完成今天所有仍有效的委托。没有问就不抢着解释后面的步骤。以上是玩法常识，不新增委托事实。");
  }
  Prompt+=TEXT("\n【本轮意图】\n")+Context->Intent;

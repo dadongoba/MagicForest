@@ -8,7 +8,8 @@ enum class Answer { Retry, Refuse, Talk, AskOne, ShowItem, Rephrase, Weaker, Equ
 struct Result
 {
  Answer What;
- bool Spends=false;
+ // Count every delivered reply, including greetings and refusals.
+ bool Spends=What!=Answer::Retry && What!=Answer::Silent;
 };
 inline Result Resolve(int Used, int Power, Kind Intent, int N, int Item)
 {
@@ -19,15 +20,15 @@ inline Result Resolve(int Used, int Power, Kind Intent, int N, int Item)
  case Kind::Direct:return {Answer::Refuse};
  case Kind::Mixed:return {Answer::AskOne};
  case Kind::Chat:return {Answer::Talk};
- case Kind::Nature:return {Answer::Describe,true};
+ case Kind::Nature:return {Answer::Describe};
  case Kind::Abstract:return {Answer::Rephrase};
  case Kind::Compare:
   if(Item<1 || Item>10)return {Answer::ShowItem};
   if(N!=0)return {Answer::Rephrase};
-  return {Power<Item?Answer::Weaker:Power>Item?Answer::Stronger:Answer::Equal,true};
+  return {Power<Item?Answer::Weaker:Power>Item?Answer::Stronger:Answer::Equal};
  case Kind::Ability:
   if(N<1 || N>10)return {Answer::Retry};
-  return {Power<N?Answer::Gentle:Power==N?Answer::Fit:Answer::Excess,true};
+  return {Power<N?Answer::Gentle:Power==N?Answer::Fit:Answer::Excess};
  default:return {Answer::Retry};
  }
 }
