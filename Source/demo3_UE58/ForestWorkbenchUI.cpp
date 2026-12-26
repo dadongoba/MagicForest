@@ -104,7 +104,7 @@ void UForestBrewWidget::BuildWorkbench()
  // One authored canvas in Slate units. Text scrolls within its own area, never below the controls.
  auto Place=[&](float X,float Y,float W,float H,TSharedRef<SWidget> Widget){
   Board->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(X,Y,0,0)
-   [SNew(SBox).WidthOverride(W).HeightOverride(H).Clipping(EWidgetClipping::ClipToBounds)[Widget]];
+   [SNew(SBox).Visibility(EVisibility::SelfHitTestInvisible).WidthOverride(W).HeightOverride(H).Clipping(EWidgetClipping::ClipToBounds)[Widget]];
  };
  auto Link=[](const FString& Label,FOnClicked Action){
   return SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>(TEXT("NoBorder")))
@@ -138,10 +138,48 @@ void UForestBrewWidget::BuildWorkbench()
  Body->AddSlot().AutoHeight().Padding(0,0,0,8)[Language];
  if(!LanguageError.IsEmpty())Body->AddSlot().AutoHeight()[Text(LanguageError,13)];
  }
- auto Mount=[&](){
-  Body->AddSlot().FillHeight(1)[SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::Both)
-   [SNew(SBox).WidthOverride(1440).HeightOverride(810)[Board]]];
+ using CoachStep=ForestBrewCoach::Step;
+ const bool FirstNight=!Preview && A->GetDay()==1;
+ if(FirstNight)Coach.Observe(Has?Comm.OrderIndex:0,Sequence.Num(),
+  A->Sequence.ContainsByPredicate([](const auto& Entry){return Entry.Key.StartsWith(TEXT("major:"));}),A->bConfirming);
+ const bool Teaching=FirstNight && !Coach.Skipped && !bLanguageSettingsOpen;
+ const bool Intro=Teaching && Has && Coach.At==CoachStep::Intro;
+ auto Glow=[&](float X,float Y,float W,float H)
+ {
+  static const FSlateRoundedBoxBrush Rim(FLinearColor(1,.82f,.41f,.025f),3.f,ForestWorkbenchStyle::Color(TEXT("FBD590")),2.f);
+  Place(X,Y,W,H,SNew(SImage).Image(&Rim).Visibility(EVisibility::HitTestInvisible));
  };
+ auto Skip=[this](){Coach.Skip();Refresh();return FReply::Handled();};
+ auto Mount=[&](){
+  auto Stack=SNew(SOverlay);
+  Stack->AddSlot()[Board];
+  if(Intro)
+  {
+   Board->SetEnabled(false);
+   Stack->AddSlot()[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(FLinearColor(0,0,0,.62f))];
+   static const FSlateRoundedBoxBrush Panel(ForestWorkbenchStyle::Color(TEXT("172732")),4.f,ForestWorkbenchStyle::Color(TEXT("B29765")),1.5f);
+   auto Begin=FOnClicked::CreateLambda([this](){Coach.Begin();Refresh();return FReply::Handled();});
+   Stack->AddSlot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+   [SNew(SBox).WidthOverride(690)[SNew(SBorder).BorderImage(&Panel).Padding(FMargin(40,31))
+    [SNew(SVerticalBox)
+     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Text(L(TEXT("第一夜 · 调第一瓶药"),TEXT("First night · Your first potion")),30,Gold)]
+     +SVerticalBox::Slot().AutoHeight().Padding(0,20)[Text(L(TEXT("先读右边的委托。她希望药起什么作用？按 J 翻开元素图鉴，找出最贴近她描述的效果。"),TEXT("Read her request on the right. What must the potion do? Press J to find a matching effect in the element guide.")),22,Light,600)]
+     +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Text(L(TEXT("火 2   +   火 3    →    火 5"),TEXT("Fire 2   +   Fire 3    →    Fire 5")),29,Gold)]
+     +SVerticalBox::Slot().AutoHeight().Padding(0,18)[Text(L(TEXT("同种元素的分量会相加。日运能改变药性，换一换入锅顺序，试着调得更准。封瓶前可以取回材料。"),TEXT("Like elements add up. Use a Fortune and try different orders to fine-tune the brew. You can take items back until you seal the bottle.")),21,Light,600)]
+     +SVerticalBox::Slot().AutoHeight()[SNew(SHorizontalBox)
+      +SHorizontalBox::Slot().VAlign(VAlign_Center)[Link(L(TEXT("跳过引导"),TEXT("Skip guide")),FOnClicked::CreateLambda(Skip))]
+      +SHorizontalBox::Slot().VAlign(VAlign_Center)[SNew(SButton).ButtonStyle(&Style(false,true)).HAlign(HAlign_Center).ContentPadding(12).OnClicked(Begin)
+       [Text(L(TEXT("开始调药"),TEXT("Start brewing")),22,ForestTheme::Ink)]]]
+    ]]];
+  }
+  Body->AddSlot().FillHeight(1)[SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::Both)
+   [SNew(SBox).WidthOverride(1440).HeightOverride(810)[Stack]]];
+ };
+ if(FirstNight && !Intro && !bLanguageSettingsOpen)
+ {
+  Place(828,12,201,42,Link(Coach.Skipped?L(TEXT("回看引导"),TEXT("Replay guide")):L(TEXT("跳过引导"),TEXT("Skip guide")),
+    FOnClicked::CreateLambda([this](){if(Coach.Skipped){Coach.Replay();bHideBrewTips=false;}else Coach.Skip();Refresh();return FReply::Handled();})));
+ }
  if(!Has)
  {
   Place(29,42,355,65,Text(L(TEXT("今晚的委托"),TEXT("Tonight’s requests")),29,Gold));
@@ -160,6 +198,14 @@ void UForestBrewWidget::BuildWorkbench()
   Place(22,110,374,666,Scroll(Requests));
   Place(470,77,750,70,Text(FString::Format(*L(TEXT("第 {0} 天 · 夜间调配"),TEXT("Day {0} · Evening brewing")),{A->GetDay()}),32,Gold));
   Place(470,154,760,128,Text(Choices.IsEmpty()?L(TEXT("没有待调配的委托。合上工作台，按 K 查看手札。"),TEXT("No open requests. Close the workbench and press K to check your journal.")):LessonText(ForestFirstBrew::Hint::Choose),22,Light,730));
+  if(FirstNight && !Choices.IsEmpty())
+  {
+   int32 Left=0;
+   for(int32 Id:A->RequiredCommissions(A->GetDay()))if(!A->IsCommissionResolved(Id))++Left;
+   const FString Progress=FString::Format(*L(TEXT("今晚还要调 {0} 瓶药。每份委托各一瓶，全部交付后，破晓时就能翻阅每个人的故事。"),TEXT("Potions left tonight: {0}. Brew one for each request. Deliver them all to read everyone’s story at dawn.")),{Left});
+   Place(462,539,548,165,Text(Progress,21,Gold,540));
+   if(Teaching)Glow(15,98,388,694);
+  }
   Mount();return;
  }
  const auto Visuals=[](const TArray<FForestBrewChoice>& Items){
@@ -230,7 +276,7 @@ void UForestBrewWidget::BuildWorkbench()
  Place(20,750,202,44,Link(L(TEXT("‹ 换一份委托"),TEXT("‹ Requests")),FOnClicked::CreateLambda([this](){
   if(Owner.IsValid())Owner->ReturnToRequests();return FReply::Handled();})));
  Place(231,750,159,44,Link(bHideBrewTips?L(TEXT("显示提示"),TEXT("Show tips")):L(TEXT("隐藏提示"),TEXT("Hide tips")),
-  FOnClicked::CreateLambda([this](){bHideBrewTips=!bHideBrewTips;Refresh();return FReply::Handled();})));
+  FOnClicked::CreateLambda([this](){bHideBrewTips=!bHideBrewTips;if(bHideBrewTips)Coach.Skip();Refresh();return FReply::Handled();})));
  Place(1047,70,80,90,Portrait(Comm.CharacterId));
  Place(1144,93,271,54,Text(Name(Comm.CharacterId),28,Gold));
  const FString Note=Preview?ForestLanguage::Display(Comm.Wish):A->CommissionNote(Comm.OrderIndex);
@@ -265,7 +311,54 @@ void UForestBrewWidget::BuildWorkbench()
   }
   const auto Hint=ForestFirstBrew::Select(State);
  const bool Warn=A->bConfirming||Total>24||State.Ignored;
- const bool Tips=!bHideBrewTips&&(A->GetDay()==1||bGuideExpanded);
+ const bool Coaching=Teaching && !Intro && !bGuideExpanded && !Warn;
+ const bool Tips=!Coaching && !bHideBrewTips && (A->GetDay()==1||bGuideExpanded);
+ const bool OfferFortune=Available.ContainsByPredicate([](const auto& C){return C.Key.StartsWith(TEXT("major:"));}) && State.Count<SlotCount;
+ bool NextTip=false;
+ FString CoachTitle,CoachHelp;
+ if(Coaching)
+ {
+  FString& Title=CoachTitle; FString& Help=CoachHelp;
+  switch(Coach.At)
+  {
+   case CoachStep::Clues:
+    if(State.HasItem){Glow(1038,65,379,260);Glow(202,27,201,55);}else Glow(1277,10,149,47);
+    Title=L(TEXT("对照白天的线索"),TEXT("Follow her clues"));
+    Help=L(TEXT("按 J 查阅元素图鉴，找找哪一档的效果最像她描述的情形。已有想法就直接选小物。"),TEXT("Press J to match her clues to an effect. Already have a strength in mind? Pick an item."));
+    if(!State.HasItem){Title=L(TEXT("背包里没有小物"),TEXT("No ingredients"));Help=LessonText(ForestFirstBrew::Hint::Gather);}
+    break;
+   case CoachStep::Bag:
+    Glow(13,85,395,343);
+    Title=L(TEXT("放入第一件小物"),TEXT("Pick an ingredient"));
+    Help=State.HasItem?L(TEXT("背包里图标旁的数字是它的分量。点一下就能入锅，封瓶前都可以取回。"),TEXT("The number beside each item is its strength. Click to add it. Take it back any time before sealing.")):LessonText(ForestFirstBrew::Hint::Gather);
+    break;
+   case CoachStep::Strength:
+    Glow(553,518,404,49);Glow(439,616,759,133);
+    Title=L(TEXT("亮点就是现在的药性"),TEXT("Follow the bright point"));
+    Help=L(TEXT("火、风、水分别相加。看锅下方的数值，再对照委托。"),TEXT("Fire, Wind and Water add up separately. Compare the totals under the pot with her clues."));
+    NextTip=true;break;
+   case CoachStep::Fortune:
+    Glow(14,432,392,306);
+    Title=L(TEXT("用日运调准药性"),TEXT("Fine-tune with a Fortune"));
+    Help=L(TEXT("点「查看牌效」先读一读。牌会按入锅顺序生效，试试把它放在不同的位置。"),TEXT("Open Card effects. A Fortune acts when its turn comes. Try it in different slots."));
+    NextTip=true;break;
+   case CoachStep::Order:
+    Glow(439,615,758,187);
+    Title=L(TEXT("调整入锅顺序"),TEXT("Change the order"));
+    Help=State.Count>=SlotCount?LessonText(ForestFirstBrew::Hint::Full):L(TEXT("点下方槽位，用箭头前移或后移。看锅下的数值变了多少，也可以取回重放。"),TEXT("Select a slot. Move it with the arrows, or take it back. Watch the totals under the pot."));
+    NextTip=true;break;
+   case CoachStep::Seal:
+    Glow(1040,543,368,53);Glow(1206,625,214,84);
+    Title=L(TEXT("再核对一次委托"),TEXT("Check her request"));
+    Help=L(TEXT("可以留空槽。药性总量别超过 24。调好后点「封瓶交付」，再确认才会用掉材料。"),TEXT("Slots may stay empty. Keep total strength at 24 or less. Seal the potion, then confirm to spend the ingredients."));
+    break;
+   default:break;
+  }
+  if(State.Selected && Coach.At==CoachStep::Order &&
+     (State.Merged || State.Side || State.Next || State.Seal || !State.Changed))
+   Help=LessonText(Hint);
+ }
+ if(Teaching && A->bConfirming)Glow(1207,623,212,140);
  auto Display=[&](int32 I){
   auto Choice=A->Sequence[I];
   if(const auto* Current=All.FindByPredicate([&](const auto& V){return V.Key==Choice.Key;}))
@@ -278,12 +371,23 @@ void UForestBrewWidget::BuildWorkbench()
   const auto C=Display(At);
   Copy->AddSlot().AutoHeight()[Text(C.Name,23,Gold,333)];
   Copy->AddSlot().AutoHeight().Padding(0,6)[Text(Change.IsEmpty()?L(TEXT("主锅药性未变"),TEXT("Main brew unchanged")):Change,24,Light,333)];
-  if(Tips&&!Warn)Copy->AddSlot().AutoHeight().Padding(0,4)[Text(LessonText(Hint),18,Light,333)];
-  if(!State.Item||State.Side||State.Merged)Copy->AddSlot().AutoHeight().Padding(0,5)[Text(Reaction(C,Trace[At]),17,Muted,333)];
  }
- else if(!Warn)Copy->AddSlot().AutoHeight()[Text(Tips?LessonText(Hint):L(TEXT("从背包选取材料，点下方的槽位查看变化。"),TEXT("Choose from the bag. Select a slot below to see its effect.")),19,Light,333)];
+ if(!CoachTitle.IsEmpty())Copy->AddSlot().AutoHeight()[Text(CoachTitle,20,Gold,333)];
+ if(!CoachHelp.IsEmpty())Copy->AddSlot().AutoHeight().Padding(0,5)[Text(CoachHelp,18,Light,333)];
+ if(State.Selected)
+ {
+  if(Tips&&!Warn)Copy->AddSlot().AutoHeight().Padding(0,4)[Text(LessonText(Hint),18,Light,333)];
+  if(!State.Item||State.Side||State.Merged)Copy->AddSlot().AutoHeight().Padding(0,5)[Text(Reaction(Display(At),Trace[At]),17,Muted,333)];
+ }
+ else if(!Warn&&!Coaching)Copy->AddSlot().AutoHeight()[Text(Tips?LessonText(Hint):L(TEXT("从背包选取材料，点下方的槽位查看变化。"),TEXT("Choose from the bag. Select a slot below to see its effect.")),19,Light,333)];
  Place(1047,348,363,194,Scroll(Copy));
- Place(1047,552,358,40,Text(FString::Format(*L(TEXT("药性 {0} / 24"),TEXT("Strength {0} / 24")),{Total}),17,Total>24?Gold:Muted));
+ if(NextTip)
+ {
+  const FString More=Coach.At==CoachStep::Order?L(TEXT("核对药性 ›"),TEXT("Check brew ›")):
+   Coach.At==CoachStep::Strength && OfferFortune?L(TEXT("了解日运 ›"),TEXT("Fortunes ›")):L(TEXT("调整顺序 ›"),TEXT("Order ›"));
+  Place(1229,550,191,42,Link(More,FOnClicked::CreateLambda([this,OfferFortune](){Coach.Advance(OfferFortune);Refresh();return FReply::Handled();})));
+ }
+ Place(1047,552,NextTip?179:358,40,Text(FString::Format(*L(TEXT("药性 {0} / 24"),TEXT("Strength {0} / 24")),{Total}),17,Total>24?Gold:Muted));
  Place(444,568,219,48,Text(L(TEXT("入锅顺序"),TEXT("Brewing order")),20,Gold));
  Place(663,567,260,42,Link(bGuideExpanded?L(TEXT("收起说明"),TEXT("Hide guide")):L(TEXT("说明与修饰牌"),TEXT("Guide & modifiers")),
   FOnClicked::CreateLambda([this](){bGuideExpanded=!bGuideExpanded;Refresh();return FReply::Handled();})));

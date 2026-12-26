@@ -2,6 +2,16 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-26-02 首夜合成引导与后日谈书页
+
+基于 a083b98，衔接 2026-12-26-01 与 2026-12-20-12、13。本次同时发布此前保留在本地的林地植物与采集点联动（8de0896）及过量并入衰弱（ce4c0b4），详见下方原批次与[林地说明](Docs/ForestPlants-20261220.md)。
+
+- 首夜根据选择委托、查阅图鉴、放入小物、使用日运与封瓶等操作推进双语引导，支持跳过和重看。结局和已存快照共用四篇书页，支持窄屏重排和长文翻页。
+- Source/demo3_UE58/ 新增 ForestBrewCoach.h、ForestEpilogueBook.h、ForestEpilogueBook.cpp。修改 ForestAlchemy.cpp、ForestAlchemy.h、ForestAlchemyUI.cpp、ForestFrontEnd.cpp、ForestWorkbenchUI.cpp、demo3_UE58.Build.cs。
+- 新增 Content/UI/Textures/Epilogue/ 下的 Volume0.png、Volume1.png、Volume2.png、Volume3.png 和 Tools/Tests/ForestBrewCoachTests.cpp。更新 CHANGELOG.md。
+- 在匹配的 UE 5.8 完整工程中按相对路径合并源码、区块配置、四个植被材质和四张书页图，保留 NonUFS 打包规则并重编译。既有地图、人物及其他 Dreamscape 依赖沿用完整工程。不需删除文件或迁移存档。不含 Mac 轻量入口。
+- 本轮核对 Air 工程对应源码与资源，四张 PNG 完整性、八项 C++ 离线测试及世界结果检查通过。沿用上一轮同版 Air 的 Mac Development 编译成功记录。本轮未启动编辑器，未在完整地图或打包版实测。
+
 ## 2026-12-26-01 对话线索、破晓结算与后日谈
 
 基于 ea47e99，前置批次 2026-12-20-11。修复角色与任务对应、采集物追问、药效与断线通知、双语后日谈长度及复核。每日故事可自然分段并容纳情境相关人物，森林篇不预设地点和收尾，采集物允许偶尔使用拟声。保留原有物品生成设计。详见[回归与应用说明](Docs/ForestAI-20261226.md)。

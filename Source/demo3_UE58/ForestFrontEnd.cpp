@@ -1,4 +1,5 @@
 #include "ForestFrontEnd.h"
+#include "ForestEpilogueBook.h"
 #include "ForestEndingArchive.h"
 #include "ForestAlchemy.h"
 #include "ForestLanguage.h"
@@ -96,8 +97,24 @@ void UForestFrontEndWidget::Refresh()
 {
  if(!Root)return;Root->ClearChildren();
  if(Page==0){Home();return;}
+ if(Page==4)
+ {
+  const auto& Entries=Rows();
+  if(!Entries.IsValidIndex(EndingIndex)){Page=3;Refresh();return;}
+  const auto& E=Entries[EndingIndex];
+  const auto& Preferred=ForestLanguage::IsEnglish()?E.English:E.Chinese;
+  const auto& P=Preferred.Num()==4?Preferred:(E.Chinese.Num()==4?E.Chinese:E.English);
+  if(!P.IsValidIndex(Chapter)){Page=3;Refresh();return;}
+  ForestEpilogueBook::FVolume V;
+  V.Chapter=Chapter;V.Prose=P[Chapter];V.Narrow=Width<Height*1.22f;
+  if(Preferred.Num()!=4)V.Status=L(TEXT("此快照未保存当前语言，以下显示原始结局。"),TEXT("Showing the original language of this snapshot."));
+  V.Close=[this](){Page=3;Refresh();};
+  V.Navigate=[this](int32 NextChapter,int32 NextPage){Chapter=NextChapter;TextPage=NextPage;Refresh();};
+  Root->AddSlot().FillHeight(1)[SAssignNew(Frame,SBox)[ForestEpilogueBook::Build(V,TextPage)]];
+  return;
+ }
  auto Body=SNew(SVerticalBox);Body->AddSlot().AutoHeight().Padding(0,0,0,14)[Text(Page==1?L(TEXT("语言"),TEXT("Language")):Page==2?L(TEXT("AI 设置与数据声明"),TEXT("AI settings & disclosure")):L(TEXT("结局收藏"),TEXT("Ending gallery")),26,true)];
- auto Content=SNew(SVerticalBox);TSharedPtr<SWidget> ReadingActions;
+ auto Content=SNew(SVerticalBox);
  if(Page==1)
  {
   auto Choices=SNew(SHorizontalBox);for(const FString Locale:{TEXT("zh-Hans"),TEXT("en")})Choices->AddSlot().FillWidth(1).Padding(0,14,12,14)[Button(Locale==TEXT("en")?TEXT("English"):TEXT("中文"),FOnClicked::CreateLambda([this,Locale](){PendingLanguage=Locale;Refresh();return FReply::Handled();}),PendingLanguage==Locale)];Content->AddSlot().AutoHeight()[Choices];
@@ -116,20 +133,8 @@ void UForestFrontEndWidget::Refresh()
   const auto& Rows=this->Rows();if(Rows.IsEmpty())Content->AddSlot().AutoHeight()[Text(L(TEXT("尚未留下结局。"),TEXT("No endings yet.")))];
   for(int I=Rows.Num()-1;I>=0;--I)Content->AddSlot().AutoHeight().Padding(0,5)[Button(FString::Printf(TEXT("%d · %s UTC"),I+1,*Rows[I].CompletedUtc.ToString(TEXT("%Y-%m-%d %H:%M"))),FOnClicked::CreateLambda([this,I](){EndingIndex=I;Chapter=0;TextPage=0;Page=4;Refresh();return FReply::Handled();}))];
  }
- if(Page==4)
- {
-  const auto& Rows=this->Rows();if(!Rows.IsValidIndex(EndingIndex)){Page=3;Refresh();return;}
-  const auto& E=Rows[EndingIndex];const auto& Preferred=ForestLanguage::IsEnglish()?E.English:E.Chinese;const auto& P=Preferred.Num()==4?Preferred:(E.Chinese.Num()==4?E.Chinese:E.English);
-  if(Preferred.Num()!=4)Content->AddSlot().AutoHeight()[Text(L(TEXT("此快照未保存当前语言，以下显示原始结局。"),TEXT("This snapshot has no version in the selected language. Showing the saved original.")),16)];
-  auto Tabs=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,8));const TArray<FString> Names={L(TEXT("森林与你"),TEXT("The forest & you")),TEXT("Natta"),TEXT("Fawnia"),TEXT("Morganna")};
-  for(int I=0;I<4;++I)Tabs->AddSlot()[Button(Names[I],FOnClicked::CreateLambda([this,I](){Chapter=I;TextPage=0;Refresh();return FReply::Handled();}),Chapter==I)];Content->AddSlot().AutoHeight()[Tabs];
-  const float ReadWidth=FMath::Max(160.f,FMath::Min(1120.f,Width-48)-156.f),ReadHeight=FMath::Max(80.f,FMath::Min(500.f,Height-410));auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();auto Font=ForestTheme::Font(22);float LineHeight=FMath::Max(28.f,Measure->Measure(TEXT("国"),Font).Y*1.45f);std::u16string Input;for(TCHAR C:P[Chapter])Input.push_back(static_cast<char16_t>(C));
-  const auto Pages=ForestReadingPages::Split(Input,ReadWidth,FMath::Max(1,FMath::FloorToInt(ReadHeight/LineHeight)),[&](char16_t C){TCHAR G[2]={static_cast<TCHAR>(C),0};return Measure->Measure(G,Font).X;});TextPage=FMath::Clamp(TextPage,0,FMath::Max(0,int(Pages.size())-1));FString Prose;if(!Pages.empty())for(char16_t C:Pages[TextPage])Prose.AppendChar(TCHAR(C));
-  Content->AddSlot().AutoHeight().Padding(0,18)[SNew(STextBlock).Tag(TEXT("EndingProse")).Text(FText::FromString(Prose)).Font(Font).ColorAndOpacity(ForestTheme::Ink).WrapTextAt(ReadWidth).AutoWrapText(true).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).LineHeightPercentage(1.45f)];
-  auto Turn=SNew(SHorizontalBox);Turn->AddSlot().AutoWidth()[Button(L(TEXT("上一页"),TEXT("Previous")),FOnClicked::CreateLambda([this](){TextPage=FMath::Max(0,TextPage-1);Refresh();return FReply::Handled();}))];Turn->AddSlot().FillWidth(1).HAlign(HAlign_Center).VAlign(VAlign_Center)[Text(FString::Printf(TEXT("%d / %d"),TextPage+1,int(Pages.size())),16)];Turn->AddSlot().AutoWidth()[Button(L(TEXT("下一页"),TEXT("Next")),FOnClicked::CreateLambda([this,Count=int(Pages.size())](){TextPage=FMath::Min(FMath::Max(0,Count-1),TextPage+1);Refresh();return FReply::Handled();}))];ReadingActions=Turn;
- }
  Body->AddSlot().FillHeight(1)[SNew(SScrollBox)+SScrollBox::Slot()[Content]];
- if(ReadingActions)Body->AddSlot().AutoHeight().Padding(0,8)[ReadingActions.ToSharedRef()];
+
  if(!Message.IsEmpty())Body->AddSlot().AutoHeight().Padding(0,10)[Text(Message,16)];
  auto Actions=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(10,8));
  if(Page==1)Actions->AddSlot()[Button(L(TEXT("确认"),TEXT("Apply")),FOnClicked::CreateLambda([this](){if(!ForestLanguage::Confirm(PendingLanguage)){Message=L(TEXT("语言设置保存失败。"),TEXT("Could not save language."));Refresh();return FReply::Handled();}bool Start=StartAfterLanguage;Page=0;Refresh();if(Start&&Owner.IsValid())Owner->Start();return FReply::Handled();}),true)];

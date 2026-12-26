@@ -20,6 +20,7 @@ public class demo3_UE58 : ModuleRules
 		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/ElementEmblems.png", StagedFileType.NonUFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/ElementTiers.png", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/Workbench/*.png", StagedFileType.NonUFS);
+        RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/Epilogue/*.png", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/DawnJournal/*.png", StagedFileType.NonUFS);
         RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/Title/*.png", StagedFileType.NonUFS);
 		RuntimeDependencies.Add("$(ProjectDir)/Content/UI/Textures/MajorArcana/*.png", StagedFileType.NonUFS);

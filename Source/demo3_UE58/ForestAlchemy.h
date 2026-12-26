@@ -6,6 +6,7 @@
 #include "Blueprint/UserWidget.h"
 #include "AlchemyGameplayTypes.h"
 #include "ForestWorldOutcome.h"
+#include "ForestBrewCoach.h"
 #include "ForestAlchemy.generated.h"
 class UInputComponent;class APlayerController;class UStaticMeshComponent;class UForestAlchemy;class UForestMajorDrawWidget;
 struct FForestMagicItem;
@@ -90,6 +91,7 @@ public:
  TWeakObjectPtr<UForestAlchemy> Owner;
  void Refresh();
  void BuildWorkbench();
+ void OnGuideRead(){Coach.ReadGuide();}
 #if WITH_EDITOR
  void SetWorkbenchLayoutPreview(FVector2D Size,bool Stress=false);
  void SetEndingPreview(const TArray<FForestBrewRecord>& Records,int32 Page){PreviewRecords=Records;bEndingPreview=true;EndingPageIndex=Page;Refresh();}
@@ -117,12 +119,11 @@ private:
  bool bEndingPreview=false;
  TArray<FForestBrewRecord> PreviewRecords;
  int32 EndingPageIndex=0;
- int32 EndingTextPage=0,EndingTextChapter=-1;
- float EndingReadWidth=820.f,EndingReadHeight=220.f;
+ int32 EndingTextPage=0;
+ TSharedPtr<SBox> EndingBook;
+ bool bNarrowBook=false;
  bool bEndingHistory=false;
- int32 GuidePage=0;
- int32 GuideCommission=0;
- bool bGuideSawMaterial=false,bGuideWasConfirming=false;
+ ForestBrewCoach::Progress Coach;
 };
 UCLASS()
 class DEMO3_UE58_API UForestArcanaNotice : public UUserWidget

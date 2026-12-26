@@ -5,7 +5,7 @@
 #include "Engine/GameInstance.h"
 #include "ForestLanguage.h"
 #include "ForestEnding.h"
-#include "ForestReadingPages.h"
+#include "ForestEpilogueBook.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/SlateRenderer.h"
 #include "Fonts/FontMeasure.h"
@@ -41,7 +41,8 @@ TSharedRef<SWidget> UForestBrewWidget::RebuildWidget()
  SetIsFocusable(true);return SNew(SOverlay)+SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
   [SAssignNew(Frame,SBox).WidthOverride(1180).HeightOverride(740)
    [SAssignNew(Paper,SForestPaperBorder).Padding(FMargin(32,40,32,44))[SAssignNew(Body,SVerticalBox)]]]
-  +SOverlay::Slot()[SAssignNew(DawnJournal,SForestDawnJournal).Visibility(EVisibility::Collapsed)];
+  +SOverlay::Slot()[SAssignNew(DawnJournal,SForestDawnJournal).Visibility(EVisibility::Collapsed)]
+  +SOverlay::Slot()[SAssignNew(EndingBook,SBox).Visibility(EVisibility::Collapsed)];
 }
 void UForestBrewWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
 {
@@ -55,18 +56,17 @@ void UForestBrewWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
  Frame->SetWidthOverride(Width);Frame->SetHeightOverride(Height);
  const bool Compact=Width<(Brewing?1080.f:900.f);
  Paper->SetPadding(Brewing?FMargin(0):Compact?FMargin(18,32,18,36):FMargin(32,40,32,44));
- const float ReadWidth=FMath::Max(80.f,FMath::Min(820.f,Width-(Compact?36.f:64.f)-32.f));
- const float PortraitHeight=EndingPageIndex>0?(Compact?128.f:174.f):0.f;
- const float ReadHeight=FMath::Max(64.f,Height-(Compact?68.f:84.f)-80.f-PortraitHeight-144.f);
- const bool ReadingResize=FMath::Abs(ReadWidth-EndingReadWidth)>8.f || FMath::Abs(ReadHeight-EndingReadHeight)>8.f;
- EndingReadWidth=ReadWidth;EndingReadHeight=ReadHeight;
- if(bCompact!=Compact || ((Owner.IsValid()&&Owner->IsCampaignCompleted())&&ReadingResize)){bCompact=Compact;Refresh();}
+ const bool Narrow=Available.X<Available.Y*1.22f;
+ const bool Reflow=Narrow!=bNarrowBook && EndingBook && EndingBook->GetVisibility().IsVisible();
+ bNarrowBook=Narrow;
+ if(bCompact!=Compact || Reflow){bCompact=Compact;Refresh();}
 }
 
 void UForestBrewWidget::Refresh()
 {
  if(!Body.IsValid() || !Owner.IsValid())return;
  auto* A=Owner.Get();
+ EndingBook->SetVisibility(EVisibility::Collapsed);
  if(const auto* Receipt=A->PendingResult())
  {
   Frame->SetVisibility(EVisibility::Collapsed);
@@ -83,16 +83,42 @@ void UForestBrewWidget::Refresh()
  {
   const auto Records=bEndingPreview?PreviewRecords:A->GetBrewRecords();
   const auto Ending=ForestEnding::Calculate(Records,bEndingPreview?3:A->GetDay());
-  if(!bEndingPreview){auto* Archive=GetWorld()->GetGameInstance()->GetSubsystem<UForestEndingArchive>();
-   Body->AddSlot().AutoHeight().Padding(0,6)[BrewUI::Text(Archive->Status,13)];
-   auto Links=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,8));
-   Links->AddSlot()[BrewUI::Button(ForestLanguage::Pick(TEXT("保存结局快照"),TEXT("Save ending snapshot")),FOnClicked::CreateLambda([this](){if(Owner.IsValid()){auto* Archive=GetWorld()->GetGameInstance()->GetSubsystem<UForestEndingArchive>();if(!Archive->Capture(Owner.Get(),true)&&Archive->Status.IsEmpty())Archive->Status=(ForestLanguage::Pick(TEXT("完整结束本局并生成四篇后日谈后，才能保存结局快照。"),TEXT("Conclude the run and finish all four epilogues before saving an ending snapshot.")));Owner->RefreshUI();}return FReply::Handled();}))];
-   Links->AddSlot()[BrewUI::Button(ForestLanguage::Pick(TEXT("返回主菜单"),TEXT("Main menu")),FOnClicked::CreateLambda([this](){UForestFrontEnd::Open(this);return FReply::Handled();}))];Body->AddSlot().AutoHeight()[Links];}
+  if(!bEndingPreview && !bEndingHistory)
+  {
+   auto* Archive=GetWorld()->GetGameInstance()->GetSubsystem<UForestEndingArchive>();
+   ForestEpilogueBook::FVolume V;
+   V.Chapter=EndingPageIndex;
+   V.Narrow=bNarrowBook;
+   V.Prose=A->EpilogueText(V.Chapter);
+   V.Status=Archive->Status;
+   if(V.Status.IsEmpty() && Ending.Early)
+    V.Status=FString::Format(ForestLanguage::Translate(TEXT("旅程止于第 {0} 天")),{Ending.LastDay});
+   if(V.Prose.IsEmpty())
+   {
+    const bool Pending=A->IsEpiloguePending();
+    V.Prose=Pending?ForestLanguage::Pick(TEXT("正在编织旅程的后日谈……"),TEXT("Weaving the journey’s epilogue…")):
+     ForestLanguage::Pick(TEXT("这一篇后日谈尚未生成。你可以重试，也可以先查看旅程记录。"),TEXT("This chapter is not ready. Retry, or read the journey record first."));
+    if(!Pending)V.Retry=[this](){if(Owner.IsValid())Owner->StartEpilogue();};
+   }
+   V.Navigate=[this](int32 Chapter,int32 Page){EndingPageIndex=Chapter;EndingTextPage=Page;Refresh();};
+   V.Close=[this](){UForestFrontEnd::Open(this);};
+   V.History=[this](){bEndingHistory=true;Refresh();};
+   V.Save=[this](){
+    if(!Owner.IsValid())return;
+    auto* Store=GetWorld()->GetGameInstance()->GetSubsystem<UForestEndingArchive>();
+    if(!Store->Capture(Owner.Get(),true)&&Store->Status.IsEmpty())
+     Store->Status=ForestLanguage::Pick(TEXT("四篇后日谈全部生成后才能保存。"),TEXT("Finish all four epilogues before saving."));
+    Owner->RefreshUI();
+   };
+   V.Quit=[this](){if(Owner.IsValid())Owner->ExitJourney();};
+   Frame->SetVisibility(EVisibility::Collapsed);
+   EndingBook->SetContent(ForestEpilogueBook::Build(V,EndingTextPage));
+   EndingBook->SetVisibility(EVisibility::Visible);
+   return;
+  }
   EndingPageIndex=FMath::Clamp(EndingPageIndex,0,3);
   Body->AddSlot().AutoHeight()[BrewUI::Text(Ending.Early?FString::Format(ForestLanguage::Translate(TEXT("旅程止于第 {0} 天")),{Ending.LastDay}):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("三日旅程 · 尾声")),TEXT("Three days · Epilogue")),23)];
   Body->AddSlot().AutoHeight().Padding(0,8,0,12)[BrewUI::Text(FString::Printf(TEXT("%d / 4 · %s"),EndingPageIndex+1,bEndingPreview?(EndingPageIndex<3?*Ending.People[EndingPageIndex].Name:ForestLanguage::Translate(TEXT("森林与你"))):(EndingPageIndex==0?ForestLanguage::Translate(TEXT("森林与你")):*Ending.People[EndingPageIndex-1].Name)),13)];
-  TArray<FString> ReadingPages;
-  if(EndingTextChapter!=EndingPageIndex){EndingTextChapter=EndingPageIndex;EndingTextPage=0;}
   auto Content=SNew(SVerticalBox);
   if(bEndingHistory)
   {
@@ -104,24 +130,6 @@ void UForestBrewWidget::Refresh()
     A->EnsureEnglishHistory(R.ReceiptId);
     Content->AddSlot().AutoHeight().Padding(0,8)[BrewUI::Text(R.NarrativeFor(ForestLanguage::IsEnglish()),15)];
    }
-  }
-  else if(!bEndingPreview)
-  {
-   if(EndingPageIndex>0){const auto& P=Ending.People[EndingPageIndex-1];Content->AddSlot().AutoHeight().Padding(0,0,0,16)[SNew(SHorizontalBox)
-    +SHorizontalBox::Slot().AutoWidth().Padding(0,0,24,0)[SNew(SBox).WidthOverride(bCompact?100:140).HeightOverride(bCompact?112:158)[SNew(SImage).Image(ForestNPCPortraits::BrushFor(P.Persona))]]
-    +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[BrewUI::Text(P.Name+TEXT(" · ")+P.Role,22)]];}
-   const FString Prose=A->EpilogueText(EndingPageIndex);
-   if(!Prose.IsEmpty()){
-    const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();const auto Font=ForestTheme::Font(24);
-    const float LineHeight=FMath::Max(30.f,Measure->Measure(TEXT("国"),Font).Y*1.45f);
-    std::u16string Source;for(TCHAR C:Prose)Source.push_back(static_cast<char16_t>(C));
-    const auto Pages=ForestReadingPages::Split(Source,EndingReadWidth,FMath::Max(1,FMath::FloorToInt(EndingReadHeight/LineHeight)),[&](char16_t C){TCHAR Glyph[2]={static_cast<TCHAR>(C),0};return Measure->Measure(Glyph,Font).X;});
-    for(const auto& Page:Pages){FString Part;for(char16_t C:Page)Part.AppendChar(static_cast<TCHAR>(C));ReadingPages.Add(Part);}
-    EndingTextPage=FMath::Clamp(EndingTextPage,0,ReadingPages.Num()-1);
-    Content->AddSlot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(EndingReadWidth)
-     [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Display(ReadingPages[EndingTextPage]))).Font(Font).ColorAndOpacity(ForestTheme::Ink).WrapTextAt(EndingReadWidth).LineHeightPercentage(1.45f)]];
-   }else Content->AddSlot().AutoHeight()[BrewUI::Text(A->IsEpiloguePending()?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("正在编织旅程的后日谈……")),TEXT("Weaving the journey’s epilogue…")):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("这一篇后日谈尚未生成。你可以重试，也可以先查看旅程记录。")),TEXT("This chapter is not ready. Retry, or read the journey record first.")),17)];
-   if(!A->IsEpiloguePending() && Prose.IsEmpty())Content->AddSlot().AutoHeight().Padding(0,18)[BrewUI::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("重试生成后日谈")),TEXT("Retry this epilogue")),FOnClicked::CreateLambda([this](){if(Owner.IsValid())Owner->StartEpilogue();return FReply::Handled();}))];
   }
   else if(EndingPageIndex<3)
   {
@@ -147,12 +155,6 @@ void UForestBrewWidget::Refresh()
    Content->AddSlot().AutoHeight().Padding(0,18)[BrewUI::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("旅程在这里结束。每一份帮助与失误，都留在已经发生的事情里。")),TEXT("The journey ends here. Every kindness and every mistake remains part of what happened.")),16)];
   }
   Body->AddSlot().FillHeight(1).Padding(0,8)[SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()[Content]];
-  if(!bEndingHistory && ReadingPages.Num()>1){auto ReadingNav=SNew(SHorizontalBox);
-   ReadingNav->AddSlot().AutoWidth()[SNew(SBox).IsEnabled(EndingTextPage>0)[BrewUI::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("前一页")),TEXT("Previous page")),FOnClicked::CreateLambda([this](){EndingTextPage=FMath::Max(0,EndingTextPage-1);Refresh();return FReply::Handled();}))]];
-   ReadingNav->AddSlot().FillWidth(1).HAlign(HAlign_Center).VAlign(VAlign_Center)[BrewUI::Text(FString::Format(ForestLanguage::Translate(TEXT("正文 {0} / {1}")),{EndingTextPage+1,ReadingPages.Num()}),13)];
-   ReadingNav->AddSlot().AutoWidth()[SNew(SBox).IsEnabled(EndingTextPage+1<ReadingPages.Num())[BrewUI::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("后一页")),TEXT("Next page")),FOnClicked::CreateLambda([this](){++EndingTextPage;Refresh();return FReply::Handled();}))]];
-   Body->AddSlot().AutoHeight().Padding(0,8,0,0)[ReadingNav];
-  }
   auto Nav=SNew(SHorizontalBox);
   Nav->AddSlot().AutoWidth()[BrewUI::Button(bEndingHistory?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("返回尾声")),TEXT("Return to the epilogue")):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("旅程回顾")),TEXT("Journey record")),FOnClicked::CreateLambda([this](){bEndingHistory=!bEndingHistory;Refresh();return FReply::Handled();}))];
   if(!bEndingHistory) {
@@ -169,4 +171,6 @@ void UForestBrewWidget::Refresh()
 FReply UForestBrewWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(DawnJournal && DawnJournal->GetVisibility().IsVisible() && DawnJournal->HandleKey(E))return FReply::Handled();
  if(E.GetKey()==EKeys::J && Owner.IsValid() && Owner->IsWorkbenchOpen() && !Owner->PendingResult() && !Owner->IsCampaignCompleted())
  {if(!E.IsRepeat())Owner->OpenMajorGuide(false);return FReply::Handled();}
+ if(E.GetKey()==EKeys::Escape && !bEndingPreview && Owner.IsValid() && Owner->IsCampaignCompleted() && !Owner->PendingResult())
+ {if(!E.IsRepeat()){if(bEndingHistory){bEndingHistory=false;Refresh();}else UForestFrontEnd::Open(this);}return FReply::Handled();}
  if(E.GetKey()==EKeys::Escape){if(Owner.IsValid() && !Owner->PendingResult())Owner->CloseWorkbench();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}

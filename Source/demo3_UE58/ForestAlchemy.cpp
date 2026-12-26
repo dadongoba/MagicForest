@@ -475,6 +475,7 @@ void UForestAlchemy::OpenMajorGuide(bool bFortunes)
  if(bFortunes)Book->OpenTodayMajors();
  else {Book->ShowDailyMajors(false);Book->Open();}
  if(!Book->IsOpen())ResumeWorkbenchGuide();
+ else if(!bFortunes)Workbench->OnGuideRead();
 }
 void UForestAlchemy::ResumeWorkbenchGuide()
 {
