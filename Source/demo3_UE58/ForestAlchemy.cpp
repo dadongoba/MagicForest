@@ -6,6 +6,7 @@
 #include "ForestDayCycle.h"
 #include "ForestOpeningPolicy.h"
 #include "ForestNarrativePrompt.h"
+#include "ForestDawnProse.h"
 #include "ForestLanguage.h"
 #include "DialogueOutputLanguage.h"
 #include "ForestTerminationNotice.h"
@@ -570,7 +571,7 @@ void UForestAlchemy::GenerateConsequence()
  if(!AI || !AI->HasApiKey() || R->ConsequencePrompt.IsEmpty()){HandleConsequence(Context,false,TEXT("unavailable"));return;}
  // The entire prompt was frozen before dispatch. Neither active UI nor day state is read by the callback.
  FDialogueMessage Message;Message.Role=TEXT("user");Message.Content=R->ConsequencePrompt;
- if(Context->bEnglishConsequence)Message.Content+=ForestNarrativePrompt::EnglishInstruction();
+ Message.Content+=Context->bEnglishConsequence?ForestNarrativePrompt::EnglishInstruction():TEXT("\n只输出中文故事，全文200至300个汉字，不计标点。");
  FDialogueAICompletion Done;Done.BindDynamic(Context,&UForestConsequenceRequest::Completed);
  AI->RequestChatCompletion({Message},0.7f,800,Done);
 }
@@ -582,17 +583,45 @@ void UForestAlchemy::HandleConsequence(UForestConsequenceRequest* Context,bool b
  if(Context->bNoticePending)
  {
   const FString Candidate=Text.TrimStartAndEnd();auto* AI=GetWorld()->GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();
-  if(!Context->bNoticeReview && bSuccess && Candidate.Len()>=30 && (!Context->bEnglishConsequence || DialogueOutputLanguage::IsEnglishProse(Candidate)) && Candidate.Len()<=(Context->bEnglishConsequence?900:240) && !Candidate.Contains(TEXT("```")) && AI && GetWorld()->GetTimeSeconds()-ConsequenceStarted<35)
+  if(!Context->bNoticeReview && bSuccess && Candidate.Len()>=30 && ForestTerminationNotice::HasCommissioner(*R,Candidate) && (!Context->bEnglishConsequence || DialogueOutputLanguage::IsEnglishProse(Candidate)) && Candidate.Len()<=(Context->bEnglishConsequence?900:240) && !Candidate.Contains(TEXT("```")) && AI && GetWorld()->GetTimeSeconds()-ConsequenceStarted<35)
   {
    Context->CandidateNotice=Candidate;Context->bNoticeReview=true;
-   FDialogueMessage Message;Message.Role=TEXT("user");Message.Content=ForestTerminationNotice::ReviewPrompt(R->WorldOutcome,R->Result,Candidate);
+   FDialogueMessage Message;Message.Role=TEXT("user");Message.Content=ForestTerminationNotice::ReviewPrompt(*R,Context->bEnglishConsequence,Candidate);
    FDialogueAICompletion Done;Done.BindDynamic(Context,&UForestConsequenceRequest::Completed);AI->RequestChatCompletion({Message},0.f,220,Done);return;
   }
   const bool Approved=Context->bNoticeReview && bSuccess && ForestTerminationNotice::AcceptReview(Text);
-  R->NoticeFor(ForestLanguage::IsEnglish())=Approved?Context->CandidateNotice:Context->bEnglishConsequence?TEXT("Your brew failed to fulfil this commission. They will not entrust you with another brew, though you can still speak with them."):ForestTerminationNotice::Fallback(R->WorldOutcome);R->bPlayerNoticeFallback=!Approved;
+  R->NoticeFor(ForestLanguage::IsEnglish())=Approved?Context->CandidateNotice:ForestTerminationNotice::Fallback(*R,Context->bEnglishConsequence);R->bPlayerNoticeFallback=!Approved;
   bNarrativePending=false;Context->Owner.Reset();ConsequenceRequest=nullptr;Status=Persist()?TEXT(""):TEXT("结果保存失败，请继续重试。");RefreshUI();return;
  }
- FString Story=Text.TrimStartAndEnd();const bool Good=bSuccess && Story.Len()>=80 && Story.Len()<=(Context->bEnglishConsequence?2400:1800) && (!Context->bEnglishConsequence || DialogueOutputLanguage::IsEnglishProse(Story)) && !Story.Contains(TEXT("```"));
+ FString Story=Text.TrimStartAndEnd();bool Good=bSuccess && Story.Len()>=80 && Story.Len()<=(Context->bEnglishConsequence?2400:1800) && (!Context->bEnglishConsequence || DialogueOutputLanguage::IsEnglishProse(Story)) && !Story.Contains(TEXT("```"));
+ const bool English=Context->bEnglishConsequence;
+ int32 Size=0;
+ if(English)Size=DialogueOutputLanguage::Words(Story);
+ else for(TCHAR Character:Story)if(Character>=0x4e00 && Character<=0x9fff)++Size;
+ if(!English && Size==0)Good=false;
+ if(!Context->DawnFirstDraft.IsEmpty())
+ {
+  // Even a timed-out rewrite must not erase a usable result or consume the recipe again.
+  if(!Good || !ForestDawnProse::InRange(English,Size))
+   Story=Context->DawnFirstDraft;
+  Good=true;
+  Context->DawnFirstDraft.Reset();
+ }
+ else if(Good && ForestDawnProse::CanPolish(English,Size,!Context->DawnFirstDraft.IsEmpty(),R->WorldOutcome.bDisconnected,GetWorld()->GetTimeSeconds()-ConsequenceStarted))
+ {
+  auto* AI=GetWorld()->GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();
+  if(AI && AI->HasApiKey())
+  {
+   Context->DawnFirstDraft=Story;
+   FString Instruction=ForestDawnProse::Instruction(English,Size);
+   Instruction.ReplaceInline(TEXT("%d"),*FString::FromInt(Size));
+   if(!English)Instruction.ReplaceInline(TEXT("{delta}"),*FString::FromInt(FMath::Abs(250-Size)));
+   FDialogueMessage Message;Message.Role=TEXT("user");
+   Message.Content=R->ConsequencePrompt+(English?ForestNarrativePrompt::EnglishInstruction():FString())+Instruction+Story;
+   FDialogueAICompletion Done;Done.BindDynamic(Context,&UForestConsequenceRequest::Completed);
+   AI->RequestChatCompletion({Message},0.35f,800,Done);return;
+  }
+ }
  R->bNarrativeFallback=!Good;
  if(Good)R->NarrativeFor(ForestLanguage::IsEnglish())=Story;
  else R->NarrativeFor(Context->bEnglishConsequence)=ForestNarrativePrompt::PublicResult(*R,Context->bEnglishConsequence);
@@ -712,8 +741,7 @@ void UForestAlchemy::StartPlayerNotice(UForestConsequenceRequest* Context)
  Context->bNoticePending=true;
  auto* AI=GetWorld()->GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();
  if(!AI || !AI->HasApiKey() || GetWorld()->GetTimeSeconds()-ConsequenceStarted>=35){HandleConsequence(Context,false,TEXT("notice_unavailable"));return;}
- FDialogueMessage Message;Message.Role=TEXT("user");Message.Content=ForestTerminationNotice::GeneratePrompt(R->WorldOutcome,R->Result);
- if(Context->bEnglishConsequence)Message.Content+=TEXT("\nWrite only natural English, 45–85 words, addressed to you. Explain the specific failure from the supplied facts and clearly state this person will offer no further commissions. No invented catastrophe or recovery promise. This overrides Chinese language and Han-character requirements.");
+ FDialogueMessage Message;Message.Role=TEXT("user");Message.Content=ForestTerminationNotice::GeneratePrompt(*R,Context->bEnglishConsequence);
  FDialogueAICompletion Done;Done.BindDynamic(Context,&UForestConsequenceRequest::Completed);AI->RequestChatCompletion({Message},.7f,350,Done);
 }
 

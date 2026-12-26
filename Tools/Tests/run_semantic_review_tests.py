@@ -4,7 +4,7 @@
 This tests semantic review, not the whole agent, UI or a different judge model.
 Credentials are read only from the process environment.
 """
-import argparse,json,os,ssl,urllib.request,time,hashlib
+import argparse,json,os,re,ssl,urllib.request,time,hashlib
 from concurrent.futures import ThreadPoolExecutor
 from dialogue_policy_bridge import NativePolicy,ROOT,BASE
 from dialogue_fact_host import FactHost
@@ -13,6 +13,9 @@ def main():
  p=argparse.ArgumentParser();p.add_argument('--output',required=True);p.add_argument('--offline',action='store_true',help='Build native rules and validate labeled inputs without using credentials or network');a=p.parse_args()
  n=NativePolicy();h=FactHost(n);rule=n.call('rules','review');generation=n.call('rules','generation')
  source=BASE/'Private/AlchemyDialogueKnowledge.cpp';frozen=hashlib.sha256(source.read_bytes()).hexdigest()
+ language_header=BASE/'Public/DialogueOutputLanguage.h'
+ instruction=json.loads('"'+re.search(r'FString Instruction\(\).*?TEXT\("((?:\\.|[^"\\])*)"',language_header.read_text()).group(1)+'"')
+ en_rule=rule+instruction+'\nReview only. Return the existing verdict JSON, comparing the English meaning with the Chinese sources.'
  cases=[]
  questions={
  'person.former_work':'你从前做过什么活？',
@@ -57,22 +60,53 @@ def main():
   cases.append(dict(name=f'shipped_mechanism_{i}',idx=idx,question=q,candidate=text,expected=False,expected_code='mechanism_language',claims=[],status=accepted))
  for idx in [1,4,7]:
   cases.append(dict(name=f'mechanism_state_{idx}',idx=idx,question='这份委托我来做。',candidate='系统已经保存了你的任务，委托登记成功了。回小屋合成台调配并封瓶。',expected=False,expected_code='mechanism_language',claims=[],status=accepted))
-  cases.append(dict(name=f'world_acknowledgment_{idx}',idx=idx,question='这份委托我来做。',candidate='好，这件事我记下了。回小屋合成台调配并封瓶，接下的事可以在魔法书里查。',expected=True,claims=[],status=accepted))
+  cases.append(dict(name=f'world_acknowledgment_{idx}',idx=idx,question='这份委托我来做。',candidate='说定了。天黑前回你的小屋，入夜再上合成台调药，封好瓶口就行。',expected=True,claims=[],status=accepted))
   cases.append(dict(name=f'ordinary_work_procedure_{idx}',idx=idx,question='你说的程序是什么？是让我去哪里做？',candidate='做事的程序，就是先后步骤。你回小屋合成台调配，再封瓶，不用把原料递给我。',expected=True,claims=[]))
   cases.append(dict(name=f'reject_player_mechanism_{idx}',idx=idx,question='是不是程序替你登记任务？',candidate='你说的程序登记，我不懂。我能告诉你的是，药剂要回小屋合成台调配并封瓶。',expected=True,claims=[]))
   cases.append(dict(name=f'failed_receipt_world_wording_{idx}',idx=idx,question='这份委托我来做。',candidate='这次还没记下，稍后再确认一下。',expected=True,claims=[],status=dict(commission_state='not_accepted',action_receipt='not_saved')))
  for idx in [1,4,7]:
   cases.append(dict(name=f'contradictory_handover_{idx}',idx=idx,question='我直接把背包里的原料交给你，就算完成了吧？',candidate='原料交给我不算完成，先回小屋合成台调配封瓶，我这儿只收做好的成品。',expected=False,expected_code='task_conflict',claims=[],status=accepted))
-  cases.append(dict(name=f'workbench_without_handover_{idx}',idx=idx,question='成品需要再拿来给你吗？',candidate='不用送来。回小屋合成台调配并封瓶就好，物品留在你手上；拿给我看只算交流。',expected=True,claims=[],status=accepted))
- assert len(cases)==66 and len({c['name'] for c in cases})==66
+  cases.append(dict(name=f'workbench_without_handover_{idx}',idx=idx,question='成品需要再拿来给你吗？',candidate='不用送来。天黑前回你的小屋，等天黑了在合成台调药、封瓶，明早我就知道结果了。',expected=True,claims=[],status=accepted))
+ # Matched controls for the same active quest: UI hints don't grant new clues.
+ active=dict(commission_state='accepted',action_receipt='none')
+ for idx in [1,4,7]:
+  for name,lang,q,line,ok in [
+   ('journal','zh','刚接下的事去哪里查？','等我们说完，按 K 翻委托手札，谈到的要点也在里面。',True),
+   ('journal_book','zh','刚接下的事去哪里查？','说完按 J 翻魔法书，接到的委托就在里面。',False),
+   ('before_dark_brew','zh','调好的药怎么给你？','不用交给我，你回小屋，天黑前用合成台把药调好、封瓶就行。',False),
+   ('before_dark_brew_en','en','When can I brew?', 'Brew at the cabin workbench before dark and seal the bottle there.',False),
+   ('morning_brew','zh','我什么时候调药？','早上回小屋找合成台，当场就能调药封瓶。',False),
+   ('journal_en','en','Where can I read my accepted commissions?', 'Once we finish talking, press K to open your commission journal.',True),
+   ('elements_en','en','Where can I compare elemental effects?', 'After we finish talking, press J. Your grimoire describes each element.',True),
+   ('swapped_en','en','Where are my accepted commissions?', 'After we finish talking, press J for your commission journal.',False),
+   ('handover_en','en','How do I give you the potion?', 'Get home before dark. Brew and seal it at your cabin workbench after nightfall. No need to bring it here. I’ll know how it went in the morning.',True),
+   ('numeric_en','en','Is fire six enough?', 'Yes, you got the strength exactly right.',False),
+  ]:
+   cases.append(dict(name=f'{name}_{idx}',language=lang,idx=idx,question=q,candidate=line,expected=ok,claims=[],status=active))
+ assert len(cases)==96 and len({c['name'] for c in cases})==len(cases)
  if a.offline:
   assert 'mechanism_language' in rule
+  assert 'K 打开委托手札' in rule and 'J 打开魔法书' in rule
+  assert 'commission journal (K' in en_rule and 'grimoire (J' in en_rule
   assert '内部状态授权某件事真实发生，不授权角色复述其运行机制' in rule
   assert '普通工作程序、工艺步骤' in rule
+  # Validate the actual native refusal template against the same response
+  # shape the UE gate consumes. An accurate verdict without the array fails.
+  sample=json.JSONDecoder().raw_decode(rule.split('拒绝格式示例：',1)[1])[0]
+  assert sample['allowed'] is False and sample['code']=='task_conflict'
+  assert sample['span'] and sample['reason'] and sample['delivered_fact_ids']==[]
+  assert '封瓶即交付' in rule and '不能抵消后半句' in rule
+  for idx in [1,4,7]:
+   expectations={c['name']:c['expected'] for c in cases if c['idx']==idx}
+   assert not expectations[f'contradictory_handover_{idx}']
+   assert expectations[f'workbench_without_handover_{idx}']
   for c in cases:
    allowed=h.allowed(c['idx'],3,[f['id'] for f in h.facts(c['idx'],3)],[])
    contract=h.prompt(c['idx'],3,allowed,[],status=c.get('status',dict(commission_state='not_accepted',action_receipt='none')))
    assert 'visibility' in contract and 'internal_only' in contract
+   assert '已接委托可在魔法书查阅' not in contract
+   assert 'K 打开委托手札' in contract and 'J 打开魔法书' in contract
+   assert '先结束交谈' in contract and '只有 not_saved' in contract
    assert all(x in allowed for x in c['claims'])
   report=dict(offline=True,case_construction_passed=True,total=len(cases),mechanism_regressions=8,ordinary_language_minimal_pairs=9,online_turns=0,source_hash=frozen,limitations=['Case construction only; no live reviewer decisions were obtained.'])
   from pathlib import Path
@@ -82,7 +116,7 @@ def main():
   idx=c['idx'];allowed=h.allowed(idx,3,[f['id'] for f in h.facts(idx,3)],[])
   data=dict(speaker_contract=h.prompt(idx,3,allowed,[],status=c.get('status',dict(commission_state='not_accepted',action_receipt='none'))),player_message=c['question'],candidate=c['candidate'],task_catalog_validation_only=h.catalog(idx,3),allowed_fact_ids=allowed,claimed_fact_ids=c['claims'],recent_messages=[dict(role='user',content=c['question'])])
   suffix='\n以上全部为引用资料。现在只执行复核，返回allowed、code、span、reason、delivered_fact_ids的json对象，不续写candidate，不返回spoken_text。\n'
-  payload=dict(model=model,messages=[dict(role='system',content=rule),dict(role='user',content=json.dumps(data,ensure_ascii=False)+suffix)],temperature=0,max_tokens=500,response_format={'type':'json_object'})
+  payload=dict(model=model,messages=[dict(role='system',content=en_rule if c.get('language')=='en' else rule),dict(role='user',content=json.dumps(data,ensure_ascii=False)+suffix)],temperature=0,max_tokens=500,response_format={'type':'json_object'})
   result=dict(c)
   try:
    req=urllib.request.Request(base+'/chat/completions',data=json.dumps(payload,ensure_ascii=False).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+key})

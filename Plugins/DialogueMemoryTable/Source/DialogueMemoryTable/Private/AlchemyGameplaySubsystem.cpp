@@ -1056,12 +1056,12 @@ FString UAlchemyGameplaySubsystem::BuildWorldConsequencePrompt(
     FString PresentIdentity, PastIdentity;
     if (Commission.CharacterId == TEXT("blacksmith"))
     {
-        PresentIdentity = TEXT("她现在是森林铁匠，修理工具与炉具；“拆弹手”是她的称呼，与铁匠是同一个人，不能另写一位铁匠。");
+        PresentIdentity = TEXT("她叫 Natta，现在是森林铁匠，修理工具与炉具；“拆弹手”是她的称呼，与铁匠是同一个人，不能另写一位铁匠。");
         PastIdentity = TEXT("她以前参与过清理旧物和拆除的运动，曾亲手拆掉人们住处的东西；这不是当前委托中正在发生的事。");
     }
     else if (Commission.CharacterId == TEXT("operator"))
     {
-        PresentIdentity = TEXT("她现在是森林里的接线员和跑腿人，传信、记路、运送东西；当前委托才决定她此刻要做什么。");
+        PresentIdentity = TEXT("她叫 Fawnia，现在在森林里负责传信和跑腿，传信、记路、运送东西；当前委托才决定她此刻要做什么。");
         PastIdentity = TEXT("她以前在总局接线、监听并记录人们的谈话；这不是当前委托中正在发生的事。");
     }
     else if (Commission.CharacterId == TEXT("novelist"))
@@ -1070,11 +1070,19 @@ FString UAlchemyGameplaySubsystem::BuildWorldConsequencePrompt(
         PastIdentity = TEXT("她以前出版过书，作品被禁后离开；这不是当前委托中正在发生的事。");
     }
 
-    FString Prompt = TEXT("你是冷峻奇幻流亡题材的故事叙述者，只推演这一份已完成委托的使用结果。\n");
-    Prompt += FString::Printf(TEXT("女巫刚刚向【%s】（%s）交付了调配药剂。\n\n"), *Commission.Customer, *Profile.Name);
+    const FString& Code = Evaluation.VerdictCode;
+    const bool Unusable = Code == TEXT("empty_bottle") || Code == TEXT("contract_breach") || Code == TEXT("caput_mortuum");
+    FString Prompt = TEXT("你在讲述魔幻森林里的一次破晓。只写这一份委托的结果。\n");
+    if (Unusable)
+        Prompt += FString::Printf(TEXT("【%s】没有收到能用的药。这次没有药效。让读者能看明白，缺少这份帮助耽误了哪件事。\n\n"), *Commission.Customer);
+    else
+        Prompt += FString::Printf(TEXT("女巫刚刚向【%s】（%s）交付了调配药剂。\n\n"), *Commission.Customer, *Profile.Name);
     Prompt += FString::Printf(TEXT("【人物身份】\n- 现在：%s\n- 过去：%s\n"), *PresentIdentity, *PastIdentity);
-    Prompt += TEXT("- 现在身份和本单委托是场景的主要约束。过去身份只可通过她对眼前工作的短暂停顿、态度或一句含蓄的话留下暗示，也可以完全不出现；不得直接交代往事、写过去的机构或受害者，更不得据此发动追查、监听、禁书等新事件。\n\n");
-    Prompt += FString::Printf(TEXT("【本单委托】\n- 愿望：%s\n- 工序：%s\n- 已审核的完整任务情境与效果依据：%s\n"), *Commission.Wish, *Commission.SensoryPrompt, *AlchemyDialogueKnowledge::Reveal(Commission));
+    Prompt += TEXT("- 以她现在的身份和本次委托为准。过去的经历只可在当下的言行中隐约流露，不揭开旧事，也不借此另起一段情节。\n\n");
+    if (Unusable)
+        Prompt += FString::Printf(TEXT("【本单委托】她原本的愿望（未能实现）：%s\n"), *Commission.Wish);
+    else
+        Prompt += FString::Printf(TEXT("【本单委托】\n- 愿望：%s\n- 工序：%s\n- 已审核的完整任务情境与效果依据：%s\n"), *Commission.Wish, *Commission.SensoryPrompt, *AlchemyDialogueKnowledge::Reveal(Commission));
     Prompt += FString::Printf(TEXT("- 当前进度：第 %d 天，这一段只推演%s的这一份（委托编号 %d）。不要并入其他委托。\n"), Commission.CustomerOrderIndex, *Commission.Customer, Commission.OrderIndex);
     Prompt += FString::Printf(TEXT("- 目标向量：[%d, %d, %d]\n"), Commission.Target.Fire, Commission.Target.Wind, Commission.Target.Water);
     Prompt += FString::Printf(TEXT("- 实际向量：[%d, %d, %d]\n"), Evaluation.Actual.Fire, Evaluation.Actual.Wind, Evaluation.Actual.Water);
@@ -1085,7 +1093,6 @@ FString UAlchemyGameplaySubsystem::BuildWorldConsequencePrompt(
         *Evaluation.Verdict,
         *Evaluation.Reason);
     // Describe only the resolved branch. The evaluator remains the sole authority.
-    const FString& Code = Evaluation.VerdictCode;
     const TCHAR* Consequence = TEXT("依据本次实际药性，写清眼前的工作受到了什么影响。");
     if (Code == TEXT("magnum_opus"))
         Consequence = TEXT("药效恰到好处。她怎样试出事情已办妥？让她放心去做一件先前没法做的事。");
@@ -1102,10 +1109,11 @@ FString UAlchemyGameplaySubsystem::BuildWorldConsequencePrompt(
     else if (Code == TEXT("empty_bottle") || Code == TEXT("contract_breach") || Code == TEXT("caput_mortuum"))
         Consequence = TEXT("没有能用的药。写她失去这次帮助后的处境，绝不能描写药生效或带来使用事故。");
     Prompt += FString::Printf(TEXT("【这次发生的事】%s\n"), Consequence);
-    Prompt += TEXT("写一则破晓时读到的森林短篇，两段纯正文，中文200—300字。第三人称，克制，保留工坊与林地的质感。直接从她想办的事写起，读者没看过委托也能读懂。"
-                   "第一段让她在工作现场发现结果。可以让魔法在已有事物上显出一点异样，必须与这次的药性相符。第二段顺着这个发现写她的选择，以及这件事给她接下来的生活留下的实际影响。让人读得出她为什么这样做。"
-                   "只用本单已有的人、物和地点。封瓶和交付已经结束。不要倒回女巫家，不加新事件。用平常的话写清因果，长短句自然相间。别把材料写成一群会说话的东西。"
-                   "不列数字、评级、操作或资源，不复述任务底稿，不用标题或总结句。\n");
+    if (!Unusable)
+        Prompt += TEXT("可以让药性在本单物件上留下细微奇迹，让人看出具体作用。\n");
+    Prompt += TEXT("写一则破晓时读到的森林短篇，用第三人称叙述。让没看过委托的人也能读懂她想做的事、这次调药的结果，以及这对她有什么影响。"
+                   "与这份委托有自然联系的人可以出现。保持人物身份、物件归属和地点合理，不把事情搬回女巫家，不另起无关的故事。"
+                   "不列数字、评级、操作或资源，不复述任务底稿，只输出故事正文。\n");
     if (!CompactMemoryJson.IsEmpty())
     {
         Prompt += TEXT("\n【过往对话记忆，仅供维持已知关系，不扩展本次场景】\n");

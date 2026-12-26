@@ -1,10 +1,11 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "ForestWorldOutcome.h"
+struct FForestBrewRecord;
 namespace ForestTerminationNotice
 {
- FString GeneratePrompt(const FForestWorldOutcome& Outcome,const FAlchemyEvaluationResult& Result);
- FString ReviewPrompt(const FForestWorldOutcome& Outcome,const FAlchemyEvaluationResult& Result,const FString& Candidate);
- FString Fallback(const FForestWorldOutcome& Outcome);
+ FString GeneratePrompt(const FForestBrewRecord& Record,bool English);
+ FString ReviewPrompt(const FForestBrewRecord& Record,bool English,const FString& Candidate);
+ FString Fallback(const FForestBrewRecord& Record,bool English);
+ bool HasCommissioner(const FForestBrewRecord& Record,const FString& Candidate);
  bool AcceptReview(const FString& Review);
 }

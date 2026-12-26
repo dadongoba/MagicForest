@@ -143,7 +143,7 @@ public:
  FString ReceiptId;
  bool bEpilogue=false,bEpilogueReview=false,bEpiloguePlanning=false,bEpiloguePlanReview=false;
  int32 EpilogueIndex=0,EpilogueRepairs=0,EpiloguePlanRepairs=0;
- bool bEpilogueLengthAppend=false;
+ int32 EpilogueEditBegin=INDEX_NONE,EpilogueEditEnd=INDEX_NONE;
  bool bEpilogueFactAudit=false,bEpilogueFactAuditPassed=false;
  bool bHistoryTranslation=false;
  FString TranslationOriginalStory,TranslationOriginalNotice;
@@ -151,7 +151,7 @@ public:
  bool bEnglishEpilogue=false;
  FString EpilogueCandidate,EpiloguePlan;
  bool bNoticePending=false,bNoticeReview=false;
- FString CandidateNotice;
+ FString CandidateNotice,DawnFirstDraft;
  UFUNCTION() void Completed(bool bSuccess,const FString& Text);
 };
 /** Daily card inventory, bottle interaction, indoor day start and the evening workbench. */
