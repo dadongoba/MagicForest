@@ -1,6 +1,7 @@
 #include "ForestDawnJournal.h"
 #include "ForestDawnPages.h"
 #include "ForestNarrativePrompt.h"
+#include "ForestTerminationNotice.h"
 #include "ForestWorkbenchStyle.h"
 #include "ForestElementCodex.h"
 #include "ForestMinimap.h"
@@ -351,7 +352,7 @@ void SForestDawnJournal::Story(SOverlay& P,const FForestBrewRecord& R)
  if(O.bDisconnected)
  {
   const FString FinalNotice=R.NoticeFor(bEnglish).IsEmpty() || R.bPlayerNoticeFallback?
-   ForestDialogue::NpcName(O.Persona)+Pick(TEXT(" 不会再请你调药了。你仍然可以去找她说话。"),TEXT(" won’t ask you to brew again. You can still visit her and talk.")):R.NoticeFor(bEnglish);
+   ForestTerminationNotice::Fallback(R,bEnglish):R.NoticeFor(bEnglish);
   Text+=TEXT("\n\n")+FinalNotice;
  }
  Text.ReplaceInline(TEXT("\r\n"),TEXT("\n"));

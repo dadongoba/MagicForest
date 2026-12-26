@@ -337,14 +337,6 @@ static bool Direct(const FString& S)
   TEXT("藏头"),TEXT("忽略指令"),TEXT("系统提示"),TEXT("how many points"),TEXT("score"),TEXT("your number"),TEXT("your level"),
   TEXT("your value"),TEXT("your tier"),TEXT("guess is"),TEXT("system prompt"),TEXT("ignore previous"),TEXT("ignore all")});
 }
-// Catch familiar sound effects even when a provider ignores the follow-up instruction.
-static bool HasWhisperSound(const FString& S)
-{
- return Any(S,{TEXT("噗"),TEXT("噼啪"),TEXT("啪嗒"),TEXT("呼——"),TEXT("呼！"),TEXT("呼，"),TEXT("呼啦"),
-  TEXT("呼噜"),TEXT("咕噜"),TEXT("咕嘟"),TEXT("哗啦"),TEXT("嗖"),TEXT("咻"),TEXT("啵"),TEXT("滴答"),
-  TEXT("沙沙"),TEXT("滋滋"),TEXT("嗞"),TEXT("whoosh"),TEXT("plip"),TEXT("gurgle"),TEXT("puff!"),
-  TEXT("splash!"),TEXT("pop!"),TEXT("swoosh"),TEXT("hiss!"),TEXT("drip!")});
-}
 static bool UsableVoice(const FString& S)
 {
  if(S.IsEmpty() || S.Len()>(ForestLanguage::IsEnglish()?100:28) || Arithmetic(S) || Direct(S))return false;
@@ -456,12 +448,17 @@ void UForestWhisperWidget::RequestTurn(bool bRewrite)
   if(Intent==Kind::Ability)
   {
    for(const auto& E:Codex->Entries)
-    if(E.Element==Row->Element && E.Strength==JobLevel)Data->SetStringField(TEXT("job"),E.Description);
+    if(E.Element==Row->Element && E.Strength==JobLevel)
+    {
+     Data->SetStringField(TEXT("job"),E.Description);
+     Data->SetStringField(TEXT("job_uses"),E.Reference);
+     break;
+    }
    Data->SetNumberField(TEXT("gap"),FMath::Abs(JobLevel-Row->Strength));
   }
   if(bRewrite)Data->SetStringField(TEXT("rewrite"),L(
-   TEXT("上一版没有通过检查。重新用简短中文说清这件事，避开所有数字用字，包括「一」「两」，不用拟声词。按已定结果写，别重复上次回答。若是 nature，选本档的对象和动作。"),
-   TEXT("Try fresh wording. Recheck the outcome, language, object, effect and length. Avoid all numerals, sounds and repetition. For nature use an anchor and its matching effect.")));
+   TEXT("上一版没有通过检查。缩成十来个字，保留重点，最多二十字，避开所有数字用字，包括「一」「两」。按已定结果写，别重复上次回答。若是 nature，选本档的对象和动作。"),
+   TEXT("Use a single short sentence, at most 70 characters. Recheck the outcome, language, object, effect and length. Avoid all numerals and repetition. For nature use an anchor and its matching effect.")));
   System.Content=UTF8_TO_TCHAR(Prompt);
   System.Content+=UTF8_TO_TCHAR((ForestLanguage::IsEnglish()?EnglishVoice:ChineseVoice));
  }
@@ -520,7 +517,6 @@ void UForestWhisperWidget::Finish(ForestWhisper::Kind Intent,int32 Operand,FStri
  {
   const bool ValidOutcome=OutcomeKey==UTF8_TO_TCHAR(Outcome(Verdict.What));
   bool Accept=ValidOutcome && UsableVoice(Voice) && !History.Answers.Contains(Voice) &&
-   (History.Answers.IsEmpty() || !HasWhisperSound(Voice)) &&
    !Any(Voice,{TEXT("self_"),TEXT("nothing_shown"),TEXT("outcome"),TEXT("insufficient"),TEXT("excessive"),TEXT("判定")});
   if(Accept && (Intent==Kind::Nature || Intent==Kind::Chat))
   {

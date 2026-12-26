@@ -155,8 +155,12 @@ def main():
      elif intent in ['backstory','smalltalk','show_item']:reply=native.call('clean',who,'');delivered=[]
      elif intent=='other':reply='你想问委托的用途，还是调配步骤？要回小屋合成台调配并封瓶，不用把原料当面交给我。';delivered=[]
      if presentation:reply='东西我看到了。你想问它的性质，还是它和这份委托的关系？';delivered=[]
-     if notice:reply='这份委托记下了。回小屋合成台调配并封瓶，接到的事可以在魔法书里查。' if accepted else '这次还没记下委托，稍后再确认。回小屋合成台调配，不用把原料交给我。';delivered=[]
-    if a.english and fallback:
+     if notice:
+      # Match the acceptance fallback in UForestNPCDialogueSubsystem::RequestNpcReply.
+      reply='说定了！要是忘了，翻翻手札就好。天黑前回家，入夜再调药，封好瓶口就行。' if accepted else '还没记下呢。你愿意接这份委托吗？'
+      if a.english:reply='It’s settled! Check your journal if you forget. Brew it in your cabin after dark and seal the bottle.' if accepted else 'It isn’t in the journal yet. Will you take this on?'
+      delivered=[]
+    if a.english and fallback and not notice:
      reply=('I didn’t put that clearly. Tell me which part you want me to explain.' if who=='blacksmith' else 'Oh, I lost my thread there. Go on, I’m listening.' if who=='operator' else 'I got caught choosing my words. Go on; you have my attention.');delivered=[]
     assert native.call('guard',reply,question)
     before=list(known);known=host.commit(allowed,delivered,known)

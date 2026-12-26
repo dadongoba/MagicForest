@@ -66,7 +66,7 @@ assert 'PipValue' not in region.split('::GetHarvestHint(')[1].split('\n}')[0]
 assert 'Entry->SetEnabled(!Scope && Left>0 && !bSelecting)' in ui
 assert ui.count('History.Answers.Add(Fact)')==1
 assert 'Fact=Voice+' not in ui and 'const bool Sound=' not in ui
-assert 'History.Answers.IsEmpty() || !HasWhisperSound(Voice)' in ui
+assert 'HasWhisperSound' not in ui
 assert 'not a generic verdict' in policy and 'self_weaker' in policy
 assert 'Puff!' not in policy and '呼——' not in policy
 assert 'Greetings and refusals count too.' in ui
@@ -80,3 +80,64 @@ with tempfile.TemporaryDirectory() as tmp:
         exe=Path(tmp)/test
         subprocess.run(['clang++','-std=c++17','-I',str(src),'-I',str(root/'Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Public'),str(root/'Tools/Tests'/(test+'.cpp')),'-o',str(exe)],check=True)
         subprocess.run([str(exe)],check=True)
+
+# Exercise real prompt texts and codex entries without making network requests.
+import whisper_prompt_bridge as bridge
+assert 'SetStringField(TEXT("job_uses"),E.Reference)' in payload
+def sent(request):
+    assert request['max_tokens']==380 and request['response_format']=={'type':'json_object'}
+    return json.loads(request['messages'][1]['content'])
+
+pairs=0
+for en in (False,True):
+    for element in ('fire','wind','water'):
+        shell=element=='water'
+        q='How strong are you?' if en else '你的力气怎么样？'
+        question='And this time?' if en else '那这回呢？'
+        answer='Have a look!' if en else '仔细瞧呀！'
+        classify=sent(bridge.classify(element,en,question,q,answer))
+        assert 'self' not in classify and len(classify['handbook'])==10
+        for power in range(1,11):
+            first=sent(bridge.build(element,power,shell,en,q))
+            assert first['self']['strength']==power and first['last_answer']==''
+            assert ('shell' in first['creature'])==shell
+            for level in range(1,11):
+                ability=sent(bridge.build(element,power,shell,en,question,q,answer,kind='ability',n=level))
+                compare=sent(bridge.build(element,power,shell,en,question,q,answer,kind='compare',shown='M',item_power=level))
+                assert ability['last_answer']==compare['last_answer']==answer and ability['previous']==q
+                assert ability['outcome']==('fits' if power==level else 'insufficient' if power<level else 'excessive')
+                assert ability['gap']==abs(power-level)
+                assert classify['handbook'][str(level)].endswith(ability['job_uses'])
+                assert compare['outcome']==('equal' if power==level else 'self_weaker' if power<level else 'self_stronger')
+                assert 'item_power' not in compare and 'gap' not in compare and 'job_uses' not in compare
+                pairs+=1
+    q='How strong are you?' if en else '火大吗？'
+    good='I dry damp bricks to their core!' if en else '砖心里的湿气也能烘干呀！'
+    nature=bridge.build('fire',6,False,en,q)
+    ok=lambda voice:bridge.valid(dict(voice=voice,outcome='none'),en,nature)
+    assert ok(good)
+    assert not ok('Still sleeping.' if en else '还在打盹呀。')
+    assert not ok('I dry six bricks.' if en else '能烘干六块砖。')
+    assert not ok('I dry 6 bricks.' if en else '能烘干６块砖。')
+    assert not ok('能把砖烘干。' if en else 'I dry bricks.')
+    assert not bridge.valid(dict(voice=good,outcome='none'),en,bridge.build('fire',6,False,en,q,q,good))
+    assert not bridge.valid(dict(voice=good,outcome='fits'),en,nature)
+    # Optional sounds must pass on either turn, with the same factual checks.
+    voiced='Hiss! I dry those damp bricks right through.' if en else '潮砖滋滋冒气，砖心也能烘干。'
+    sound_only='Hiss!' if en else '滋滋！'
+    numbered='Hiss! I dry six bricks.' if en else '滋滋，能烘干六块砖。'
+    assert ok(voiced)
+    for rewrite in (False,True):
+        follow=bridge.build('fire',6,False,en,q,q,good,rewrite=rewrite)
+        system=follow['messages'][0]['content']
+        assert 'Use sound effects sparingly' in system
+        assert 'Omit sound effects' not in system and '不要拟声' not in system
+        if rewrite:
+            instruction=sent(follow)['rewrite']
+            assert '不用拟声词' not in instruction and 'sounds' not in instruction
+        assert bridge.valid(dict(voice=voiced,outcome='none'),en,follow)
+        for invalid in (sound_only,numbered):
+            assert not bridge.valid(dict(voice=invalid,outcome='none'),en,follow)
+    repeated=bridge.build('fire',6,False,en,q,q,voiced)
+    assert not bridge.valid(dict(voice=voiced,outcome='none'),en,repeated)
+print('PASS',pairs,'bilingual ability/comparison payload pairs, two-turn context, language, optional sounds, numeric and duplicate checks (offline)')

@@ -2,6 +2,17 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-26-01 对话线索、破晓结算与后日谈
+
+基于 ea47e99，前置批次 2026-12-20-11。修复角色与任务对应、采集物追问、药效与断线通知、双语后日谈长度及复核。每日故事可自然分段并容纳情境相关人物，森林篇不预设地点和收尾，采集物允许偶尔使用拟声。保留原有物品生成设计。详见[回归与应用说明](Docs/ForestAI-20261226.md)。
+
+- 修改 Config/ForestWorldRules.json 与 Config/ForestUIText.en.json。仅合并委托 2、4、5、8、9 的终止描述和对应翻译，保留原有数值。
+- 修改 Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/ 下的 Private/AlchemyDialogueKnowledge.cpp、Private/AlchemyGameplaySubsystem.cpp、Public/DialogueOutputLanguage.h。
+- Source/demo3_UE58/ 新增 ForestDawnProse.h、ForestEpilogueEdit.h。修改 ForestAlchemy.cpp、ForestAlchemy.h、ForestDawnJournal.cpp、ForestEnglishAIExport.cpp、ForestEpilogue.cpp、ForestNarrativePrompt.cpp、ForestTerminationNotice.cpp、ForestTerminationNotice.h、ForestWhisperPolicy.h、ForestWhisperWidget.cpp。
+- Tools/Tests/ 新增 ForestDawnProseTests.cpp、ForestEpilogueEditTests.cpp、run_dawn_prompt_checks.py、run_whisper_live.py、whisper_prompt_bridge.py。修改 run_english_consequence_live.py、run_english_story_live.py、run_harvest_emergence_checks.py、run_npc_remote_dialogue_checks.py、run_player_notice_checks.py、run_semantic_review_tests.py、run_whisper_checks.py。新增 Docs/ForestAI-20261226.md，更新 CHANGELOG.md。
+- 依赖同版 UE 5.8 完整工程及 DialogueMemoryTable。按相对路径合并并重编译。无需迁移存档或删除文件，不含关卡、贴图、密钥和测试输出。
+- 本次 Air 完整工程 Mac arm64 Development 编译成功。独立增量工作树内 20 个 C++ 测试程序和 14 个离线脚本通过。未在编辑器、打包版或线上模型中复测最终版本。上传状态以远端提交为准。
+
 ## 2026-12-20-13 药效过量并入林地衰弱
 
 基于 8de0896，前置批次 2026-12-20-12。过量与不足沿用各自的结算归因，林地都按同级衰弱表现。扰动、失活优先级、分数和采集额度不变。旧过盛记录按同级衰弱读取，繁茂美术仅保留手动预览。
