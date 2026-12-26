@@ -2,6 +2,16 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-26-03 探索提示与人物交谈
+
+基于 3b323a0，前置批次 2026-12-26-02。[接入与验收说明](Docs/FieldDialogue-20261226.md)。
+
+- 左上角改为无纸底的双语时段与任务提示，标题受接取和已知线索约束，右下角显示操作键。NPC 交谈与 Fawnia 教学共用带立绘的底部半透明区域，Tab 左侧回看。修正中英文教学中询问点数被拒也会消耗一次回复的提示。
+- Source/demo3_UE58/ 新增 ForestConversationUI.cpp、ForestFieldLayout.h、ForestFieldStyle.h。修改 ForestHarvestMagic.h/.cpp、ForestDawnJournal.h/.cpp、ForestMinimap.cpp、ForestNPCInteraction.h/.cpp、ForestNPCDialogueSubsystem.h/.cpp、ForestNPCPortraits.h/.cpp。
+- 新增 Tools/Tests/ForestFieldLayoutTests.cpp、Docs/FieldDialogue-20261226.md，修改 Tools/Tests/run_commission_note_tests.py、CHANGELOG.md。
+- 合并到匹配的 UE 5.8 完整工程后重编译。沿用既有字体、DawnJournal 三张人物立绘与 NonUFS 配置，不含关卡、轻量启动器、编译产物或新贴图。不需删除文件或迁移存档。
+- 本次 Air Mac arm64 Development 编译成功。核对了编译模块、立绘和依赖清单，120 组布局尺寸以及教学、时钟、委托线索、采集问答、对话取消等离线检查通过。未启动 UE 编辑器，未实机或打包验收。待上传，最终状态以远端提交为准。
+
 ## 2026-12-26-02 首夜合成引导与后日谈书页
 
 基于 a083b98，衔接 2026-12-26-01 与 2026-12-20-12、13。本次同时发布此前保留在本地的林地植物与采集点联动（8de0896）及过量并入衰弱（ce4c0b4），详见下方原批次与[林地说明](Docs/ForestPlants-20261220.md)。

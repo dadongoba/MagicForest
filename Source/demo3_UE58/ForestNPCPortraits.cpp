@@ -31,3 +31,21 @@ const FSlateBrush* ForestNPCPortraits::BrushFor(FName Id)
  }();
  const auto* Found=Images.Find(CanonicalId(Id));return Found?Found->Get():nullptr;
 }
+
+const FSlateBrush* ForestNPCPortraits::BustFor(FName Id)
+{
+ // Unframed, square dialogue art. The smaller, framed portraits stay in the finder.
+ static const auto Images=[](){
+  TMap<FName,TSharedPtr<FSlateDynamicImageBrush>> Result;
+  const FString Directory=FPaths::ConvertRelativePathToFull(FPaths::ProjectContentDir()/TEXT("UI/Textures/DawnJournal"));
+  for(const TCHAR* Name:{TEXT("Morganna"),TEXT("Natta"),TEXT("Fawnia")})
+  {
+   const FString Path=Directory/(FString(Name)+TEXT(".png"));
+   if(IFileManager::Get().FileExists(*Path))
+    Result.Add(CanonicalId(FName(Name)),MakeShared<FSlateDynamicImageBrush>(FName(*Path),FVector2D(400,400)));
+  }
+  return Result;
+ }();
+ const auto* Found=Images.Find(CanonicalId(Id));
+ return Found?Found->Get():nullptr;
+}

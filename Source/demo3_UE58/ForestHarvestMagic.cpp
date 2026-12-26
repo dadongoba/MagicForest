@@ -15,6 +15,11 @@
 #include "ForestElementRegions.h"
 #include "ForestNPCInteraction.h"
 #include "ForestUITheme.h"
+#include "ForestFieldStyle.h"
+#include "ForestMorningStyle.h"
+#include "ForestDawnJournal.h"
+#include "ForestMinimap.h"
+#include "Widgets/Layout/SDPIScaler.h"
 #include "ForestAlchemy.h"
 #include "ForestMajorArt.h"
 #include "ForestAlchemyGuide.h"
@@ -122,50 +127,101 @@ void UForestHarvestRequest::Completed(bool Success,const FString& Text){if(Owner
 FString UForestHarvestMagic::ElementText(EAlchemyElement E){return E==EAlchemyElement::Wind?TEXT("风"):E==EAlchemyElement::Water?TEXT("水"):TEXT("火");}
 TSharedRef<SWidget> UForestFieldHUDWidget::RebuildWidget()
 {
- return SNew(SOverlay)
- +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(FMargin(28,24))
- [SAssignNew(TaskFrame,SBox).WidthOverride(400)
-  [SNew(SForestSlip).Padding(FMargin(24,20))
-   [SNew(SVerticalBox)
-    +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,0)[SAssignNew(Counts,STextBlock).Font(HarvestMagic::Font(15,true)).ColorAndOpacity(HarvestMagic::Ink).AutoWrapText(true)]
-    +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,0)
-     [SAssignNew(Task,STextBlock).Font(HarvestMagic::Font(14)).ColorAndOpacity(HarvestMagic::Ink).AutoWrapText(true)
-      .Visibility_Lambda([this](){return Task.IsValid() && !Task->GetText().IsEmpty()?EVisibility::HitTestInvisible:EVisibility::Collapsed;})]]]]
- // Contextual interaction prompts keep their original bottom-centre paper.
- +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(0,0,0,115))
- [SNew(SForestSlip).Padding(FMargin(26,18))
-   .Visibility_Lambda([this](){return Context.IsValid() && !Context->GetText().IsEmpty()?EVisibility::HitTestInvisible:EVisibility::Collapsed;})
-   [SAssignNew(Context,STextBlock).Font(HarvestMagic::Font(14)).ColorAndOpacity(HarvestMagic::Ink)]]
- // Only the full shortcut legend moves: no border, paper or background brush.
- +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(FMargin(28,24))
- [SAssignNew(KeyFrame,SBox).WidthOverride(300)
-  .Visibility_Lambda([this](){return Action.IsValid() && !Action->GetText().IsEmpty()?EVisibility::HitTestInvisible:EVisibility::Collapsed;})
-  [SAssignNew(Action,STextBlock).Font(HarvestMagic::Font(14)).ColorAndOpacity(FLinearColor(.98f,.96f,.88f))
-   .ShadowOffset(FVector2D(1,1)).ShadowColorAndOpacity(FLinearColor(0,0,0,.85f)).Justification(ETextJustify::Right).AutoWrapText(true)]];
+ using namespace ForestField;
+ auto Label=[](TSharedPtr<STextBlock>& Target,int32 Px,const FLinearColor& Tint)
+ {
+  Target=Type(Px,Tint);
+  Target->SetAutoWrapText(true);
+  return Target.ToSharedRef();
+ };
+ auto Objective=SAssignNew(TaskFrame,SBox).Tag(TEXT("FieldObjective"))
+  .WidthOverride_Lambda([this](){return Layout.FieldWidth;})
+  [SNew(SVerticalBox)
+   +SVerticalBox::Slot().AutoHeight()
+    [SNew(SHorizontalBox)
+     +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,14,0)
+      [SNew(SBox).WidthOverride(46).HeightOverride(30)[SNew(ForestMorning::SMark).Art(ForestMorning::EArt::Dawn)]]
+     +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Label(Daylight,18,Gold)]]
+   +SVerticalBox::Slot().AutoHeight().Padding(0,12,0,0)[Label(Headline,36,Ivory)]
+   +SVerticalBox::Slot().AutoHeight().Padding(0,12,0,0)[Label(Task,22,Ivory)]];
+ auto Shortcuts=SAssignNew(KeyFrame,SBox).Tag(TEXT("FieldShortcuts"))
+  .WidthOverride_Lambda([this](){return FMath::Min(540.f,Layout.Width-76.f);})
+  [SNew(SVerticalBox)
+   +SVerticalBox::Slot().AutoHeight()[Label(Context,21,Gold)]
+   +SVerticalBox::Slot().AutoHeight().Padding(0,6,0,0)[Label(Action,19,Ivory)]];
+ Action->SetJustification(ETextJustify::Right);
+ Context->SetJustification(ETextJustify::Right);
+ FieldLayer=SNew(SOverlay)
+  +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top)
+   [SNew(SOverlay).Visibility_Lambda([this](){return TaskFrame->GetVisibility();})
+    +SOverlay::Slot()[SNew(SBox).WidthOverride_Lambda([this](){return Layout.FieldWidth*1.68f;})
+     .HeightOverride_Lambda([this](){return FMath::Min(470.f,Layout.Height*.63f);})[SNew(SWash).Kind(EWash::Objective)]]
+    +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(56,54,0,0)[Objective]]
+  +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)
+   [SNew(SOverlay).Visibility_Lambda([this](){return KeyFrame->GetVisibility();})
+    +SOverlay::Slot()[SNew(SBox).WidthOverride(670).HeightOverride(300)[SNew(SWash).Kind(EWash::Shortcuts)]]
+    +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0,0,42,38)[Shortcuts]];
+ return SNew(SDPIScaler).DPIScale_Lambda([this](){return Layout.Scale;})[FieldLayer.ToSharedRef()];
 }
 void UForestFieldHUDWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
 {
- Super::NativeTick(Geometry,DeltaTime);const float Width=static_cast<float>(Geometry.GetLocalSize().X);
- if(Width<=0)return;const float Available=FMath::Max(1.f,Width-56.f);
- if(TaskFrame)
- {
-  TaskFrame->SetWidthOverride(FMath::Min(400.f,Available));
-  const auto* Guide=GetWorld()->GetSubsystem<UForestTutorial>();
-  const auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>();
-  TaskFrame->SetVisibility((Guide && Guide->HasFieldNote()) || (Alchemy && Alchemy->IsMajorDrawRevealOpen())?EVisibility::Collapsed:EVisibility::HitTestInvisible);
- }
- if(KeyFrame)KeyFrame->SetWidthOverride(FMath::Min(300.f,Available));
+ Super::NativeTick(Geometry,DeltaTime);
+ const FVector2D Size=Geometry.GetLocalSize();
+ if(!FieldLayer || Size.X<=0 || Size.Y<=0 || !GetWorld())return;
+ Layout=ForestFieldLayout::Measure(Size.X,Size.Y);
+ const auto* Guide=GetWorld()->GetSubsystem<UForestTutorial>();
+ const auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();
+ const auto* Bag=GetWorld()->GetSubsystem<UForestHarvestMagic>();
+ const auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();
+ const auto* D=GetGameInstance()?GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>():nullptr;
+ const bool Busy=(D && !D->GetActiveNpcId().IsNone()) ||
+   (A && (A->IsMajorDrawRevealOpen() || A->IsWorkbenchOpen() || A->PendingResult() || A->IsCampaignCompleted())) ||
+   (Bag && (Bag->IsInventoryOpen() || Bag->IsNoticeVisible())) ||
+   (Book && (Book->IsOpen() || Book->IsTaskJournalOpen())) || ForestLanguage::IsChoosing() || !UForestFrontEnd::Playing(this);
+ FieldLayer->SetVisibility(Busy?EVisibility::Collapsed:EVisibility::HitTestInvisible);
+ TaskFrame->SetVisibility((Guide && Guide->HasFieldNote()) || Daylight->GetText().IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
+ KeyFrame->SetVisibility(Action->GetText().IsEmpty() && Context->GetText().IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
 }
+
+namespace HarvestMagic
+{
+ FString DayLabel(UWorld* World,int32 Day)
+ {
+  const auto* Clock=World->GetSubsystem<UForestDayCycle>();
+  const auto Phase=ForestDay::PhaseAt(Clock?Clock->GetDisplayedSeconds():0.);
+  using ForestDay::EPhase;
+  using ForestLanguage::Pick;
+  const FString Time=Phase==EPhase::DeepNight?Pick(TEXT("深夜"),TEXT("LATE NIGHT")):
+   Phase==EPhase::Moonlight?Pick(TEXT("夜晚"),TEXT("NIGHT")):
+   Phase==EPhase::Dusk?Pick(TEXT("黄昏"),TEXT("DUSK")):Pick(TEXT("白天"),TEXT("DAYLIGHT"));
+  return FString::Format(*Pick(TEXT("第 {0} 天    ·    {1}"),TEXT("DAY {0}    ·    {1}")),{Day,Time});
+ }
+
+ // A title is a clue too. No accepted task, no heading from tomorrow's journal.
+ FString ObjectiveTitle(const UForestAlchemy& Alchemy)
+ {
+  const auto Open=Alchemy.Commissions();
+  if(Open.IsEmpty())return ForestLanguage::Pick(TEXT("探索森林"),TEXT("Explore the forest"));
+  if(Open.Num()>1)return ForestLanguage::Pick(TEXT("今日委托"),TEXT("Today’s commissions"));
+  const int32 Id=Open[0].OrderIndex;
+  const auto* GI=Alchemy.GetWorld()->GetGameInstance();
+  const auto* Dialogue=GI?GI->GetSubsystem<UForestNPCDialogueSubsystem>():nullptr;
+  if(Dialogue && Dialogue->CanShowFieldTitle(Id))return SForestDawnJournal::TaskLabel(Id);
+  return FString::Format(*ForestLanguage::Pick(TEXT("{0} 的委托"),TEXT("{0}’s request")),{ForestDialogue::NpcName(Open[0].CharacterId)});
+ }
+}
+
 void UForestHarvestMagic::RefreshFieldUI()
 {
  if(InWhisper())return;
- if(!FieldHUD || !FieldHUD->Counts.IsValid() || !FieldHUD->Task.IsValid() || !FieldHUD->Context.IsValid() || !FieldHUD->Action.IsValid())return;
+ if(!FieldHUD || !FieldHUD->Daylight.IsValid() || !FieldHUD->Headline.IsValid() || !FieldHUD->Task.IsValid() || !FieldHUD->Context.IsValid() || !FieldHUD->Action.IsValid())return;
  int32 Total=ElementCount();
- FieldHUD->Counts->SetText(FText::FromString(ForestLanguage::Display(FString::Format(*ForestLanguage::Pick(TEXT("元素小物  {0} / {1}"),TEXT("Elemental items  {0} / {1}")),{Total,Capacity()}))));
- FString Action,Task,Context;
+ FString Action,Task,Context,Headline;
+ bool HideForMenu=false;
  TArray<UUserWidget*> Widgets;UWidgetBlueprintLibrary::GetAllWidgetsOfClass(GetWorld(),Widgets,UUserWidget::StaticClass(),false);
  for(auto* Widget:Widgets)
  {
+  if(const auto* Map=Cast<UForestMinimapWidget>(Widget);Map && Map->bOverview && Map->IsInViewport())HideForMenu=true;
   if(!Widget || !Widget->WidgetTree || Widget==Inventory || Widget==NoticeWidget || Widget==FieldHUD || Widget->IsA<UForestNPCInteractionWidget>())continue;
   Widget->WidgetTree->ForEachWidget([&](UWidget* Child)
   {
@@ -190,25 +246,36 @@ void UForestHarvestMagic::RefreshFieldUI()
  if(auto* Pawn=BagOwner.Get();Pawn && Pawn->FindComponentByClass<UForestIsometricPlayer>())
  {
   Context.Reset();
-  Action=ForestLanguage::Pick(TEXT("WASD 移动\n左键 选中采集 · E 交互/采集\nF 攀爬/松手\nB 背包 · J 魔法书 · K 委托手札\nC 寻人 · V 视角 · M 地图\nF9 主菜单 · F10 语言"),TEXT("WASD Move\nLeft click Select · E Interact / Gather\nF Climb / Let go\nB Inventory · J Spellbook · K Commissions\nC Find NPC · V View · M Map\nF9 Main menu · F10 Language"));
+  Action=ForestLanguage::Pick(TEXT("C  寻找同伴     B  背包     J  魔法书\nK  委托手札     M  地图"),
+   TEXT("C  Find someone     B  Bag     J  Spellbook\nK  Journal     M  Map"));
   if(auto* Manager=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass())))
   {
    const FString Talk=Manager->NearbyTalkHint();
-   if(!Talk.IsEmpty())Action=Talk+TEXT("\n")+Action;
+   if(!Talk.IsEmpty())Context=Talk;
+   if(Manager->IsFinderActive())HideForMenu=true;
   }
   if(auto* Regions=GetWorld()->GetSubsystem<UForestElementRegions>();Regions && Regions->IsRegionalWorld())
   {
    const auto* View=Pawn->FindComponentByClass<UForestIsometricPlayer>();
    const FString Hint=Regions->GetHarvestHint(Cast<ACharacter>(Pawn),View && View->bSwimming);
-   if(Hint.StartsWith(TEXT("E ")) || Hint.StartsWith(TEXT("Q ")) || Hint.Contains(TEXT("按 E")))Context=Hint;else Task=Hint;
+   if(Hint.StartsWith(TEXT("E ")) || Hint.StartsWith(TEXT("Q ")) || Hint.Contains(TEXT("按 E")))
+   {
+    if(Context.IsEmpty())Context=Hint;
+   }
+   else Task=Hint;
    if(View->bCanClimb)Context=ForestLanguage::Pick(TEXT("靠近可攀爬面 · 按 F 抓附（可提前按）\n"),TEXT("Near a climbable surface · F to grab (can be pressed early)\n"))+Context;
    if(View->bClimbing){Context=ForestLanguage::Pick(TEXT("攀爬中 · W 上爬 / S 下爬 / A D 横移 · F 松手 · 到达边缘自动登顶"),TEXT("Climbing · W Up / S Down / A D Sideways · F Let go · Climb over edges automatically"));Action.Reset();}
    if(View->bGathering){Context=ForestLanguage::Pick(TEXT("正在采集…"),TEXT("Gathering…"));Action.Reset();}
   }
  }
- if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->CabinHints(Task,Action))
+ const auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>();
+ const int32 Day=Alchemy?Alchemy->GetDay():1;
+ if(const auto* A=Alchemy;A && A->CabinHints(Task,Action))
  {
   Context.Reset();
+  int32 Split=INDEX_NONE;
+  if(Task.FindChar(TCHAR('\n'),Split)){Headline=Task.Left(Split);Task.RightChopInline(Split+1);}
+  else Headline=ForestLanguage::Pick(TEXT("林间小屋"),TEXT("Forest cabin"));
   const auto* Opening=GetWorld()->GetSubsystem<UForestTutorial>();
   if(A->IsMajorDrawRevealOpen()){Task.Reset();Action.Reset();}
   else if(Opening && Opening->HasFieldNote())
@@ -220,7 +287,7 @@ void UForestHarvestMagic::RefreshFieldUI()
   }
   else if(!Action.IsEmpty())Action+=ForestLanguage::Pick(TEXT("\nF9 主菜单 · F10 语言"),TEXT("\nF9 Menu · F10 Language"));
  }
- else if(A && A->GetDay()==1 && A->GetCabinPresence()==0 && !A->PendingResult() && !A->IsCampaignCompleted() && !A->IsWorkbenchOpen() &&
+ else if(A && A->GetCabinPresence()==0 && !A->PendingResult() && !A->IsCampaignCompleted() && !A->IsWorkbenchOpen() &&
          !IsInventoryOpen() && !IsNoticeVisible() && Context.IsEmpty() && Task.IsEmpty())
  {
   const auto* D=GetWorld()->GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>();
@@ -228,8 +295,8 @@ void UForestHarvestMagic::RefreshFieldUI()
   if(D && D->GetActiveNpcId().IsNone() && Book && !Book->IsOpen() && !Book->IsTaskJournalOpen())
   {
    const auto* Clock=GetWorld()->GetSubsystem<UForestDayCycle>();
-   const bool Night=Clock && Clock->IsBrewingTime(1);
-   const auto Required=A->RequiredCommissions(1);
+   const bool Night=Clock && Clock->IsBrewingTime(Day);
+   const auto Required=A->RequiredCommissions(Day);
    int32 Known=0,Done=0;
    for(int32 Id:Required)
    {
@@ -242,7 +309,7 @@ void UForestHarvestMagic::RefreshFieldUI()
     Task=ForestLanguage::Pick(TEXT("和林中人聊聊。听清她的难处，再告诉她你愿意帮忙。"),TEXT("Ask someone what’s troubling her. Offer to help when you understand what she needs."));
    else if(Night && Known>Done && Total>0)
     Task=ForestLanguage::Pick(TEXT("月亮升起来了。带上小物回小屋，在锅边调药。"),TEXT("The moon is up. Take your finds back to the cabin and brew at the cauldron."));
-   else if(Clock && Clock->IsDusk(1) && Known==Required.Num() && Total>0)
+   else if(Clock && Clock->IsDusk(Day) && Known==Required.Num() && Total>0)
     Task=ForestLanguage::Pick(TEXT("天快黑了，带上小物回小屋吧。等月亮升起就能调药了。"),TEXT("Dusk is falling. Take your finds home and brew when the moon rises."));
    else if(Known==Done && Known<Required.Num())
     Task=ForestLanguage::Pick(TEXT("今晚还有人等着你。找没谈妥委托的同伴聊聊。"),TEXT("Someone is still waiting. Talk to the others about what they need tonight."));
@@ -253,6 +320,11 @@ void UForestHarvestMagic::RefreshFieldUI()
    else Task=ForestLanguage::Pick(TEXT("按 K 核对委托，按 J 查药性。天黑前回小屋，等月亮升起再调药。"),TEXT("K for requests, J for effects. Be home before dark and brew when the moon rises."));
   }
  }
+ if(Headline.IsEmpty() && Alchemy && !HideForMenu)
+  Headline=HarvestMagic::ObjectiveTitle(*Alchemy);
+ if(HideForMenu){Headline.Reset();Task.Reset();Context.Reset();Action.Reset();}
+ FieldHUD->Daylight->SetText(FText::FromString(HideForMenu?FString():HarvestMagic::DayLabel(GetWorld(),Day)));
+ FieldHUD->Headline->SetText(FText::FromString(Headline));
  FieldHUD->Task->SetText(FText::FromString(ForestLanguage::Display(Task)));
  FieldHUD->Context->SetText(FText::FromString(ForestLanguage::Display(Context)));
  FieldHUD->Action->SetText(FText::FromString(ForestLanguage::Display(Action)));

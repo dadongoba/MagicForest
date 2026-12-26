@@ -10,6 +10,7 @@ public:
  SLATE_BEGIN_ARGS(SForestDawnJournal){}
  SLATE_END_ARGS()
  void Construct(const FArguments&);
+ static FString TaskLabel(int32 Id);
  void UpdateReceipt(UForestAlchemy& Source,const FForestBrewRecord& Receipt);
  bool HandleKey(const FKeyEvent& Key);
  virtual void Tick(const FGeometry& Geometry,double Time,float Delta) override;

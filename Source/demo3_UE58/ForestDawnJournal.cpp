@@ -114,6 +114,12 @@ namespace DawnBook
  }
 }
 using namespace DawnBook;
+FString SForestDawnJournal::TaskLabel(int32 Id)
+{
+ if(Id<1 || Id>static_cast<int32>(UE_ARRAY_COUNT(Captions)))return {};
+ const auto& Row=Captions[Id-1];
+ return Pick(Row.Task,Row.TaskEn);
+}
 void SForestDawnJournal::Construct(const FArguments&){SetCanTick(true);}
 void SForestDawnJournal::UpdateReceipt(UForestAlchemy& Source,const FForestBrewRecord& Receipt)
 {

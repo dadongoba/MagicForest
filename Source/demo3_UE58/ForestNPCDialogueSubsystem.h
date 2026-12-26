@@ -119,6 +119,7 @@ public:
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FString GetStatus() const{return Status;}
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FName GetActiveNpcId() const{return ActiveNpc;}
  FString GetCommissionNote(int32 Id) const;
+ bool CanShowFieldTitle(int32 Id) const;
  FString GetEpilogueDisclosures(FName NpcId) const;
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FString GetCompactMemoryJson(FName NpcId) const;
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue|Memory") bool SetRoundMemoryContext(FName NpcId,const FString& Json,FString& OutError);
@@ -130,6 +131,12 @@ public:
  bool SendPresentedItem(const FString& Text,const FString& ItemName);
  FString CurrentLine() const;
  FString Readback() const;
+ // Keep roles separate from free text, even for multi-paragraph messages.
+ TConstArrayView<FDialogueMessage> ReadbackLines() const
+ {
+  const auto* Lines=ReadbackByNpc.Find(ActiveNpc);
+  return Lines?TConstArrayView<FDialogueMessage>(*Lines):TConstArrayView<FDialogueMessage>();
+ }
  void HandleResponse(UForestDialogueRequestContext* Context,bool Success,const FString& Text);
 private:
  UPROPERTY() TObjectPtr<UForestConversationSave> Save;

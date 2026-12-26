@@ -84,7 +84,11 @@ namespace ForestUI
 void UForestNPCInteractionWidget::SetPanel(EPanel Mode)
 {
  Panel=Mode;bFinderVisible=Mode==EPanel::Selecting || Mode==EPanel::Confirming;
- Switcher->SetActiveWidgetIndex(static_cast<int32>(Mode));
+ const bool Talking=Mode==EPanel::Conversation || Mode==EPanel::History;
+ AdaptivePanel->SetVisibility(Talking?EVisibility::Collapsed:EVisibility::SelfHitTestInvisible);
+ DialogueLayer->SetVisibility(Talking?EVisibility::SelfHitTestInvisible:EVisibility::Collapsed);
+ HistoryLayer->SetVisibility(Mode==EPanel::History?EVisibility::Visible:EVisibility::Collapsed);
+ if(!Talking)Switcher->SetActiveWidgetIndex(static_cast<int32>(Mode));
  Root->SetVisibility(bFinderVisible || Mode==EPanel::Conversation || Mode==EPanel::History?EVisibility::Visible:EVisibility::HitTestInvisible);
  AdaptivePanel->SetHAlign(bFinderVisible?HAlign_Right:HAlign_Left);
  AdaptivePanel->SetVAlign(bFinderVisible?VAlign_Center:VAlign_Bottom);
@@ -156,56 +160,7 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
   +SVerticalBox::Slot().AutoHeight()[SAssignNew(TravelFee,STextBlock).Font(ForestUI::FinderFont(10)).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true)]
   +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)[SAssignNew(TravelHint,STextBlock).Font(ForestUI::FinderFont(11)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)];
  TSharedRef<SWidget> Travel=ForestNarrativePanel::Content(TravelHeader,TravelProse,TravelFooter);
- auto Toggle=FOnClicked::CreateLambda([this](){if(Manager.IsValid())Manager->ToggleHistory();return FReply::Handled();});
- TSharedRef<SWidget> HistoryPanel=SNew(SVerticalBox)
-  +SVerticalBox::Slot().FillHeight(1).Padding(0,12)
-   [SAssignNew(HistoryScroll,SScrollBox)+SScrollBox::Slot()
-    [SAssignNew(HistoryText,STextBlock).Font(ForestUI::Font(15)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]]
-  +SVerticalBox::Slot().AutoHeight()
-   [SNew(SHorizontalBox)
-    +SHorizontalBox::Slot().AutoWidth()[Secondary(*ForestLanguage::Pick(TEXT("返回  Tab"),TEXT("Back  Tab")),Toggle)]
-    +SHorizontalBox::Slot().AutoWidth().Padding(8,0)[Secondary(*ForestLanguage::Pick(TEXT("最近一轮"),TEXT("Latest")),FOnClicked::CreateLambda([this](){HistoryScroll->ScrollToEnd();return FReply::Handled();}))]];
- static_assert(UE_ARRAY_COUNT(TopicLabels)==ForestMessenger::TopicCount);
- SAssignNew(TopicList,SVerticalBox).Visibility(EVisibility::Collapsed);
- for(int32 I=0;I<ForestMessenger::TopicCount;++I)
- {
-  TopicList->AddSlot().AutoHeight().Padding(0,5,0,0)
-   [SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(12,6))
-    .HAlign(HAlign_Fill).OnClicked_Lambda([this,I](){LessonClicked(I);return FReply::Handled();})
-    [SAssignNew(TopicLabels[I],STextBlock).Font(ForestUI::Font(14)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]];
- }
- TSharedRef<SWidget> DialoguePanel=SNew(SVerticalBox)
-  +SVerticalBox::Slot().FillHeight(1).Padding(0,12,0,10)
-   [SAssignNew(Scroll,SScrollBox)
-    +SScrollBox::Slot()[SAssignNew(LessonLeadIn,STextBlock).Font(ForestUI::Font(14)).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true).Margin(FMargin(0,0,0,8))]
-    +SScrollBox::Slot()[SAssignNew(Message,STextBlock).Font(ForestUI::Font(15)).ColorAndOpacity(ForestUI::Ink).AutoWrapText(true)]
-    +SScrollBox::Slot()[SAssignNew(LessonHint,STextBlock).Font(ForestUI::Font(13)).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true).Margin(FMargin(0,10,0,0))]
-    +SScrollBox::Slot()[TopicList.ToSharedRef()]]
-  +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)
-   [SNew(SVerticalBox)
-    +SVerticalBox::Slot().AutoHeight()
-     [SAssignNew(LessonButton,SButton).Visibility(EVisibility::Collapsed).ButtonStyle(&ForestTheme::PrimaryButton())
-      .ContentPadding(FMargin(14,8)).OnClicked_Lambda([this](){LessonClicked();return FReply::Handled();})
-      [SAssignNew(LessonText,STextBlock).AutoWrapText(true).Font(ForestUI::Font(14)).ColorAndOpacity(ForestTheme::OnMoss)]]
-    +SVerticalBox::Slot().AutoHeight()
-     [SAssignNew(Input,SEditableTextBox).Style(&ForestTheme::InputStyle()).HintText(FText::FromString(ForestLanguage::Display(ForestLanguage::Translate(TEXT("写下想说的话……"))))).Font(ForestUI::Font(14))
-    .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type Method){if(Method==ETextCommit::OnEnter)SendClicked();})]]
-  +SVerticalBox::Slot().AutoHeight()
-   [SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly).HAlign(HAlign_Left)
-    [SNew(SHorizontalBox)
-     +SHorizontalBox::Slot().AutoWidth()
-      [SAssignNew(Send,SButton).Tag(TEXT("NpcDialogueSend")).ButtonStyle(&ForestTheme::PrimaryButton()).ContentPadding(FMargin(12,5)).OnClicked_Lambda([this](){SendClicked();return FReply::Handled();})
-       [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("发送  Enter"),TEXT("Send  Enter")))).Font(ForestUI::Font(12)).ColorAndOpacity(ForestTheme::OnMoss)]]
-     +SHorizontalBox::Slot().AutoWidth().Padding(8,0)
-      [SAssignNew(Present,SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(12,5)).ToolTipText(FText::FromString(ForestLanguage::Pick(TEXT("只展示，不交付物品"),TEXT("Show an item without giving it away."))))
-       .IsEnabled_Lambda([this](){return Send.IsValid() && Send->IsEnabled();}).OnClicked_Lambda([this](){if(Manager.IsValid())Manager->OpenItemPresentation();return FReply::Handled();})
-       [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("展示物品"),TEXT("Show item")))).Font(ForestUI::Font(12)).ColorAndOpacity(ForestUI::Ink)]]
-     +SHorizontalBox::Slot().AutoWidth().Padding(0,0,8,0)
-      [SNew(SButton).Tag(TEXT("NpcDialogueHistory")).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(12,5)).OnClicked(Toggle)
-       [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("回看  Tab"),TEXT("History  Tab")))).Font(ForestUI::Font(12)).ColorAndOpacity(ForestUI::Ink)]]
-     +SHorizontalBox::Slot().AutoWidth()
-      [SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ContentPadding(FMargin(12,5)).OnClicked_Lambda([this](){CloseClicked();return FReply::Handled();})
-       [SNew(STextBlock).Text(FText::FromString(ForestLanguage::Pick(TEXT("结束交谈  Esc"),TEXT("Leave  Esc")))).Font(ForestUI::Font(12)).ColorAndOpacity(ForestUI::Ink)]]]];
+ DialogueLayer=BuildDialogueLayer();
  TSharedRef<SOverlay> Built=SNew(SOverlay)
   +SOverlay::Slot().Padding(FMargin(24))
    [SAssignNew(AdaptivePanel,SBox).HAlign(HAlign_Center).VAlign(VAlign_Bottom)
@@ -216,30 +171,36 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
        +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,0)[SAssignNew(Subtitle,STextBlock).Font(ForestUI::FinderFont(11)).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true)]
        +SVerticalBox::Slot().FillHeight(1)[SAssignNew(Switcher,SWidgetSwitcher)
         +SWidgetSwitcher::Slot()[SNullWidget::NullWidget]
-        +SWidgetSwitcher::Slot()[DialoguePanel]
+        +SWidgetSwitcher::Slot()[SNullWidget::NullWidget] // Speech is outside the paper frame.
         +SWidgetSwitcher::Slot()[Selection]
         +SWidgetSwitcher::Slot()[Confirmation]
-        +SWidgetSwitcher::Slot()[Travel]
-        +SWidgetSwitcher::Slot()[HistoryPanel]]
-       +SVerticalBox::Slot().AutoHeight().Padding(0,12,0,0)[SAssignNew(Prompt,STextBlock).Font_Lambda([this](){return bFinderVisible?ForestUI::FinderFont(10):ForestUI::Font(10);}).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true)]]]]];
+        +SWidgetSwitcher::Slot()[Travel]]
+       +SVerticalBox::Slot().AutoHeight().Padding(0,12,0,0)[SAssignNew(Prompt,STextBlock).Font_Lambda([this](){return bFinderVisible?ForestUI::FinderFont(10):ForestUI::Font(10);}).ColorAndOpacity(ForestUI::Muted).AutoWrapText(true)]]]]]
+  +SOverlay::Slot()[DialogueLayer.ToSharedRef()];
  Root=Built;HidePanel();return Built;
 }
 void UForestNPCInteractionWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
 {
  Super::NativeTick(Geometry,DeltaTime);if(!PanelFrame.IsValid())return;
  const FVector2D Size=Geometry.GetLocalSize();if(Size.X<=0 || Size.Y<=0)return;
+ if(Panel==EPanel::Conversation || IsReadingHistory())
+ {
+  Reading=ForestFieldLayout::Measure(Size.X,Size.Y);
+  return;
+ }
  const float Limit=Panel==EPanel::Confirming?816.f:Panel==EPanel::Selecting?674.f:Panel==EPanel::Travelling?560.f:616.f;
  LayoutWidth=FMath::Max(1.f,FMath::Min(Limit,static_cast<float>(Size.X)-48.f));PanelFrame->SetWidthOverride(LayoutWidth);
- const float Height=Panel==EPanel::History?660.f:Panel==EPanel::Travelling?334.f:Panel==EPanel::Confirming?524.f:Panel==EPanel::Selecting?430.f:408.f;
+ const float Height=Panel==EPanel::Travelling?334.f:Panel==EPanel::Confirming?524.f:Panel==EPanel::Selecting?430.f:408.f;
  const float Available=FMath::Max(1.f,FMath::Min(Height,static_cast<float>(Size.Y)-48.f));
- // Let short conversations hug their content. Only the transcript scrolls at the cap.
- PanelFrame->SetMaxDesiredHeight(Panel==EPanel::Conversation?FOptionalSize(Available):FOptionalSize());
- PanelFrame->SetHeightOverride(Panel==EPanel::Notice || Panel==EPanel::Conversation?FOptionalSize():FOptionalSize(Available));
+ PanelFrame->SetHeightOverride(Panel==EPanel::Notice?FOptionalSize():FOptionalSize(Available));
 }
 void UForestNPCInteractionWidget::HidePanel()
 {
  // An idle interaction must not draw a paper background or lay out a notice.
  if(!Root.IsValid() || Root->GetVisibility()==EVisibility::Collapsed)return;
+ if(Input)Input->SetText(FText::GetEmpty());
+ if(HistoryLines)HistoryLines->ClearChildren();
+ SpeakingPersona=NAME_None;
  Panel=EPanel::Notice;
  bFinderVisible=false;
  Root->SetVisibility(EVisibility::Collapsed);
@@ -251,13 +212,22 @@ void UForestNPCInteractionWidget::ShowFinderNotice(const FString& Hint)
  Title->SetVisibility(EVisibility::Collapsed);
  Prompt->SetText(FText::FromString(ForestLanguage::Display(Hint)));
 }
-void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FString& Body,const FString& Status,bool Waiting)
+void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FString& Body,const FString& Status,bool Waiting,bool KeepHistory)
 {
- if(!Title.IsValid())return;bPresentingItem=false;SetPanel(EPanel::Conversation);
+ if(!Speaker.IsValid())return;
+ bPresentingItem=false;
+ SetPanel(KeepHistory?EPanel::History:EPanel::Conversation);
  const auto* Dialogue=GetGameInstance()?GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>():nullptr;
  const bool Menu=Dialogue && Dialogue->ShowsMessengerTopics();
  const FString Heading=Dialogue?Dialogue->MessengerHeading():FString();
- Title->SetText(FText::FromString(Heading.IsEmpty()?Name:Name+TEXT("   ·   ")+Heading));
+ const FName Persona=ForestNPCPortraits::CanonicalId(FName(*Name));
+ if(Persona!=SpeakingPersona)Input->SetText(FText::GetEmpty());
+ SpeakingPersona=Persona;
+ Speaker->SetText(FText::FromString(Name));
+ Occupation->SetText(FText::FromString(Persona==TEXT("operator")?ForestLanguage::Pick(TEXT("传信人"),TEXT("Messenger")):
+    Persona==TEXT("blacksmith")?ForestLanguage::Pick(TEXT("铁匠"),TEXT("Blacksmith")):
+    Persona==TEXT("novelist")?ForestLanguage::Pick(TEXT("小说家"),TEXT("Novelist")):FString()));
+ TopicHeading->SetText(FText::FromString(Heading));
  TopicList->SetVisibility(Menu?EVisibility::Visible:EVisibility::Collapsed);
  if(Menu)for(int32 I=0;I<ForestMessenger::TopicCount;++I)
   TopicLabels[I]->SetText(FText::FromString(Dialogue->MessengerTopicLabel(I)));
@@ -272,23 +242,14 @@ void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FSt
  FString TaskHint;if(Dialogue)if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>())TaskHint=A->TaskStatusForNpc(Dialogue->GetActiveNpcId());
  const bool Routine=Status==TEXT("可以交谈") || Status==TEXT("输入内容，按 Enter 发送") || Status==TEXT("Enter 发送 · Esc 结束") || Status.StartsWith(TEXT("Fawnia 找到了你"));
  const FString Note=Routine?TaskHint:Waiting?ForestLanguage::Pick(TEXT("……"),TEXT("…")):ForestLanguage::Display(Status);
- Prompt->SetText(FText::FromString(Note));
- Prompt->SetVisibility(Note.IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
+ ShowText(DialogueNote,Note);
  const FString Question=Dialogue?Dialogue->MessengerQuestion():FString();
  const bool Guided=Menu || !Question.IsEmpty();
  LessonText->SetText(FText::FromString(Question));
  LessonButton->SetVisibility(!Question.IsEmpty()?EVisibility::Visible:EVisibility::Collapsed);
  const EVisibility Free=Guided?EVisibility::Collapsed:EVisibility::Visible;
- Input->SetVisibility(Free);Send->SetVisibility(Free);Present->SetVisibility(Free);
+ InputRow->SetVisibility(Free);Present->SetVisibility(Free);
  Input->SetEnabled(!Waiting && !Guided);Send->SetEnabled(!Waiting && !Guided);Scroll->ScrollToStart();
-}
-void UForestNPCInteractionWidget::ShowHistory(const FString& Name,const FString& Body)
-{
- const bool Opening=!IsReadingHistory();
- SetPanel(EPanel::History);
- Title->SetText(FText::FromString(Name+ForestLanguage::Pick(TEXT(" · 对话记录"),TEXT(" · History"))));
- HistoryText->SetText(FText::FromString(Body.IsEmpty()?ForestLanguage::Pick(TEXT("还没有对话记录。"),TEXT("No messages yet.")):Body));
- if(Opening)HistoryScroll->ScrollToEnd();
 }
 void UForestNPCInteractionWidget::ShowFinderSelection()
 {
@@ -604,7 +565,7 @@ void AForestNPCInteraction::ToggleHistory()
  if(!Widget || !Dialogue || !Active.IsValid() || bItemPresentationOpen)return;
  if(!Widget->IsReadingHistory())
  {
-  Widget->ShowHistory(ForestDialogue::NpcName(Dialogue->GetActiveNpcId()),Dialogue->Readback());
+  Widget->ShowHistory(ForestDialogue::NpcName(Dialogue->GetActiveNpcId()),FString());
   Widget->SetKeyboardFocus();
   return;
  }
@@ -616,8 +577,9 @@ void AForestNPCInteraction::RefreshConversation()
 {
  if(!Widget || !Dialogue || !Active.IsValid() || Dialogue->GetActiveNpcId().IsNone())return;
  const FString Name=ForestDialogue::NpcName(Dialogue->GetActiveNpcId());
- if(Widget->IsReadingHistory()){Widget->ShowHistory(Name,Dialogue->Readback());return;}
- Widget->ShowConversation(Name,Dialogue->CurrentLine(),Dialogue->GetStatus(),Dialogue->IsWaiting());
+ const bool Reading=Widget->IsReadingHistory();
+ Widget->ShowConversation(Name,Dialogue->CurrentLine(),Dialogue->GetStatus(),Dialogue->IsWaiting(),Reading);
+ if(Reading){Widget->ShowHistory(Name,FString());return;}
  if(Dialogue->IsWaiting())Widget->SetKeyboardFocus();else Widget->FocusInput();
 }
 void AForestNPCInteraction::InteractNearby(){if(!IsFinderActive() && !bSuppressInteractUntilRelease && Nearby.IsValid() && !Active.IsValid())TryInteractWith(Nearby.Get());}

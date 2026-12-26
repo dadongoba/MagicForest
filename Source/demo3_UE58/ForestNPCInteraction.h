@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "ForestTravelNarrativeSubsystem.h"
 #include "ForestTravelTiming.h"
+#include "ForestFieldLayout.h"
 #include "ForestNPCInteraction.generated.h"
 class SVerticalBox;class SButton;class SEditableTextBox;class SScrollBox;class STextBlock;class SWidgetSwitcher;class SBox;class SWrapBox;
 class AAIController;class ACharacter;class APlayerController;class AForestRoadAIController;class AForestNPCInteraction;class UForestNPCDialogueSubsystem;
@@ -17,7 +18,7 @@ public:
  friend class UForestLanguageChecks;
  TWeakObjectPtr<AForestNPCInteraction> Manager;
  void HidePanel(); void ShowFinderNotice(const FString& Hint);
- void ShowConversation(const FString& Name,const FString& Body,const FString& Status,bool Waiting);
+ void ShowConversation(const FString& Name,const FString& Body,const FString& Status,bool Waiting,bool KeepHistory=false);
  void ShowFinderSelection();
  void ShowFinderConfirmation(const FString& CharacterName,const TArray<FString>& Items);
  void ShowSelectedFee(const FString& FeeItem);
@@ -32,7 +33,12 @@ protected:
  virtual void NativeTick(const FGeometry&,float) override;
  virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry,const FKeyEvent& Event) override;
 private:
- TSharedPtr<SWidget> Root;
+ TSharedPtr<SWidget> Root,DialogueLayer,HistoryLayer,TalkColumn,InputRow;
+ TSharedPtr<STextBlock> Speaker,Occupation,TopicHeading,DialogueNote;
+ TSharedPtr<SVerticalBox> HistoryLines;
+ ForestFieldLayout::FMetrics Reading;
+ TSharedRef<SWidget> BuildDialogueLayer();
+ FName SpeakingPersona;
  TSharedPtr<STextBlock> Title;
  TSharedPtr<STextBlock> Message;
  TSharedPtr<STextBlock> Prompt;

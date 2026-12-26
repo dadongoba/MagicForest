@@ -211,8 +211,8 @@ FString UForestNPCDialogueSubsystem::MessengerHint() const
  const auto L=ForestLanguage::Pick;
  switch(Lesson)
  {
-  case EStep::Guess:return L(TEXT("它们不会报出点数，也不会确认猜测。直接问数不会用掉提问机会。"),
-     TEXT("They won’t reveal a number or confirm a guess. Asking for one costs no question."));
+  case EStep::Guess:return L(TEXT("它们不会报出点数，也不会确认猜测。即使它们拒绝回答，也会用掉一次机会。"),
+     TEXT("They won’t give you a number or confirm a guess. Even a refusal counts as one of their two replies."));
   case EStep::Questions:return L(TEXT("靠近按 Q 交谈。每株蘑菇、每枚贝壳每天只答两次，打招呼和被拒答也算。直接问它能做什么，或拿同元素的小物比一比。"),
      TEXT("Press Q nearby. Each mushroom or shell replies twice a day. Greetings and refusals count too. Ask what it can do or compare a trinket of the same element."));
   case EStep::Extract:return L(TEXT("靠近蘑菇或贝壳，按 E 采集。按 B 查看获得的物品和元素属性。"),
@@ -747,6 +747,27 @@ FString UForestNPCDialogueSubsystem::GetCommissionNote(int32 Id) const
   [Note](const TCHAR* Key){return Note->Heard.Contains(FName(Key));},
   [&Lines](const TCHAR* Phrase){Lines.AddUnique(FString(Phrase));});
  return FString::Join(Lines,English?TEXT(" "):TEXT(""));
+}
+
+bool UForestNPCDialogueSubsystem::CanShowFieldTitle(int32 Id) const
+{
+ const auto* A=GetWorld()?GetWorld()->GetSubsystem<UForestAlchemy>():nullptr;
+ if(!Save || !A || Id<1 || Id>9 || (Id-1)%3+1!=A->GetDay() ||
+    !A->IsCommissionAccepted(Id) || A->IsCommissionResolved(Id))return false;
+ const auto* Note=Save->CommissionClues.Find(Id);
+ if(!Note || Note->KnowledgeFingerprint!=AlchemyDialogueKnowledge::Fingerprint())return false;
+ auto Heard=[Note](const TCHAR* Key){return Note->Heard.Contains(FName(Key));};
+ // These journal headings name a material or method that the basic request leaves out.
+ if(!Heard(TEXT("task.purpose")) && !(Id!=3 && Id!=4 && Heard(TEXT("task.context.a"))))return false;
+ switch(Id)
+ {
+  case 4:return Heard(TEXT("task.lesson.boat")) || Heard(TEXT("task.lesson.amounts")) ||
+                Heard(TEXT("task.wind.b")) || Heard(TEXT("task.outcome.a")) || Heard(TEXT("task.outcome.c"));
+  case 8:return Heard(TEXT("task.process.a")) || Heard(TEXT("task.process.b")) || Heard(TEXT("task.context.b")) ||
+                Heard(TEXT("task.water.a")) || Heard(TEXT("task.outcome.a"));
+  case 9:return Heard(TEXT("task.process.b")) || Heard(TEXT("task.fire.a")) || Heard(TEXT("task.outcome.c"));
+  default:return true;
+ }
 }
 
 FString UForestNPCDialogueSubsystem::GetEpilogueDisclosures(FName Id) const

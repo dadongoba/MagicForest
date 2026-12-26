@@ -3,6 +3,8 @@
 #include "ForestTutorial.h"
 #include "ForestAlchemy.h"
 #include "ForestDayCycle.h"
+#include "ForestNPCDialogueSubsystem.h"
+#include "Engine/GameInstance.h"
 #include "ForestLanguage.h"
 #include "ForestUITheme.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -32,6 +34,8 @@ namespace
    const auto* Map=Owner.Get();if(!Map)return Layer;
    if(const auto* W=Map->GetWorld())
    {
+    if(const auto* GI=W->GetGameInstance())
+     if(const auto* D=GI->GetSubsystem<UForestNPCDialogueSubsystem>();D && !D->GetActiveNpcId().IsNone())return Layer;
     if(const auto* A=W->GetSubsystem<UForestAlchemy>(); A && A->IsMajorDrawRevealOpen())return Layer;
     if(const auto* Guide=W->GetSubsystem<UForestTutorial>(); Guide && Guide->HasFieldNote() && !Map->bOverview)return Layer;
    }

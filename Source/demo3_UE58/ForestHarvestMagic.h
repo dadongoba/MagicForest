@@ -4,6 +4,7 @@
 #include "GameFramework/SaveGame.h"
 #include "Blueprint/UserWidget.h"
 #include "AlchemyGameplayTypes.h"
+#include "ForestFieldLayout.h"
 #include "ForestHarvestMagic.generated.h"
 
 struct FDialogueRequestScope;
@@ -90,7 +91,7 @@ class DEMO3_UE58_API UForestFieldHUDWidget : public UUserWidget
 {
  GENERATED_BODY()
 public:
- TSharedPtr<STextBlock> Counts;
+ TSharedPtr<STextBlock> Daylight,Headline;
  TSharedPtr<STextBlock> Action;
  TSharedPtr<STextBlock> Task,Context;
 protected:
@@ -98,6 +99,8 @@ protected:
  virtual void NativeTick(const FGeometry&,float) override;
 private:
  TSharedPtr<SBox> TaskFrame,KeyFrame;
+ TSharedPtr<SWidget> FieldLayer;
+ ForestFieldLayout::FMetrics Layout;
 };
 UCLASS()
 class DEMO3_UE58_API UForestMagicInventoryWidget : public UUserWidget

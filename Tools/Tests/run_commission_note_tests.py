@@ -95,6 +95,7 @@ struct UForestNPCDialogueSubsystem{
  World* GetWorld()const{return const_cast<World*>(&W);}
  void RememberCommissionFacts(FName,int,int,const FString&,const TArray<FName>&);
  FString GetCommissionNote(int)const;
+ bool CanShowFieldTitle(int)const;
 };
 '''
 start = DIALOGUE.index("void UForestNPCDialogueSubsystem::RememberCommissionFacts")
@@ -132,11 +133,29 @@ int main(){
  G.Resolve(false,"unsafe","task.wind.a");assert(G.Heard.empty());
  G.Resolve(false,"中文","task.wind.b");assert(G.Heard.empty());
  G.Resolve(false,"中文","");assert(G.Heard.empty());
+ for(int id=1;id<=9;++id){
+  UForestNPCDialogueSubsystem S;auto& Game=S.W.A;
+  Game.Day=(id-1)%3+1;Game.Accepted.insert(id);
+  auto& Note=S.Data.CommissionClues.FindOrAdd(id);
+  Note.KnowledgeFingerprint=AlchemyDialogueKnowledge::Rev;
+  assert(!S.CanShowFieldTitle(id));
+  Note.Heard.Add("task.purpose");
+  assert(S.CanShowFieldTitle(id)==(id!=4&&id!=8&&id!=9));
+  if(id==4)Note.Heard.Add("task.wind.b");
+  if(id==8)Note.Heard.Add("task.water.a");
+  if(id==9)Note.Heard.Add("task.process.b");
+  assert(S.CanShowFieldTitle(id));
+  Note.KnowledgeFingerprint="obsolete";assert(!S.CanShowFieldTitle(id));
+  Note.KnowledgeFingerprint=AlchemyDialogueKnowledge::Rev;
+  ++Game.Day;assert(!S.CanShowFieldTitle(id));
+ }
  UForestNPCDialogueSubsystem D;auto& A=D.W.A;
  auto say=[&](int day,int id,const TArray<FName>& facts){
   D.RememberCommissionFacts("fawnia",day,id,AlchemyDialogueKnowledge::Rev,facts);};
- say(1,4,{"task.purpose","task.lesson.boat"});assert(D.GetCommissionNote(4).empty());
- A.Accepted.insert(4);const auto initial=D.GetCommissionNote(4);
+ say(1,4,{"task.purpose"});assert(D.GetCommissionNote(4).empty()&&!D.CanShowFieldTitle(4));
+ A.Accepted.insert(4);assert(!D.CanShowFieldTitle(4));
+ say(1,4,{"task.lesson.boat"});assert(D.CanShowFieldTitle(4));
+ const auto initial=D.GetCommissionNote(4);
  assert(initial.find("过河")!=FString::npos&&initial.find("帆垂着")!=FString::npos);
  say(1,4,{"task.wind.a","task.wind.a","task.motive.a","person.history","task.invalid"});
  const auto load=D.GetCommissionNote(4);
@@ -148,7 +167,7 @@ int main(){
  ForestLanguage::En=true;assert(D.GetCommissionNote(4).find("sail full")!=FString::npos);
  ForestLanguage::En=false;
  A.Accepted.insert(1);say(1,1,{"task.fire.a"});assert(D.GetCommissionNote(1).empty());
- A.Resolved.insert(4);say(1,4,{"task.fire.a"});assert(D.GetCommissionNote(4)==full);
+ A.Resolved.insert(4);assert(!D.CanShowFieldTitle(4));say(1,4,{"task.fire.a"});assert(D.GetCommissionNote(4)==full);
  A.Day=2;A.Accepted.insert(5);say(1,4,{"task.water.a"});say(1,5,{"task.fire.a"});
  assert(D.GetCommissionNote(5).empty()&&D.GetCommissionNote(4)==full);
  A.Broken=true;say(2,5,{"task.purpose"});assert(D.GetCommissionNote(5).empty());
