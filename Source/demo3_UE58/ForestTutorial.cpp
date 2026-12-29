@@ -11,6 +11,7 @@
 #include "ForestHarvestMagic.h"
 #include "ForestElementCodex.h"
 #include "ForestAlchemy.h"
+#include "ForestIsometricPlayer.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/SceneComponent.h"
 #include "EngineUtils.h"
@@ -65,19 +66,20 @@ TSharedRef<SWidget> UForestTutorialWidget::RebuildWidget()
 {
  using namespace ForestMorning;
  SetIsFocusable(false);
+ TitleText=Label(Heading,36);
  return SNew(SOverlay)
  +SOverlay::Slot()[SNew(SMark).Art(EArt::Horizon)]
  +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top)
  [SAssignNew(Frame,SBox).WidthOverride(512)
   [SNew(SVerticalBox)
    +SVerticalBox::Slot().AutoHeight().Padding(64,54,0,12)
-    [Sunrise(ForestLanguage::Pick(TEXT("第一日　清晨"),TEXT("DAY ONE   ·   DAWN")))]
-   +SVerticalBox::Slot().AutoHeight().Padding(64,0,0,14)[Label(Heading,36)]
+    [SAssignNew(Caption,SBox)[Sunrise(ForestLanguage::Pick(TEXT("第一日　清晨"),TEXT("DAY ONE   ·   DAWN")))]]
+   +SVerticalBox::Slot().AutoHeight().Padding(64,0,0,14)[TitleText.ToSharedRef()]
    +SVerticalBox::Slot().AutoHeight().Padding(64,0,0,0)
-    [SNew(SRichTextBlock).Text(FText::FromString(Prose)).TextStyle(&NarrativeTextStyles().GetWidgetStyle<FTextBlockStyle>(TEXT("Normal")))
+    [SAssignNew(BodyText,SRichTextBlock).Text(FText::FromString(Prose)).TextStyle(&NarrativeTextStyles().GetWidgetStyle<FTextBlockStyle>(TEXT("Normal")))
      .DecoratorStyleSet(&NarrativeTextStyles()).LineHeightPercentage(1.23f).WrapTextAt(446)]
    +SVerticalBox::Slot().AutoHeight().Padding(64,16,0,0)
-    [SNew(STextBlock).Tag(TEXT("TutorialNext")).Text(FText::FromString(Next)).WrapTextAt(442)
+    [SAssignNew(NextText,STextBlock).Tag(TEXT("TutorialNext")).Text(FText::FromString(Next)).WrapTextAt(442)
      .Visibility(Next.IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible)
      .Font(ForestWorkbenchStyle::Font(19)).ColorAndOpacity(Gold)
      .ShadowOffset(FVector2D(0,1)).ShadowColorAndOpacity(FLinearColor(0,0,0,.7f))]
@@ -85,6 +87,16 @@ TSharedRef<SWidget> UForestTutorialWidget::RebuildWidget()
  +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top)
   [SAssignNew(Beacon,SBox).WidthOverride(32).HeightOverride(42).Visibility(EVisibility::Hidden)
    [SNew(SMark).Art(EArt::Pointer)]];
+}
+void UForestTutorialWidget::UpdateNote()
+{
+ if(!BodyText)return;
+ Caption->SetContent(ForestMorning::Sunrise(ForestLanguage::Pick(TEXT("第一日　清晨"),TEXT("DAY ONE   ·   DAWN"))));
+ TitleText->SetText(FText::FromString(Heading));
+ BodyText->SetText(FText::FromString(Prose));
+ NextText->SetText(FText::FromString(Next));
+ NextText->SetVisibility(Next.IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
+ Beacon->SetVisibility(EVisibility::Hidden);
 }
 void UForestTutorialWidget::NativeTick(const FGeometry& G,float DT)
 {
@@ -96,7 +108,6 @@ void UForestTutorialWidget::NativeTick(const FGeometry& G,float DT)
  const float Scale=FMath::Clamp(FMath::Min((float(Size.X)-32.f)/512.f,(float(Size.Y)-136.f)/Height),.25f,Target);
  Frame->SetRenderTransformPivot(FVector2D::ZeroVector);
  Frame->SetRenderTransform(FSlateRenderTransform(Scale));
- if(GetRenderOpacity()<1.f)SetRenderOpacity(FMath::Min(1.f,GetRenderOpacity()+DT*5.f));
  auto* PC=GetOwningPlayer();
  auto* A=PC?PC->GetWorld()->GetSubsystem<UForestAlchemy>():nullptr;
  FVector Location;FVector2D Point;bool Reachable=false;
@@ -107,14 +118,14 @@ void UForestTutorialWidget::NativeTick(const FGeometry& G,float DT)
  Beacon->SetVisibility(Visible?EVisibility::HitTestInvisible:EVisibility::Hidden);
  if(Visible)
  {
-  Beacon->SetRenderOpacity(Reachable?1.f:.84f);
+  // The pointer follows the bottle, but intermittent line of sight doesn't pulse it.
   Beacon->SetRenderTransform(FSlateRenderTransform(Point-FVector2D(16,50)));
  }
 }
 bool UForestTutorial::Blocking(const UObject* Context)
 {
  const auto* S=Context&&Context->GetWorld()?Context->GetWorld()->GetSubsystem<UForestTutorial>():nullptr;
- return S && S->Widget && S->Widget->GetVisibility()==ESlateVisibility::Visible;
+ return S && S->HasFieldNote() && S->Widget->GetVisibility()==ESlateVisibility::Visible;
 }
 void UForestTutorial::UpdateCabinDoor(const UForestAlchemy& Alchemy)
 {
@@ -190,34 +201,51 @@ void UForestTutorial::Tick(float)
  const int32 Presence=A->GetCabinPresence();
  if(Count>0 && !A->HasOpeningProgress(TEXT("draw")))A->SaveOpeningProgress(TEXT("draw"));
  if(Presence==0 && ForestOpening::FortuneQuotaMet(Count,A->GetMaxDailyDraws()) && !A->HasOpeningProgress(TEXT("leave_full")))A->SaveOpeningProgress(TEXT("leave_full"));
- if(Presence!=1){Close();return;}
+ if(Presence!=1 || A->HasOpeningProgress(TEXT("leave_full"))){Close();return;}
  auto* B=GetWorld()->GetSubsystem<UForestElementCodex>();auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>();
- if(A->IsWorkbenchOpen() || (H&&(H->IsInventoryOpen()||H->IsNoticeVisible())) || (B&&(B->IsOpen()||B->IsTaskJournalOpen()))){Close();return;}
+ const auto* View=PC->GetPawn()->FindComponentByClass<UForestIsometricPlayer>();
+ if(A->IsWorkbenchOpen() || (View && View->IsOverviewOpen()) ||
+    (H&&(H->IsInventoryOpen()||H->IsNoticeVisible())) || (B&&(B->IsOpen()||B->IsTaskJournalOpen()))){Close();return;}
+ if(const auto* NPC=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass()));
+    NPC && (NPC->IsDialogueOpen() || NPC->IsFinderActive())){Close();return;}
  ForestOpening::FState State;
  State.Awake=A->IsCabinSpawnReady();State.Inside=true;State.DrawCount=Count;State.DrawGoal=A->GetMaxDailyDraws();State.RevealOpen=A->IsMajorDrawRevealOpen();
  State.GuideViewed=A->HasOpeningProgress(TEXT("viewed"));State.DrawNote=A->HasOpeningProgress(TEXT("draw"));State.RemainingNote=A->HasOpeningProgress(TEXT("more"));State.LeaveNote=A->HasOpeningProgress(TEXT("leave_full"));
- const auto Step=ForestOpening::Next(State);
- const bool Further=Step==ForestOpening::ENote::None && State.Awake && !State.RevealOpen && Count>0 && !ForestOpening::FortuneQuotaMet(Count,State.DrawGoal);
- if(Step==ForestOpening::ENote::None && !Further){Close();return;}
- FName Id=Further?TEXT("next"):Step==ForestOpening::ENote::Draw?TEXT("draw"):Step==ForestOpening::ENote::Remaining?TEXT("more"):TEXT("leave_full");
- if(Id==TEXT("draw") && A->HasBottleFocus())Id=TEXT("touch");
- if(Widget && Widget->Drawn==Count && Current==Id && bEnglishNote==ForestLanguage::IsEnglish())return;
- Close();
- Widget=CreateWidget<UForestTutorialWidget>(PC);if(!Widget)return;
+ Presentation.Update(State,A->HasBottleFocus());
+ FName Id=NAME_None;
+ switch(Presentation.Note)
+ {
+  case ForestOpening::ENote::Draw: Id=TEXT("draw");break;
+  case ForestOpening::ENote::Touch: Id=TEXT("touch");break;
+  case ForestOpening::ENote::MoreDraws: Id=TEXT("next");break;
+  case ForestOpening::ENote::Remaining: Id=TEXT("more");break;
+  case ForestOpening::ENote::Leave: Id=TEXT("leave_full");break;
+  default:
+   if(HasFieldNote()){Widget->SetVisibility(ESlateVisibility::Collapsed);Current=NAME_None;}
+   return;
+ }
+ if(HasFieldNote() && Widget->Drawn==Presentation.Draws && Current==Id && bEnglishNote==ForestLanguage::IsEnglish())return;
+ if(!Widget){Widget=CreateWidget<UForestTutorialWidget>(PC);if(!Widget)return;}
  Current=Id;bEnglishNote=ForestLanguage::IsEnglish();
- const auto N=Note(Id,FMath::Max(0,(State.DrawGoal>0?State.DrawGoal:3)-Count));
+ const auto N=Note(Id,FMath::Max(0,(State.DrawGoal>0?State.DrawGoal:3)-Presentation.Draws));
  Widget->Heading=N.Title;
- Widget->Drawn=Count;Widget->Goal=State.DrawGoal>0?State.DrawGoal:3;
+ Widget->Drawn=Presentation.Draws;Widget->Goal=State.DrawGoal>0?State.DrawGoal:3;
  Widget->Prose=N.Body;Widget->Next=N.Next;
- Widget->SetVisibility(ESlateVisibility::HitTestInvisible);Widget->SetRenderOpacity(0);
- Widget->AddToViewport(15);
+ if(Widget->IsInViewport())Widget->UpdateNote();
+ else Widget->AddToViewport(15);
+ Widget->SetVisibility(ESlateVisibility::HitTestInvisible);
 }
 void UForestTutorial::Close()
 {
- if(!Widget)return;
- Widget->RemoveFromParent();Widget=nullptr;Current=NAME_None;
+ Presentation.Dismiss();
+ if(!HasFieldNote())return;
+ Widget->SetVisibility(ESlateVisibility::Collapsed);Current=NAME_None;
 }
-void UForestTutorial::Deinitialize(){Close();RestoreCabinDoor();Super::Deinitialize();}
+void UForestTutorial::Deinitialize()
+{
+ if(Widget){Widget->RemoveFromParent();Widget=nullptr;}
+ RestoreCabinDoor();Super::Deinitialize();
+}
 TStatId UForestTutorial::GetStatId() const{RETURN_QUICK_DECLARE_CYCLE_STAT(UForestTutorial,STATGROUP_Tickables);}
 FString UForestTutorial::RunChecks()
 {

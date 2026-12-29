@@ -112,6 +112,10 @@ namespace HarvestMagic
  using ForestTheme::Edge;using ForestTheme::Ink;using ForestTheme::Muted;using ForestTheme::Moss;
  using ForestTheme::Fire;using ForestTheme::Wind;using ForestTheme::Water;
  using ForestTheme::Font;using ForestTheme::Fill;
+ void SetFieldText(const TSharedPtr<STextBlock>& Label,const FString& Value)
+ {
+  if(Label->GetText().ToString()!=Value)Label->SetText(FText::FromString(Value));
+ }
 
  const FSlateBrush* DailyArt(UWorld* World,const FString& InstanceId)
  {
@@ -179,7 +183,28 @@ void UForestFieldHUDWidget::NativeTick(const FGeometry& Geometry,float DeltaTime
    (Bag && (Bag->IsInventoryOpen() || Bag->IsNoticeVisible())) ||
    (Book && (Book->IsOpen() || Book->IsTaskJournalOpen())) || ForestLanguage::IsChoosing() || !UForestFrontEnd::Playing(this);
  FieldLayer->SetVisibility(Busy?EVisibility::Collapsed:EVisibility::HitTestInvisible);
- TaskFrame->SetVisibility((Guide && Guide->HasFieldNote()) || Daylight->GetText().IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
+ // The note and the shortcuts share one state. Don't let the slower world
+ // refresh write an old draw prompt underneath the departure note.
+ using ForestOpening::EShortcuts;
+ const auto Keys=Guide?Guide->OpeningKeys():EShortcuts::None;
+ const bool Morning=Keys!=EShortcuts::None;
+ if(Morning)
+ {
+  const bool English=ForestLanguage::IsEnglish();
+  const TCHAR* Value=English?TEXT("WASD  Move"):TEXT("WASD  移动");
+  if(Keys==EShortcuts::Draw)
+   Value=English?TEXT("WASD  Move     E  Draw a fortune by a bottle"):TEXT("WASD  移动     靠近药瓶按 E 抽取日运");
+  else if(Keys==EShortcuts::DrawAndRead)
+   Value=English?TEXT("E  Draw a fortune by a bottle\nJ  Read your fortune"):TEXT("靠近药瓶按 E 抽取日运\nJ  查阅日运牌");
+  HarvestMagic::SetFieldText(Context,FString());
+  HarvestMagic::SetFieldText(Action,Value);
+ }
+ else
+ {
+  HarvestMagic::SetFieldText(Context,WorldContext);
+  HarvestMagic::SetFieldText(Action,WorldAction);
+ }
+ TaskFrame->SetVisibility(Morning || Daylight->GetText().IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
  KeyFrame->SetVisibility(Action->GetText().IsEmpty() && Context->GetText().IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
 }
 
@@ -276,15 +301,7 @@ void UForestHarvestMagic::RefreshFieldUI()
   int32 Split=INDEX_NONE;
   if(Task.FindChar(TCHAR('\n'),Split)){Headline=Task.Left(Split);Task.RightChopInline(Split+1);}
   else Headline=ForestLanguage::Pick(TEXT("林间小屋"),TEXT("Forest cabin"));
-  const auto* Opening=GetWorld()->GetSubsystem<UForestTutorial>();
   if(A->IsMajorDrawRevealOpen()){Task.Reset();Action.Reset();}
-  else if(Opening && Opening->HasFieldNote())
-  {
-   if(!A->HasBottleFocus())Action=ForestLanguage::Pick(TEXT("WASD  移动"),TEXT("WASD  Move"));
-   else Action=ForestLanguage::Pick(TEXT("E  抽取日运"),TEXT("E  Draw a fortune"));
-   if(A->GetTodayDrawCount()>0 && !A->HasOpeningProgress(TEXT("viewed")))
-    Action+=ForestLanguage::Pick(TEXT("\nJ  查阅日运牌"),TEXT("\nJ  Read your fortune"));
-  }
   else if(!Action.IsEmpty())Action+=ForestLanguage::Pick(TEXT("\nF9 主菜单 · F10 语言"),TEXT("\nF9 Menu · F10 Language"));
  }
  else if(A && A->GetCabinPresence()==0 && !A->PendingResult() && !A->IsCampaignCompleted() && !A->IsWorkbenchOpen() &&
@@ -323,11 +340,11 @@ void UForestHarvestMagic::RefreshFieldUI()
  if(Headline.IsEmpty() && Alchemy && !HideForMenu)
   Headline=HarvestMagic::ObjectiveTitle(*Alchemy);
  if(HideForMenu){Headline.Reset();Task.Reset();Context.Reset();Action.Reset();}
- FieldHUD->Daylight->SetText(FText::FromString(HideForMenu?FString():HarvestMagic::DayLabel(GetWorld(),Day)));
- FieldHUD->Headline->SetText(FText::FromString(Headline));
- FieldHUD->Task->SetText(FText::FromString(ForestLanguage::Display(Task)));
- FieldHUD->Context->SetText(FText::FromString(ForestLanguage::Display(Context)));
- FieldHUD->Action->SetText(FText::FromString(ForestLanguage::Display(Action)));
+ HarvestMagic::SetFieldText(FieldHUD->Daylight,HideForMenu?FString():HarvestMagic::DayLabel(GetWorld(),Day));
+ HarvestMagic::SetFieldText(FieldHUD->Headline,Headline);
+ HarvestMagic::SetFieldText(FieldHUD->Task,ForestLanguage::Display(Task));
+ FieldHUD->WorldContext=ForestLanguage::Display(Context);
+ FieldHUD->WorldAction=ForestLanguage::Display(Action);
 }
 TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
 {

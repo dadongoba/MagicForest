@@ -7,6 +7,7 @@
 #include "AlchemyGameplayTypes.h"
 #include "ForestWorldOutcome.h"
 #include "ForestBrewCoach.h"
+#include "ForestOpeningPolicy.h"
 #include "ForestAlchemy.generated.h"
 class UInputComponent;class APlayerController;class UStaticMeshComponent;class UForestAlchemy;class UForestMajorDrawWidget;
 struct FForestMagicItem;
@@ -235,7 +236,7 @@ public:
  TArray<FForestBrewChoice> Sequence;
  bool bCabinSpawnReady=false;
  mutable double CabinProbeAfter=0;
- mutable int32 CabinPresence=-1;
+ mutable ForestOpening::FCabinPresence CabinPresence;
  TArray<TWeakObjectPtr<UStaticMeshComponent>> CabinFloors;
  int32 SelectedSlot=INDEX_NONE;
  FString Status;

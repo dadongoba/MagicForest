@@ -3,6 +3,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "Tickable.h"
 #include "Blueprint/UserWidget.h"
+#include "ForestOpeningPolicy.h"
 #include "ForestTutorial.generated.h"
 class UForestTutorial;
 UCLASS()
@@ -17,6 +18,10 @@ protected:
  virtual TSharedRef<SWidget> RebuildWidget() override;
  virtual void NativeTick(const FGeometry&,float) override;
 private:
+ void UpdateNote();
+ TSharedPtr<class SBox> Caption;
+ TSharedPtr<class STextBlock> TitleText,NextText;
+ TSharedPtr<class SRichTextBlock> BodyText;
  TSharedPtr<class SBox> Frame;
  TSharedPtr<class SBox> Beacon;
 };
@@ -27,7 +32,8 @@ class DEMO3_UE58_API UForestTutorial : public UWorldSubsystem,public FTickableGa
  GENERATED_BODY()
 public:
  static bool Blocking(const UObject* Context);
- bool HasFieldNote() const { return Widget!=nullptr; }
+ bool HasFieldNote() const { return Widget && !Current.IsNone(); }
+ ForestOpening::EShortcuts OpeningKeys() const {return Presentation.Keys;}
  virtual void Tick(float) override;
  virtual TStatId GetStatId() const override;
  virtual bool IsTickable() const override{return !IsTemplate() && GetWorld() && GetWorld()->IsGameWorld();}
@@ -45,6 +51,7 @@ private:
  double NextCabinDoorSearch = 0;
 
  UPROPERTY() TObjectPtr<UForestTutorialWidget> Widget;
+ ForestOpening::FPresentation Presentation;
  FName Current;
  bool bEnglishNote=false;
  void Close();

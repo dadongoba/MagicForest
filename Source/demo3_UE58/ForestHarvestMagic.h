@@ -94,6 +94,7 @@ public:
  TSharedPtr<STextBlock> Daylight,Headline;
  TSharedPtr<STextBlock> Action;
  TSharedPtr<STextBlock> Task,Context;
+ FString WorldAction,WorldContext;
 protected:
  virtual TSharedRef<SWidget> RebuildWidget() override;
  virtual void NativeTick(const FGeometry&,float) override;

@@ -114,7 +114,7 @@ bool UForestAlchemy::SyncDay()
  for(auto& B:Bottles)ApplyBottleState(B,false);
  if(IsWorkbenchOpen())CloseWorkbench();CommissionId=0;bNeedsCabinSpawn=true;
  bCabinSpawnReady=false;
- CabinPresence=-1;
+ CabinPresence.Reset(-1);
  ClearSequence();return true;
 }
 void UForestAlchemy::Discover()
@@ -161,7 +161,7 @@ void UForestAlchemy::StartInCabin()
  if(!Start)return;const FRotator Facing(0,Start->GetActorRotation().Yaw,0);
  if(Pawn->TeleportTo(Start->GetActorLocation(),Facing,false,false))
  {
-  PC->StopMovement();PC->SetControlRotation(Facing);bNeedsCabinSpawn=false;bCabinSpawnReady=true;CabinPresence=1;CabinProbeAfter=GetWorld()->GetTimeSeconds()+.5;
+  PC->StopMovement();PC->SetControlRotation(Facing);bNeedsCabinSpawn=false;bCabinSpawnReady=true;CabinPresence.Reset(1);CabinProbeAfter=GetWorld()->GetTimeSeconds()+.5;
   CabinFloors.Reset();
   for(TActorIterator<AActor> It(GetWorld());It;++It){TArray<UStaticMeshComponent*> Components;It->GetComponents(Components);for(auto* M:Components)if(M->GetStaticMesh())
   {const FString Path=M->GetStaticMesh()->GetPathName();if(Path.Contains(TEXT("Witch_House")) && (Path.Contains(TEXT("Floor"),ESearchCase::IgnoreCase)||Path.Contains(TEXT("Platform"),ESearchCase::IgnoreCase)))CabinFloors.Add(M);}}
@@ -221,6 +221,14 @@ bool UForestAlchemy::CabinHints(FString& Task,FString& Action) const
  const auto* Cycle=GetWorld()->GetSubsystem<UForestDayCycle>();
  const bool Night=Cycle && Cycle->IsBrewingTime(GetDay());
  const bool Bottle=HasBottleFocus();
+ // The opening owns both the mission text and the shortcuts. Don't repeat
+ // its instructions when the player comes home after meeting the messenger.
+ if(GetDay()==1 && !Night && !(Cycle && Cycle->IsDusk(GetDay())))
+ {
+  if(HasOpeningProgress(TEXT("leave_full")))
+   Action=L(TEXT("B  背包 · J  魔法书 · K  委托手札"),TEXT("B  Inventory · J  Spellbook · K  Commissions"));
+  return true;
+ }
  if(Night && CanStartBrewing() && !Bottle)
  {
   Task=L(TEXT("夜已深。回到锅边，选一份委托调药，封瓶后就交付了。"),TEXT("It’s night. Choose a commission at the cauldron. Seal the brew to deliver it."));
@@ -241,19 +249,14 @@ bool UForestAlchemy::CabinHints(FString& Task,FString& Action) const
     L(TEXT("走到工作台旁，找一只发光的药瓶。"),TEXT("Find a glowing bottle on the table.")));
   Action=Bottle?L(TEXT("E  抽取日运"),TEXT("E  Draw a fortune")):L(TEXT("WASD  走近药瓶"),TEXT("WASD  Walk to a bottle"));
   if(Drawn>0)Action+=L(TEXT("\nJ  魔法书 · B  背包"),TEXT("\nJ  Spellbook · B  Inventory"));
-  if(!Night && GetDay()==1 && Drawn>0 && !HasOpeningProgress(TEXT("viewed")))
-  {
-   Action.ReplaceInline(TEXT("J  魔法书"),TEXT("J  查阅日运牌"));
-   Action.ReplaceInline(TEXT("J  Spellbook"),TEXT("J  Read your fortune"));
-  }
   return true;
  }
  else
  {
   bool HasTask=false;
   for(int32 Id:RequiredCommissions(GetDay()))if(IsCommissionAccepted(Id) && !IsCommissionResolved(Id)){HasTask=true;break;}
-  Task=HasTask?L(TEXT("白天采集，天黑前回家。月亮升起后就能调药了。"),TEXT("Gather by day and be home before dark. Brew when the moon rises.")):
-   L(TEXT("走出小屋，问问林中人有什么需要帮忙的。"),TEXT("Step outside and ask the people in the woods what they need."));
+  if(HasTask)Task=L(TEXT("白天采集，天黑前回家。月亮升起后就能调药了。"),TEXT("Gather by day and be home before dark. Brew when the moon rises."));
+  else if(GetDay()!=1)Task=L(TEXT("走出小屋，问问林中人有什么需要帮忙的。"),TEXT("Step outside and ask the people in the woods what they need."));
   Action=L(TEXT("WASD  移动"),TEXT("WASD  Move"));
  }
  Action+=L(TEXT("\nB  背包 · J  魔法书 · K  委托手札"),TEXT("\nB  Inventory · J  Spellbook · K  Commissions"));
@@ -306,6 +309,7 @@ bool UForestAlchemy::TakeBottle(AActor* Actor)
  const bool bNewDiscovery=!Save->DiscoveredMajorIds.Contains(Card.Id);if(bNewDiscovery)Save->DiscoveredMajorIds.Add(Card.Id);
  if(!Persist()){Save->Majors.Pop();Save->ClaimedBottles.Pop();if(bNewDiscovery)Save->DiscoveredMajorIds.Remove(Card.Id);Tell(TEXT("保存失败，药瓶没有被取走，请重试。"));return false;}
  ApplyBottleState(*B,true);
+ Focus.Reset();
  if(GetDay()==1 && HasOpeningProgress(TEXT("viewed")))SaveOpeningProgress(TEXT("more"));
  ToastUntil=0;
  OpenMajorDrawReveal(Card);
@@ -756,15 +760,15 @@ bool UForestAlchemy::SaveOpeningProgress(FName Id)
 int32 UForestAlchemy::GetCabinPresence() const
 {
  if(!bCabinSpawnReady || !Player.IsValid() || !Player->GetPawn())return -1;
- const double Now=GetWorld()->GetTimeSeconds();if(Now<CabinProbeAfter)return CabinPresence;CabinProbeAfter=Now+.2;
+ const double Now=GetWorld()->GetTimeSeconds();if(Now<CabinProbeAfter)return CabinPresence.Confirmed;CabinProbeAfter=Now+.2;
  APawn* Pawn=Player->GetPawn();const FVector Point=Pawn->GetActorLocation();
  // Geometry footprint also works when an indoor floor does not block Visibility.
  for(const auto& Weak:CabinFloors)if(auto* M=Weak.Get())
- {const FBox Box=M->Bounds.GetBox().ExpandBy(FVector(8,8,0));if(Point.X>=Box.Min.X&&Point.X<=Box.Max.X&&Point.Y>=Box.Min.Y&&Point.Y<=Box.Max.Y&&Point.Z>=Box.Min.Z-30&&Point.Z<=Box.Max.Z+230){CabinPresence=1;return 1;}}
+ {const FBox Box=M->Bounds.GetBox().ExpandBy(FVector(8,8,0));if(Point.X>=Box.Min.X&&Point.X<=Box.Max.X&&Point.Y>=Box.Min.Y&&Point.Y<=Box.Max.Y&&Point.Z>=Box.Min.Z-30&&Point.Z<=Box.Max.Z+230)return CabinPresence.Observe(1);}
  FCollisionQueryParams Query(SCENE_QUERY_STAT(OpeningCabinFloor),true);Query.AddIgnoredActor(Pawn);FHitResult Hit;
- if(!GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,20),Point-FVector(0,0,600),ECC_Visibility,Query))return CabinPresence; // airborne/unknown trace never proves the player left
+ if(!GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,20),Point-FVector(0,0,600),ECC_Visibility,Query))return CabinPresence.Observe(-1); // airborne/unknown trace never proves the player left
  auto* M=Cast<UStaticMeshComponent>(Hit.GetComponent());const bool Indoor=(Hit.GetActor()&&Hit.GetActor()->ActorHasTag(TEXT("Forest.CabinInterior")))||(M&&M->GetStaticMesh()&&M->GetStaticMesh()->GetPathName().Contains(TEXT("Witch_House")));
- CabinPresence=Indoor?1:0;return CabinPresence;
+ return CabinPresence.Observe(Indoor?1:0);
 }
 
 TArray<FString> UForestAlchemy::CompletedEpilogues(bool English) const
