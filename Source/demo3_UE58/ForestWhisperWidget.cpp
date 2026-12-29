@@ -9,6 +9,9 @@
 #include "ForestNPCInteraction.h"
 #include "ForestLanguage.h"
 #include "ForestUITheme.h"
+#include "ForestFieldStyle.h"
+#include "ForestFieldLayout.h"
+#include "Widgets/Layout/SDPIScaler.h"
 #include "DialogueAIServiceSubsystem.h"
 #include "Engine/World.h"
 #include "Engine/GameInstance.h"
@@ -163,8 +166,9 @@ void UForestWhisperWidget::NativeTick(const FGeometry& G,float Delta)
  const FVector2D Size=G.GetLocalSize();
  if(Frame && Size.X>0 && Size.Y>0)
  {
-  Frame->SetWidthOverride(FMath::Clamp(float(Size.X)*.43f,480.f,645.f));
-  TranscriptBox->SetMaxDesiredHeight(FMath::Clamp(float(Size.Y)*.29f,108.f,276.f));
+  const auto M=ForestFieldLayout::Measure(Size.X,Size.Y);
+  Frame->SetWidthOverride(FMath::Min(812.f,M.Width-64.f));
+  TranscriptBox->SetMaxDesiredHeight(FMath::Clamp(M.Height*.29f,132.f,272.f));
  }
 }
 FString UForestWhisperWidget::CreatureName() const
@@ -183,29 +187,47 @@ FString UForestWhisperWidget::SelectedName() const
 
 namespace ForestWhisper
 {
-static const FLinearColor Cream(.99f,.94f,.79f),Gold(.98f,.78f,.42f),Soft(.68f,.81f,.76f);
-static TSharedRef<STextBlock> Label(const FString& S,int32 Size,FLinearColor Color,bool Bold=false)
+static const FLinearColor Cream=ForestField::Ivory,Gold=ForestField::Gold,Soft=ForestField::Soft;
+static TSharedRef<STextBlock> Label(const FString& S,int32 Size,FLinearColor Color)
 {
- return SNew(STextBlock).Text(FText::FromString(S)).Font(ForestTheme::Font(Size,Bold)).ColorAndOpacity(Color).AutoWrapText(true);
+ return SNew(STextBlock).Text(FText::FromString(S)).Font(ForestField::Font(Size)).ColorAndOpacity(Color)
+  .AutoWrapText(true).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
+}
+static const FEditableTextBoxStyle& AskStyle()
+{
+ static const auto Style=[](){
+  auto S=FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>(TEXT("NormalEditableTextBox"));
+  const auto Ink=ForestField::Color(TEXT("061916EE"));
+  S.SetBackgroundImageNormal(FSlateRoundedBoxBrush(Ink,4.f,Gold.CopyWithNewOpacity(.72f),1.5f));
+  S.SetBackgroundImageHovered(FSlateRoundedBoxBrush(Ink,4.f,Gold,1.5f));
+  S.SetBackgroundImageFocused(FSlateRoundedBoxBrush(Ink,4.f,Gold,2.f));
+  S.SetForegroundColor(Cream).SetFocusedForegroundColor(Cream).SetReadOnlyForegroundColor(Soft).SetPadding(FMargin(16,8));
+  return S;
+ }();
+ return Style;
 }
 static TSharedRef<SButton> Button(const FString& S,FOnClicked Fn,bool Primary=false)
 {
- static const FButtonStyle Style=[](){
-  FButtonStyle R=FCoreStyle::Get().GetWidgetStyle<FButtonStyle>(TEXT("NoBorder"));
-  R.SetNormal(FSlateRoundedBoxBrush(FLinearColor(1,1,1,.065f),5.f));
-  R.SetHovered(FSlateRoundedBoxBrush(FLinearColor(.95f,.78f,.5f,.2f),5.f));
-  R.SetPressed(FSlateRoundedBoxBrush(FLinearColor(.95f,.78f,.5f,.32f),5.f));
+ static const auto Make=[](bool Bright){
+  FButtonStyle R;
+  R.SetNormal(FSlateRoundedBoxBrush(Bright?Gold:ForestField::Color(TEXT("143631DA")),4.f,Gold.CopyWithNewOpacity(.58f),1.f));
+  R.SetHovered(FSlateRoundedBoxBrush(Bright?Cream:ForestField::Color(TEXT("28524AFF")),4.f,Gold,1.5f));
+  R.SetPressed(FSlateRoundedBoxBrush(Bright?ForestField::Color(TEXT("E3BB79")):ForestField::Color(TEXT("403421FF")),4.f,Gold,2.f));
+  R.SetDisabled(R.Normal).SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
   return R;
- }();
- return SNew(SButton).ButtonStyle(&Style).ContentPadding(FMargin(12,8)).HAlign(HAlign_Center).VAlign(VAlign_Center)
-  .OnClicked(Fn)[Label(S,15,Primary?Gold:Cream,Primary)];
+ };
+ static const FButtonStyle PrimaryStyle=Make(true),SecondaryStyle=Make(false);
+ return SNew(SButton).ButtonStyle(Primary?&PrimaryStyle:&SecondaryStyle).Cursor(EMouseCursor::Hand)
+  .ContentPadding(FMargin(15,8)).HAlign(HAlign_Center).VAlign(VAlign_Center)
+  .OnClicked(Fn)[Label(S,20,Primary?ForestField::Color(TEXT("102924")):Cream)];
 }
 }
 TSharedRef<SWidget> UForestWhisperWidget::RebuildWidget()
 {
  using namespace ForestWhisper;
- static const FSlateRoundedBoxBrush Glass(FLinearColor(.018f,.033f,.035f,.87f),12.f,FLinearColor(.79f,.69f,.46f,.38f),1.f);
- auto Ask=Button(L(TEXT("问一问"),TEXT("Ask")),FOnClicked::CreateLambda([this](){Send();return FReply::Handled();}),true);
+ using ForestField::Font;
+ SetIsFocusable(true);
+ auto Ask=Button(L(TEXT("提问   Enter"),TEXT("Ask   Enter")),FOnClicked::CreateLambda([this](){Send();return FReply::Handled();}),true);
  auto Collect=Button(L(TEXT("采集"),TEXT("Gather")),FOnClicked::CreateLambda([this](){End(true);return FReply::Handled();}),true);
  auto Leave=Button(L(TEXT("离开"),TEXT("Leave")),FOnClicked::CreateLambda([this](){End(false);return FReply::Handled();}));
  auto Show=Button(L(TEXT("展示小物"),TEXT("Show item")),FOnClicked::CreateLambda([this](){
@@ -213,29 +235,38 @@ TSharedRef<SWidget> UForestWhisperWidget::RebuildWidget()
  Ask->SetEnabled(TAttribute<bool>::CreateLambda([this](){return Entry && Entry->IsEnabled() && !Entry->GetText().IsEmpty();}));
  Collect->SetEnabled(TAttribute<bool>::CreateLambda([this](){return !bClosed && !Scope && Bag.IsValid() && Bag->HasBagSpace();}));
  Show->SetEnabled(TAttribute<bool>::CreateLambda([this](){return !Scope && !bClosed && (bSelecting || (Bag.IsValid() && Log().Answers.Num()<Limit));}));
- return SNew(SOverlay)
- +SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(FMargin(24,20))
- [SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
-  [SAssignNew(Frame,SBox).WidthOverride(534)
-   [SNew(SBorder).BorderImage(&Glass).Padding(FMargin(22,16))
-    [SNew(SVerticalBox)
+ return SNew(SDPIScaler).DPIScale_Lambda([this](){
+   const auto Size=GetCachedGeometry().GetLocalSize();
+   return Size.X>0 && Size.Y>0?ForestFieldLayout::Measure(Size.X,Size.Y).Scale:1.f;
+  })
+  [SNew(SOverlay)
+   +SOverlay::Slot().VAlign(VAlign_Bottom)
+   [SNew(SOverlay)
+    +SOverlay::Slot()[SNew(ForestField::SWash).Kind(ForestField::EWash::Dialogue)]
+    +SOverlay::Slot().HAlign(HAlign_Center).Padding(24,76,24,34)
+    [SAssignNew(Frame,SBox).WidthOverride(812)
+     [SNew(SVerticalBox)
      +SVerticalBox::Slot().AutoHeight()
      [SNew(SHorizontalBox)
-      +SHorizontalBox::Slot().FillWidth(1)[SAssignNew(Heading,STextBlock).Font(ForestTheme::Font(21,true)).ColorAndOpacity(Gold)]
-      +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SAssignNew(Counter,STextBlock).Font(ForestTheme::Font(14)).ColorAndOpacity(Soft)]]
+      +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SAssignNew(Heading,STextBlock).Font(Font(31)).ColorAndOpacity(Gold)]
+      +SHorizontalBox::Slot().FillWidth(1).Padding(18,0).VAlign(VAlign_Center)[ForestField::Rule()]
+      +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SAssignNew(Counter,STextBlock).Font(Font(19)).ColorAndOpacity(Soft)]]
      +SVerticalBox::Slot().AutoHeight().Padding(0,12)
      [SAssignNew(TranscriptBox,SBox).MaxDesiredHeight(216)[SAssignNew(Transcript,SScrollBox)
        +SScrollBox::Slot()[SAssignNew(Body,SVerticalBox)]]]
      +SVerticalBox::Slot().AutoHeight()
-     [SAssignNew(ReferenceLabel,STextBlock).Font(ForestTheme::Font(14)).ColorAndOpacity(Gold).AutoWrapText(true)]
+     [SAssignNew(ReferenceLabel,STextBlock).Font(Font(19)).ColorAndOpacity(Gold).AutoWrapText(true)]
      +SVerticalBox::Slot().AutoHeight().Padding(0,6)
-     [SNew(SHorizontalBox)
-      +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,8,0)
-      [SAssignNew(Entry,SEditableTextBox).Style(&ForestTheme::InputStyle()).Font(ForestTheme::Font(16))
+     [SNew(SBox).HeightOverride(54).Visibility_Lambda([this](){
+       return !bClosed && !bSelecting && Bag.IsValid() && Log().Answers.Num()<Limit?EVisibility::Visible:EVisibility::Collapsed;
+      })
+      [SNew(SHorizontalBox)
+      +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,12,0)
+      [SAssignNew(Entry,SEditableTextBox).Style(&AskStyle()).Font(Font(22))
        .HintText(FText::FromString(L(TEXT("你能做些什么？"),TEXT("What can you do?"))))
        .ClearKeyboardFocusOnCommit(false).SelectAllTextWhenFocused(false)
        .OnTextCommitted_Lambda([this](const FText&,ETextCommit::Type How){if(How==ETextCommit::OnEnter)Send();})]
-      +SHorizontalBox::Slot().AutoWidth()[Ask]]
+      +SHorizontalBox::Slot().AutoWidth()[Ask]]]
      +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,0)
      [SNew(SHorizontalBox)
       +SHorizontalBox::Slot().AutoWidth()[Show]
@@ -260,11 +291,11 @@ void UForestWhisperWidget::ShowItems()
   FForestMagicItem I;
   if(Pair.Value<=0 || !Bag->FindItem(Pair.Key,I) || I.Element!=Target->Element)continue;
   ++Found;
-  Row(Pair.Key,I.Name+TEXT("   ·   ")+ForestLanguage::Display(UForestHarvestMagic::ElementText(I.Element))+TEXT(" × ")+FString::FromInt(I.PipValue));
+  Row(Pair.Key,I.Name+TEXT("   ·   ")+ForestLanguage::Display(UForestHarvestMagic::ElementText(I.Element))+TEXT(" ")+FString::FromInt(I.PipValue));
  }
  Body->AddSlot().AutoHeight().Padding(0,7)[Label(Found?
   L(TEXT("只展示同元素的小物，不会消耗。"),TEXT("Only matching items are shown. You keep the item.")):
-  L(TEXT("还没有同元素的小物。空着手也能问它擅长做什么。"),TEXT("No matching items yet. You can still ask what it can do.")),15,Soft)];
+  L(TEXT("还没有同元素的小物。空着手也能问它擅长做什么。"),TEXT("No matching items yet. You can still ask what it can do.")),19,Soft)];
 }
 void UForestWhisperWidget::Redraw()
 {
@@ -276,7 +307,7 @@ void UForestWhisperWidget::Redraw()
  Counter->SetText(FText::FromString(FString::Format(*L(TEXT("还会回答 {0} 次"),TEXT("Replies left  {0}")),{Left})));
  Body->ClearChildren();
  auto Line=[this](const FString& Text,FLinearColor Color,int32 Size){
-  if(!Text.IsEmpty())Body->AddSlot().AutoHeight().Padding(0,3,10,3)[ForestWhisper::Label(Text,Size,Color)];
+  if(!Text.IsEmpty())Body->AddSlot().AutoHeight().Padding(0,3,10,3)[ForestWhisper::Label(Text,Size+5,Color)];
  };
  Entry->SetEnabled(!Scope && Left>0 && !bSelecting);
  ReferenceLabel->SetVisibility(EVisibility::Collapsed);

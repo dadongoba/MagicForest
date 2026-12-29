@@ -77,6 +77,9 @@ private:
  float ClimbRequestRemaining=0,ClimbReattachCooldown=0,ClimbLostSurfaceAge=0,ClimbProbeAge=0;
  bool bGatherInWater=false,bMantling=false;
  bool bGatherAnimationStarted=false;
+ FQuat GatherFacingStart=FQuat::Identity,GatherFacingTarget=FQuat::Identity;
+ FVector GatherMeshOffset=FVector::ZeroVector;
+ float GatherSwimRate=1.f;
  UPROPERTY(EditAnywhere,Category="Actions",meta=(ClampMin="0.05",ClampMax="0.5")) float GatherHighlightDuration=.18f;
  bool bSavedControllerYaw=false,bSavedOrientToMovement=false;
  void InitializeActions();

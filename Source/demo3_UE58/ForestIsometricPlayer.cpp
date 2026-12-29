@@ -607,7 +607,18 @@ void UForestIsometricPlayer::UpdateSwimming(float DT)
  FCollisionQueryParams GroundQuery(SCENE_QUERY_STAT(ForestSwimmingShore),true,C);
  GroundQuery.AddIgnoredActor(SwimmingVolume);
  for(auto& Weak:WaterSurfaces)if(auto* M=Weak.Get())GroundQuery.AddIgnoredComponent(M);
- const bool GroundHit=HasSurface && GetWorld()->LineTraceSingleByChannel(Ground,P+FVector(0,0,70),P-FVector(0,0,500),ECC_Visibility,GroundQuery);
+ // Shells block visibility for targeting, but must never count as walkable shore.
+ bool GroundHit=false;
+ if(HasSurface)
+ {
+  for(int32 Pass=0;Pass<8;++Pass)
+  {
+   if(!GetWorld()->LineTraceSingleByChannel(Ground,P+FVector(0,0,70),P-FVector(0,0,500),ECC_Visibility,GroundQuery))break;
+   auto* Item=Cast<AForestElementResource>(Ground.GetActor());
+   if(!Item){GroundHit=true;break;}
+   GroundQuery.AddIgnoredActor(Item);
+  }
+ }
  const bool Shore=GroundHit && Move->IsWalkable(Ground) && Ground.ImpactPoint.Z>=SurfaceZ-35.f;
  if(bSwimming)
  {

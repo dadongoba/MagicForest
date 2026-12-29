@@ -2,6 +2,15 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-29-06 采摘动作、采集交互、书页和地图
+
+基于 363a159，前置批次 2026-12-29-05。上一批已推至 main。
+
+- 修改 Source/demo3_UE58/ 下的 ForestIsometricPlayer.h、ForestIsometricPlayer.cpp 和 ForestPlayerActions.cpp，新增 ForestGatherAnim.h、ForestGatherAnim.cpp 和 ForestGatherMotion.h。水中保持划水并轻微下潜，探测岸边时跳过采集物。陆地混合蹲下、伸手、恢复三段动作，保留角色自己的腕指姿势和臂长。
+- 修改同目录 ForestInventoryUI.cpp、ForestWhisperWidget.cpp、ForestHarvestMagic.cpp、ForestElementCodex.cpp、ForestMinimap.cpp。采集结果与采集物交谈使用底部布局，右下角补 V 提示，修整书页边缘与手札翻页，大地图采用小地图同款圆盘，盘外地点沿方向贴边。没有改键或更改采集规则。
+- 新增 Tools/Tests/ForestGatherMotionTests.cpp 和 [Docs/FieldGathering-20261229.md](Docs/FieldGathering-20261229.md)，更新 CHANGELOG.md。按相对路径合入完整 Air 并重新编译，保留原有采集、游泳和地图资源，没有二进制、配置、删除或迁移。
+- 本次 Air Mac arm64 Development 编译通过。10001 个动作时点、30 种时长和帧率组合、采集物对话及命名离线检查、首页和对话布局回归通过。未打开 UE 实机验证，Windows 手型、游姿和界面渲染仍需核对。提交时待上传。
+
 ## 2026-12-29-05 区分教程选项、引导回应与自由输入
 
 基于 fe739f1，前置批次 2026-12-29-04。上一批已推至 main。

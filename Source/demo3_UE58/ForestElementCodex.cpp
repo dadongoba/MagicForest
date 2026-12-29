@@ -1,4 +1,10 @@
 #include "ForestElementCodex.h"
+#include "Brushes/SlateNoResource.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Rendering/DrawElementTypes.h"
+#include "Rendering/SlateRenderer.h"
+#include "Widgets/SLeafWidget.h"
 #include "Brushes/SlateDynamicImageBrush.h"
 #include "HAL/FileManager.h"
 #include "ForestFortuneText.h"
@@ -75,16 +81,78 @@ namespace ElementBook
  using ForestLanguage::Pick;
  using ForestWorkbenchStyle::Color;
  const FLinearColor Ink=Color(TEXT("432815")), Pine=Color(TEXT("354E3B")), Brass=Color(TEXT("855629")), Rust=Color(TEXT("8A391D"));
- const FSlateBrush* PageArt(bool Single)
+ // Spellbook.png is an opaque photograph of the spread on a wooden table.
+ // Keep its original coordinates for both UV and position. Each side is
+ // traced separately so the corners, centre binding and ribbon survive.
+ constexpr float ArtWidth=1672.f,ArtHeight=941.f,SpineX=836.f,SingleInset=819.f;
+ class SBoundBook final : public SLeafWidget
  {
-  if(!Single)return BoundArt(false);
-  static const FSlateBrush Half=[](){
-   FSlateBrush B=*BoundArt(false);
-   B.SetUVRegion(FBox2d(FVector2D(.5,0),FVector2D(1,1)));
-   return B;
-  }();
-  return &Half;
- }
+ public:
+  SLATE_BEGIN_ARGS(SBoundBook){} SLATE_ATTRIBUTE(bool,Single) SLATE_END_ARGS()
+  void Construct(const FArguments& Args)
+  {
+   Single=Args._Single;SetCanTick(false);SetVisibility(EVisibility::HitTestInvisible);
+  }
+  FVector2D ComputeDesiredSize(float) const override{return FVector2D::ZeroVector;}
+  int32 OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRect&,FSlateWindowElementList& Out,
+                int32 Layer,const FWidgetStyle& Style,bool) const override
+  {
+   const auto* Art=BoundArt(false);
+   if(!Art || Art==PagePaper())
+   {
+    FSlateDrawElement::MakeBox(Out,Layer,G.ToPaintGeometry(),PagePaper(),ESlateDrawEffect::None,Style.GetColorAndOpacityTint());
+    return Layer;
+   }
+   const bool One=Single.Get();
+   const float Begin=One?SingleInset:0.f;
+   const FVector2f Size(G.GetLocalSize());
+   const auto Tint=Style.GetColorAndOpacityTint().ToFColor(true);
+   TArray<FSlateVertex> Vertices;
+   TArray<SlateIndex> Triangles;
+   Vertices.Reserve(90);Triangles.Reserve(240);
+   auto Vertex=[&](float X,float Y){
+    const FVector2f P((X-Begin)*Size.X/(ArtWidth-Begin),Y*Size.Y/ArtHeight);
+    Vertices.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(G.GetAccumulatedRenderTransform(),P,
+      FVector2f(X/ArtWidth,Y/ArtHeight),Tint));
+   };
+   // Contour of the left cover, including the brass corners. The right
+   // cover is its reflection. The single-page cut includes the spine.
+   static const FVector2f Edge[]={
+    {836,50},{819,52},{803,57},{794,45},{748,43},{518,46},{110,50},
+    {103,44},{52,44},{41,46},{33,52},{29,60},{27,70},{27,116},
+    {33,123},{33,785},{27,791},{27,835},{30,848},{36,856},{49,862},
+    {106,863},{111,859},{784,860},{799,857},{810,865},{819,866},{836,866}
+   };
+   for(bool Right:{false,true})
+   {
+    const SlateIndex Base=Vertices.Num();
+    if(One && !Right)
+    {
+     Vertex(827,456);Vertex(836,50);Vertex(819,52);Vertex(819,866);Vertex(836,866);
+    }
+    else
+    {
+     Vertex(Right?1254:418,456);
+     for(const auto& P:Edge)Vertex(Right?ArtWidth-P.X:P.X,P.Y);
+    }
+    for(int32 I=Base+1;I<Vertices.Num();++I)
+    {
+     const int32 Next=I+1==Vertices.Num()?Base+1:I+1;
+     Triangles.Add(Base);Triangles.Add(Right?I:Next);Triangles.Add(Right?Next:I);
+    }
+   }
+   // A separate V-shaped strip avoids filling the notch with table pixels.
+   const SlateIndex Strip=Vertices.Num();
+   Vertex(823,866);Vertex(836,866);Vertex(849,866);
+   Vertex(823,922);Vertex(836,908);Vertex(849,922);
+   for(int32 I:{0,1,4,0,4,3,1,2,5,1,5,4})Triangles.Add(Strip+I);
+   const auto Handle=FSlateApplication::Get().GetRenderer()->GetResourceHandle(*Art);
+   FSlateDrawElement::MakeCustomVerts(Out,Layer,Handle,Vertices,Triangles,nullptr,0,0);
+   return Layer;
+  }
+ private:
+  TAttribute<bool> Single;
+ };
  // Reuse the day sheets and exact portrait mapping used at dawn. No outcome data here.
  const FSlateBrush* Illustration(const FString& File,int32 Row=INDEX_NONE)
  {
@@ -112,7 +180,7 @@ namespace ElementBook
  {
   static const auto Style=[](){
    FButtonStyle S;
-   const auto& Blank=*FCoreStyle::Get().GetBrush("NoBrush");
+   const FSlateNoResource Blank;
    S.SetNormal(Blank).SetPressed(Blank).SetDisabled(Blank).SetHovered(Blank)
     .SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0,1,0,0));
    return S;
@@ -131,11 +199,59 @@ namespace ElementBook
    })[Content]);
   return B;
  }
- TSharedRef<SWidget> Link(const FString& Label,FOnClicked Click,bool Active=false)
+ // Paint the arrow independently from the text. The CN typeface and the
+ // engine's fallback font do not have identical arrow metrics.
+ class SPageArrow final : public SLeafWidget
  {
-  return Action(SNew(SVerticalBox)
-   +SVerticalBox::Slot().AutoHeight().Padding(9,5).HAlign(HAlign_Center)[Print(Label,19,Active?Rust:Ink)]
-   +SVerticalBox::Slot().AutoHeight()[Rule(Active?Rust:Brass.CopyWithNewOpacity(.35f))],Click,Active);
+ public:
+  SLATE_BEGIN_ARGS(SPageArrow){} SLATE_ARGUMENT(int32,Direction) SLATE_END_ARGS()
+  void Construct(const FArguments& Args){Direction=Args._Direction;SetCanTick(false);SetVisibility(EVisibility::HitTestInvisible);}
+  FVector2D ComputeDesiredSize(float)const override{return FVector2D(24,20);}
+  int32 OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRect&,FSlateWindowElementList& Out,
+                int32 Layer,const FWidgetStyle& Style,bool)const override
+  {
+   const auto Gold=Color(TEXT("FFE6AC"))*Style.GetColorAndOpacityTint();
+   const float Tip=Direction<0?2.f:22.f;
+   const float Tail=24.f-Tip;
+   const float Wing=Tip-Direction*7.f;
+   FSlateDrawElement::MakeLines(Out,Layer,G.ToPaintGeometry(),TArray<FVector2f>{{Tail,10},{Tip,10}},
+     ESlateDrawEffect::None,Gold,true,1.8f);
+   FSlateDrawElement::MakeLines(Out,Layer,G.ToPaintGeometry(),TArray<FVector2f>{{Wing,3},{Tip,10},{Wing,17}},
+     ESlateDrawEffect::None,Gold,true,1.8f);
+   return Layer;
+  }
+ private:
+  int32 Direction=1;
+ };
+ const FButtonStyle& PageStyle(int32 Direction,bool Active)
+ {
+  static const auto Styles=[](){
+   TArray<FButtonStyle> Out;
+   for(int32 I=0;I<4;++I)
+   {
+    const FVector4 Radii=I==2?FVector4(24,5,5,24):I==3?FVector4(5,24,24,5):FVector4(4,4,4,4);
+    const auto Border=Color(TEXT("855327"));
+    FButtonStyle S;
+    S.SetNormal(FSlateRoundedBoxBrush(Color(I?TEXT("204B40"):TEXT("D59D4636")),Radii,Border,1.25f));
+    S.SetHovered(FSlateRoundedBoxBrush(Color(I?TEXT("315F50"):TEXT("D59D4680")),Radii,Border,1.8f));
+    S.SetPressed(FSlateRoundedBoxBrush(Color(I?TEXT("153B33"):TEXT("B8813A85")),Radii,Border,2.f));
+    S.SetDisabled(S.Normal).SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
+    Out.Add(S);
+   }
+   return Out;
+  }();
+  return Styles[Direction<0?2:Direction>0?3:Active?1:0];
+ }
+ TSharedRef<SWidget> Link(const FString& Label,FOnClicked Click,bool Active=false,int32 Direction=0)
+ {
+  auto Row=SNew(SHorizontalBox);
+  if(Direction<0)Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,8,0)[SNew(SPageArrow).Direction(-1)];
+  Row->AddSlot().AutoWidth().VAlign(VAlign_Center)
+   [SNew(STextBlock).Font(ForestWorkbenchStyle::Font(19)).ColorAndOpacity(Active||Direction?Color(TEXT("FFEBC1")):Ink)
+    .Text(FText::FromString(Label))];
+  if(Direction>0)Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(8,0,0,0)[SNew(SPageArrow).Direction(1)];
+  return SNew(SButton).ButtonStyle(&PageStyle(Direction,Active)).Cursor(EMouseCursor::Hand)
+   .ContentPadding(FMargin(Direction?18:12,Direction?10:7)).OnClicked(Click).HAlign(HAlign_Center).VAlign(VAlign_Center)[Row];
  }
  TSharedRef<SWidget> Shell(TSharedPtr<SBox>& Frame,TSharedPtr<SVerticalBox>& Body,const bool& Single,FOnClicked Close,bool Journal)
  {
@@ -144,7 +260,7 @@ namespace ElementBook
    +SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
    [SAssignNew(Frame,SBox).WidthOverride(1560).HeightOverride(878)
     [SNew(SOverlay)
-     +SOverlay::Slot()[SNew(SImage).Image_Lambda([&Single](){return PageArt(Single);}).Visibility(EVisibility::HitTestInvisible)]
+     +SOverlay::Slot()[SNew(SBoundBook).Single_Lambda([&Single](){return Single;})]
      +SOverlay::Slot()[SAssignNew(Body,SVerticalBox)]
      +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0,7,16,0)
       [SNew(SBox).WidthOverride(64).HeightOverride(64)
@@ -157,8 +273,9 @@ namespace ElementBook
  {
   if(!Frame || Size.X<=0 || Size.Y<=0)return false;
   const bool One=Size.X<1030 || Size.X<Size.Y*1.26;
-  const float W=FMath::Max(1.f,FMath::Min3(One?820.f:1600.f,float(Size.X)-18.f,(float(Size.Y)-12.f)*(One?1.55f:1.79f)));
-  const float H=FMath::Max(1.f,FMath::Min(One?915.f:W*.5625f,float(Size.Y)-12.f));
+  const float Aspect=(One?ArtWidth-SingleInset:ArtWidth)/ArtHeight;
+  const float W=FMath::Max(1.f,FMath::Min3(One?820.f:1600.f,float(Size.X)-18.f,(float(Size.Y)-12.f)*Aspect));
+  const float H=W/Aspect;
   Frame->SetWidthOverride(W);Frame->SetHeightOverride(H);
   const bool Changed=Single!=One || Narrow!=(W<555) || Short!=(H<735);
   Single=One;Narrow=W<555;Short=H<735;
@@ -174,9 +291,9 @@ namespace ElementBook
    Spread->AddSlot().FillWidth(1).Padding(0,0,Single?0:Gutter,0)[SNew(SScrollBox)+SScrollBox::Slot()[Left]];
   if(!Single || !ShowList)
    Spread->AddSlot().FillWidth(1).Padding(Single?0:Gutter,0,0,0)[SNew(SScrollBox)+SScrollBox::Slot()[Right]];
-  const float Outer=Narrow?28.f:Single?64.f:Short?100.f:150.f;
-  Body.AddSlot().FillHeight(1).Padding(Single?Outer*.62f:Outer,Short?68:90,Outer,0)[Spread];
-  Body.AddSlot().AutoHeight().Padding(Outer,7,Outer,Short?63:102)
+  const float Outer=Narrow?48.f:Single?105.f:Short?100.f:150.f;
+  Body.AddSlot().FillHeight(1).Padding(Single?Outer*.55f:Outer,Short?76:98,Outer,0)[Spread];
+  Body.AddSlot().AutoHeight().Padding(Single?Outer*.55f:Outer,7,Outer,Short?98:138)
    [SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
     .HAlign(HAlign_Center).VAlign(VAlign_Center)[Footer]];
  }
@@ -289,6 +406,7 @@ void UForestElementCodex::OpenTaskJournal()
  if(!bReady)Setup();auto* PC=Player.Get();if(!bReady || !PC || IsOpen() || OtherMenuOpen())return;
  // Rebuild the standalone journal on each open so newly accepted commissions appear immediately.
  JournalWidget=CreateWidget<UForestTaskJournalWidget>(PC);if(!JournalWidget)return;JournalWidget->Owner=this;
+ if(auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>())H->DismissNotice();
  bJournalOldCursor=PC->bShowMouseCursor;PC->StopMovement();JournalWidget->AddToViewport(126);
  FInputModeUIOnly Mode;Mode.SetWidgetToFocus(JournalWidget->TakeWidget());PC->SetInputMode(Mode);PC->bShowMouseCursor=true;
 }
@@ -368,6 +486,7 @@ TSharedRef<SWidget> UForestTaskJournalWidget::RebuildWidget()
  const auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();
  PageDay=A?A->GetDay():1;
  EntryId=INDEX_NONE;
+ bList=true;
  auto Root=ElementBook::Shell(Frame,Body,bSinglePage,FOnClicked::CreateLambda([this](){
   if(Owner.IsValid())Owner->CloseTaskJournal();
   return FReply::Handled();
@@ -450,7 +569,7 @@ void UForestTaskJournalWidget::Refresh()
  for(int32 Day=1;Day<=A->GetDay();++Day)
  {
   Days->AddSlot()[Link(FString::Format(*Pick(TEXT("第 {0} 天"),TEXT("Day {0}")),{Day}),FOnClicked::CreateLambda([this,Day](){
-   PageDay=Day;EntryId=INDEX_NONE;Refresh();return FReply::Handled();
+   PageDay=Day;EntryId=INDEX_NONE;bList=true;Refresh();return FReply::Handled();
   }),PageDay==Day)];
  }
  Left->AddSlot().AutoHeight().HAlign(HAlign_Center)[Print(Pick(TEXT("委托手札"),TEXT("Commission journal")),bShort?24:31,Ink)];
@@ -468,13 +587,18 @@ void UForestTaskJournalWidget::Refresh()
     [SNew(SBox).WidthOverride(Side).HeightOverride(Side)[SNew(SImage).Image(Art)]];
   }
   auto Texts=SNew(SVerticalBox);
-  Texts->AddSlot().AutoHeight()[Print(Client(Id),bNarrow?21:26,Active?Rust:Ink)];
-  if(D && D->CanShowFieldTitle(Id))Texts->AddSlot().AutoHeight()[Print(SForestDawnJournal::TaskLabel(Id),18)];
-  if(bNarrow)Texts->AddSlot().AutoHeight()[Print(Stage,16,Brass)];
+  const auto NameTint=Active?Color(TEXT("FFF1C7")):Ink;
+  const auto StatusTint=Active?Color(TEXT("FFDA99")):Brass;
+  Texts->AddSlot().AutoHeight()[Print(Client(Id),bNarrow?21:26,NameTint)];
+  if(D && D->CanShowFieldTitle(Id))Texts->AddSlot().AutoHeight()[Print(SForestDawnJournal::TaskLabel(Id),18,NameTint)];
+  if(bNarrow)Texts->AddSlot().AutoHeight()[Print(Stage,16,StatusTint)];
   Row->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(0,7)[Texts];
-  if(!bNarrow)Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(4,0,9,0)[Print(Stage,17,Brass)];
-  Left->AddSlot().AutoHeight()[Action(Row,FOnClicked::CreateLambda([this,Id](){
-   EntryId=Id;bList=false;Refresh();return FReply::Handled();}),Active)];
+  if(!bNarrow)Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(4,0,9,0)[Print(Stage,17,StatusTint)];
+  const auto Select=FOnClicked::CreateLambda([this,Id](){
+   EntryId=Id;bList=false;Refresh();return FReply::Handled();});
+  if(Active)Left->AddSlot().AutoHeight()[SNew(SButton).ButtonStyle(&PageStyle(0,true))
+   .ContentPadding(0).Cursor(EMouseCursor::Hand).HAlign(HAlign_Fill).OnClicked(Select)[Row]];
+  else Left->AddSlot().AutoHeight()[Action(Row,Select)];
   Left->AddSlot().AutoHeight()[Rule()];
  }
  for(const int32 Code:{1,4,7})
@@ -483,10 +607,12 @@ void UForestTaskJournalWidget::Refresh()
  const FString Stamp=FString::Format(*Pick(TEXT("第 {0} 天"),TEXT("Day {0}")),{PageDay});
  if(bSinglePage)
   Right->AddSlot().AutoHeight().Padding(0,0,0,8).HAlign(HAlign_Left)
-   [Link(Pick(TEXT("‹  委托手札  ·  "),TEXT("‹  Journal  ·  "))+Stamp,FOnClicked::CreateLambda([this](){bList=true;Refresh();return FReply::Handled();}))];
+   [Link(Pick(TEXT("委托手札  ·  "),TEXT("Journal  ·  "))+Stamp,FOnClicked::CreateLambda([this](){bList=true;Refresh();return FReply::Handled();}),false,-1)];
  if(Entries.IsEmpty())
  {
-  Right->AddSlot().AutoHeight().Padding(0,28)[Print(Pick(TEXT("今天还没有接下委托。"),TEXT("No commissions accepted today.")),23)];
+  if(bSinglePage)bList=true;
+  auto EmptyPage=bSinglePage?Left:Right;
+  EmptyPage->AddSlot().AutoHeight().Padding(0,28)[Print(Pick(TEXT("今天还没有接下委托。"),TEXT("No commissions accepted today.")),23)];
   Left->AddSlot().AutoHeight().Padding(0,12)[Print(Pick(TEXT("去听听林中人有什么需要帮忙的。"),TEXT("Talk to the people in the woods to learn what they need.")),19)];
  }
  else
@@ -507,11 +633,11 @@ void UForestTaskJournalWidget::Refresh()
    Left->AddSlot().AutoHeight().Padding(0,16)[Print(Pick(TEXT("再问到的线索会记在这里。翻开魔法书对照药性，天黑后回小屋调药。"),TEXT("New clues will appear here. Check the spellbook for effects and brew in the cabin after dark.")),18,Brass)];
  }
  auto Foot=SNew(SHorizontalBox);
- if(Entries.Num()>1)Foot->AddSlot().AutoWidth()[Link(Pick(TEXT("← 上一份"),TEXT("← Prev")),FOnClicked::CreateLambda([this](){Turn(-1);return FReply::Handled();}))];
+ if(Entries.Num()>1)Foot->AddSlot().AutoWidth()[Link(Pick(TEXT("上一份"),TEXT("Prev")),FOnClicked::CreateLambda([this](){Turn(-1);return FReply::Handled();}),false,-1)];
  Foot->AddSlot().AutoWidth().Padding(bNarrow?2:16,0)[Link(Pick(TEXT("魔法书"),TEXT("Spellbook")),FOnClicked::CreateLambda([this](){OpenBook();return FReply::Handled();}))];
  if(GetOwningPlayerPawn() && GetOwningPlayerPawn()->FindComponentByClass<UForestIsometricPlayer>())
   Foot->AddSlot().AutoWidth().Padding(bNarrow?2:16,0)[Link(bNarrow?Pick(TEXT("地图"),TEXT("Map")):Pick(TEXT("查看采集地"),TEXT("Gathering map")),FOnClicked::CreateLambda([this](){OpenMap();return FReply::Handled();}))];
- if(Entries.Num()>1)Foot->AddSlot().AutoWidth()[Link(Pick(TEXT("下一份 →"),TEXT("Next →")),FOnClicked::CreateLambda([this](){Turn(1);return FReply::Handled();}))];
+ if(Entries.Num()>1)Foot->AddSlot().AutoWidth()[Link(Pick(TEXT("下一份"),TEXT("Next")),FOnClicked::CreateLambda([this](){Turn(1);return FReply::Handled();}),false,1)];
  ElementBook::Bind(*Body,Left,Right,Foot,bSinglePage,bList,bNarrow,bShort);
 }
 FReply UForestTaskJournalWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E)
@@ -569,8 +695,8 @@ void UForestElementCodexWidget::Refresh()
  auto Right=SNew(SVerticalBox);
  auto Foot=SNew(SHorizontalBox);
  auto Tabs=SNew(SHorizontalBox);
- auto AddNav=[this,&Foot](const FString& Label,FOnClicked Click){
-  Foot->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(bNarrow?1:10,0)[Link(Label,Click)];
+ auto AddNav=[this,&Foot](const FString& Label,FOnClicked Click,int32 Direction=0){
+  Foot->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(bNarrow?1:10,0)[Link(Label,Click,false,Direction)];
  };
  const FLinearColor Colors[]={Color(TEXT("953D21")),Color(TEXT("3E5837")),Color(TEXT("265875")),Color(TEXT("533857"))};
  for(int32 I=0;I<4;++I)
@@ -603,9 +729,9 @@ void UForestElementCodexWidget::Refresh()
  const bool ShowList=bIndexOpen;
  auto Head=bSinglePage && !ShowList?Right:Left;
  Head->AddSlot().AutoHeight().Padding(0,0,0,14)[Bar];
- const FString Prev=Pick(TEXT("← 上一页"),TEXT("← Prev")), Next=Pick(TEXT("下一页 →"),TEXT("Next →"));
- AddNav(Daily && ShowList?Pick(TEXT("← 元素图鉴"),TEXT("← Elements")):Prev,
-  FOnClicked::CreateLambda([this](){Turn(-1);return FReply::Handled();}));
+ const FString Prev=Pick(TEXT("上一页"),TEXT("Prev")), Next=Pick(TEXT("下一页"),TEXT("Next"));
+ AddNav(Daily && ShowList?Pick(TEXT("元素图鉴"),TEXT("Elements")):Prev,
+  FOnClicked::CreateLambda([this](){Turn(-1);return FReply::Handled();}),-1);
  if(Daily)
  {
   int32 Seen=0;for(const auto& Card:Cards)if(Known(Card))++Seen;
@@ -764,8 +890,8 @@ void UForestElementCodexWidget::Refresh()
  }
  if(Brewing&&!bNarrow)AddNav(Pick(TEXT("回到调配"),TEXT("Back to brew")),FOnClicked::CreateLambda([this](){
   if(Owner.IsValid())Owner->Close();return FReply::Handled();}));
- if(!Daily || First)AddNav(Daily && ShowList?Pick(TEXT("阅读牌面 →"),TEXT("Read card →")):Next,
-  FOnClicked::CreateLambda([this](){Turn(1);return FReply::Handled();}));
+ if(!Daily || First)AddNav(Daily && ShowList?Pick(TEXT("阅读牌面"),TEXT("Read card")):Next,
+  FOnClicked::CreateLambda([this](){Turn(1);return FReply::Handled();}),1);
  ElementBook::Bind(*Body,Left,Right,Foot,bSinglePage,ShowList,bNarrow,bShort);
 }
 FReply UForestElementCodexWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E)

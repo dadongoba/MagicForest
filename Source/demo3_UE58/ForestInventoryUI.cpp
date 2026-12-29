@@ -93,32 +93,64 @@ namespace ForestBag
 TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
 {
  using namespace ForestBag;
- auto Prompt=Type(17,Gold,Pick(TEXT("已收入背包"),TEXT("Added to your bag")));
- ItemName=Copy(TEXT(""),30);Attribute=Copy(TEXT(""),21,Gold);Text=Copy(TEXT(""),20);
+ auto Prompt=Type(20,Gold,Pick(TEXT("已收入背包"),TEXT("Added to your bag")));
+ ItemName=Type(44,Ivory);Attribute=Type(24,Gold);Text=Copy(TEXT(""),23);
+ Text->SetWrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
+ // The icon, name and two shortcuts reproduce the receipt in the field preview.
+ // Long English names wrap alongside the element rather than shrinking the body.
+ auto Title=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(18,3));
+ ItemName->SetAutoWrapText(true);
+ ItemName->SetWrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
+ Title->AddSlot().VAlign(VAlign_Center)[ItemName.ToSharedRef()];
+ Title->AddSlot().VAlign(VAlign_Center)
+  [SNew(SHorizontalBox)
+   +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+    [SNew(SBox).WidthOverride(20).HeightOverride(24)
+     [SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
+      [SNew(SBox).WidthOverride(32).HeightOverride(42)
+       [SNew(ForestMorning::SMark).Art(ForestMorning::EArt::Pointer)]]]]
+   +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12,0,0,0)[Attribute.ToSharedRef()]];
  auto CopyColumn=SNew(SVerticalBox)
   +SVerticalBox::Slot().AutoHeight()[Prompt]
-  +SVerticalBox::Slot().AutoHeight().Padding(0,5)[ItemName.ToSharedRef()]
-  +SVerticalBox::Slot().AutoHeight()[Attribute.ToSharedRef()]
+  +SVerticalBox::Slot().AutoHeight().Padding(0,5)[Title]
   +SVerticalBox::Slot().AutoHeight().Padding(0,8,0,0)[Text.ToSharedRef()];
+ auto Shortcut=[](bool Bag)->TSharedRef<SWidget>
+ {
+  static const FSlateRoundedBoxBrush Outline(FLinearColor::Transparent,4.f,Gold.CopyWithNewOpacity(.65f),1.f);
+  return SNew(SHorizontalBox)
+   +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+    [SNew(SBorder).BorderImage(&Outline).Padding(FMargin(7,2))[Type(17,Ivory,Bag?TEXT("B"):TEXT("Esc"))]]
+   +SHorizontalBox::Slot().AutoWidth().Padding(10,0,0,0).VAlign(VAlign_Center)
+    [Type(19,Ivory,Bag?Pick(TEXT("查看背包"),TEXT("Open bag")):Pick(TEXT("继续采集"),TEXT("Keep gathering")))];
+ };
+ const auto IconSize=[this](){return FMath::Clamp(Layout.Width*.16f,108.f,242.f);};
  return SNew(SDPIScaler).DPIScale_Lambda([this](){return Layout.Scale;})
   [SNew(SOverlay)
    +SOverlay::Slot().VAlign(VAlign_Bottom)
     [SNew(SOverlay)
      +SOverlay::Slot()[SNew(SWash).Kind(EWash::Dialogue)]
-     +SOverlay::Slot().HAlign(HAlign_Center).Padding(18,64,18,26)
-      [SAssignNew(Frame,SBox).WidthOverride_Lambda([this](){return FMath::Min(1080.f,Layout.Width-48.f);})
+     +SOverlay::Slot().HAlign(HAlign_Center).Padding(18,64,18,40)
+      [SAssignNew(Frame,SBox).Tag(TEXT("ForestHarvestReceipt"))
+       .WidthOverride_Lambda([this](){return FMath::Min(1536.f,Layout.Width-Layout.Margin*2.f);})
        [SNew(SVerticalBox)
         +SVerticalBox::Slot().AutoHeight()
          [SNew(SHorizontalBox)
-          +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,22,0)
-           [SNew(SBox).WidthOverride_Lambda([this](){return Layout.Width<900?126.f:200.f;})
+          +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+           .Padding(TAttribute<FMargin>::CreateLambda([this](){return FMargin(0,0,Layout.Width<900?14.f:46.f,0);}))
+           [SNew(SBox).WidthOverride_Lambda(IconSize).HeightOverride_Lambda(IconSize)
             [SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
-             [Ring(SAssignNew(ElementImage,SBox),200)]]]
+             [Ring(SAssignNew(ElementImage,SBox),242)]]]
           +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
-           [SNew(SBox).MaxDesiredHeight_Lambda([this](){return Layout.Height*.52f;})
-            [SNew(SScrollBox)+SScrollBox::Slot()[CopyColumn]]]]
-        +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0,8,0,0)
-         [Type(17,Soft,Pick(TEXT("B   查看小物       Esc   收起"),TEXT("B   Inspect item       Esc   Dismiss")))]]]]];
+           [SNew(SBox).MaxDesiredHeight_Lambda([this](){return Layout.Height*.56f;})
+            [SNew(SScrollBox)+SScrollBox::Slot()[CopyColumn]]]
+          +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+           [SNew(SVerticalBox).Visibility_Lambda([this](){return Layout.Width<1100?EVisibility::Collapsed:EVisibility::SelfHitTestInvisible;})
+            +SVerticalBox::Slot().AutoHeight().Padding(30,0,0,20)[Shortcut(true)]
+            +SVerticalBox::Slot().AutoHeight().Padding(30,0,0,0)[Shortcut(false)]]]
+        +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+         [SNew(SHorizontalBox).Visibility_Lambda([this](){return Layout.Width<1100?EVisibility::SelfHitTestInvisible:EVisibility::Collapsed;})
+          +SHorizontalBox::Slot().AutoWidth().Padding(0,12,20,0)[Shortcut(true)]
+          +SHorizontalBox::Slot().AutoWidth().Padding(0,12,0,0)[Shortcut(false)]]]]]];
 }
 void UForestHarvestNoticeWidget::ShowItem(const FForestMagicItem& RawItem)
 {
@@ -127,14 +159,14 @@ void UForestHarvestNoticeWidget::ShowItem(const FForestMagicItem& RawItem)
  FForestMagicItem Item=RawItem;
  ForestItemNarrativePolicy::LocalizeDisplay(Item,ForestLanguage::IsEnglish());
  const int32 E=Index(Item.Element);
- ElementImage->SetContent(ForestTheme::ItemIcon(E,Item.PipValue,134));
+ ElementImage->SetContent(ForestTheme::ItemIcon(E,Item.PipValue,137));
  ItemName->SetText(FText::FromString(ForestLanguage::Display(Item.Name)));
- Attribute->SetColorAndOpacity(Tint(E));
+ Attribute->SetColorAndOpacity(Gold);
  Attribute->SetText(FText::FromString(Element(E)+TEXT("  ")+FString::FromInt(Item.PipValue)));
  const bool Shell=Item.SourceMushroom==TEXT("Region_Water_Shell");
  const FString Source=Shell?Pick(TEXT("贝壳"),TEXT("shell")):Pick(TEXT("蘑菇"),TEXT("mushroom"));
  const FString Origin=FString::Format(*Pick(TEXT("{0}化作星尘，魔法书从中提炼出{1}。"),TEXT("The {0} crumbles into stardust. Your spellbook draws out {1}.")),{Source,Element(E)});
- Text->SetText(FText::FromString(Origin+(Item.bNamingPending || Item.Description.IsEmpty()?FString():TEXT("\n")+Item.Description)));
+ Text->SetText(FText::FromString(Item.bNamingPending || Item.Description.IsEmpty()?Origin:Item.Description));
 }
 void UForestHarvestNoticeWidget::NativeTick(const FGeometry& G,float DT)
 {

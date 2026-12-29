@@ -170,7 +170,9 @@ void UForestFieldHUDWidget::NativeTick(const FGeometry& Geometry,float DeltaTime
  const auto* Bag=GetWorld()->GetSubsystem<UForestHarvestMagic>();
  const auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();
  const auto* D=GetGameInstance()?GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>():nullptr;
- const bool Busy=(D && !D->GetActiveNpcId().IsNone()) ||
+ const auto* Pawn=GetOwningPlayerPawn();
+ const auto* View=Pawn?Pawn->FindComponentByClass<UForestIsometricPlayer>():nullptr;
+ const bool Busy=(View && View->IsOverviewOpen()) || (D && !D->GetActiveNpcId().IsNone()) ||
    (A && (A->IsMajorDrawRevealOpen() || A->IsWorkbenchOpen() || A->PendingResult() || A->IsCampaignCompleted())) ||
    (Bag && (Bag->IsInventoryOpen() || Bag->IsNoticeVisible())) ||
    (Book && (Book->IsOpen() || Book->IsTaskJournalOpen())) || ForestLanguage::IsChoosing() || !UForestFrontEnd::Playing(this);
@@ -180,21 +182,30 @@ void UForestFieldHUDWidget::NativeTick(const FGeometry& Geometry,float DeltaTime
  using ForestOpening::EShortcuts;
  const auto Keys=Guide?Guide->OpeningKeys():EShortcuts::None;
  const bool Morning=Keys!=EShortcuts::None;
+ // Compose the active row once, after the cabin/field shortcut selection.
+ // CycleViewMode is unavailable during harvest, climbing and map inspection.
+ auto ShowKeys=[&](const FString& Row)
+ {
+  if(Busy || !View || View->ActionBusy() || Row.IsEmpty())
+   HarvestMagic::SetFieldText(Action,Row);
+  else
+   HarvestMagic::SetFieldText(Action,Row+ForestLanguage::Pick(TEXT("     V  切换视角"),TEXT("     V  Switch view")));
+ };
  if(Morning)
  {
   const bool English=ForestLanguage::IsEnglish();
   const TCHAR* Value=English?TEXT("WASD  Move"):TEXT("WASD  移动");
   if(Keys==EShortcuts::Draw)
-   Value=English?TEXT("WASD  Move     E  Draw a fortune by a bottle"):TEXT("WASD  移动     靠近药瓶按 E 抽取日运");
+   Value=English?TEXT("E  Draw a fortune by a bottle\nWASD  Move"):TEXT("靠近药瓶按 E 抽取日运\nWASD  移动");
   else if(Keys==EShortcuts::DrawAndRead)
    Value=English?TEXT("E  Draw a fortune by a bottle\nJ  Read your fortune"):TEXT("靠近药瓶按 E 抽取日运\nJ  查阅日运牌");
   HarvestMagic::SetFieldText(Context,FString());
-  HarvestMagic::SetFieldText(Action,Value);
+  ShowKeys(Value);
  }
  else
  {
   HarvestMagic::SetFieldText(Context,WorldContext);
-  HarvestMagic::SetFieldText(Action,WorldAction);
+  ShowKeys(WorldAction);
  }
  TaskFrame->SetVisibility(Morning || Daylight->GetText().IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
  KeyFrame->SetVisibility(Action->GetText().IsEmpty() && Context->GetText().IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
