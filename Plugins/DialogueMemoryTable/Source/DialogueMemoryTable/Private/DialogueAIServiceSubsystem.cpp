@@ -1,4 +1,5 @@
 #include "DialogueAIServiceSubsystem.h"
+#include "DialogueGatewayPolicy.h"
 #include "AlchemyDialogueReplyGate.h"
 #include "DialogueOutputLanguage.h"
 #include "AlchemyDialogueKnowledge.h"
@@ -13,10 +14,8 @@
 void UDialogueAIServiceSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
-    GatewayBaseUrl = TEXT("https://api.deepseek.com/v1");
-    GatewayModel = TEXT("deepseek-chat");
-    ApiKey.Reset();
-    FString Url=FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_DIALOGUE_BASE_URL"));if(Url.IsEmpty())Url=TEXT("https://api.deepseek.com/v1");
+    FString Url=FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_DIALOGUE_BASE_URL")).TrimStartAndEnd();
+    if(Url.IsEmpty())Url=DialogueGatewayPolicy::DefaultBase;
     FString Model=FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_DIALOGUE_MODEL"));
     SetGatewayConfig(Url,FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_DIALOGUE_API_KEY")),Model);
 }
@@ -28,7 +27,7 @@ void UDialogueAIServiceSubsystem::SetGatewayConfig(
 {
     GatewayBaseUrl = NormalizeBaseUrl(InBaseUrl);
     ApiKey = InApiKey.TrimStartAndEnd();
-    GatewayModel = InModel.TrimStartAndEnd().IsEmpty() ? TEXT("deepseek-chat") : InModel.TrimStartAndEnd();
+    GatewayModel = DialogueGatewayPolicy::ModelFor(GatewayBaseUrl,InModel);
 }
 
 bool FDialogueRequestScope::IsActive() const
@@ -51,7 +50,7 @@ void UDialogueAIServiceSubsystem::RequestScopedCompletion(const TArray<FDialogue
     if(Scope && Scope->Calls++>=Scope->MaxCalls){Callback.ExecuteIfBound(false,TEXT("turn_request_budget"));return;}
     if (ApiKey.IsEmpty())
     {
-        Callback.ExecuteIfBound(false, TEXT("请先配置 AI 接口密钥。"));
+        Callback.ExecuteIfBound(false, TEXT("gateway_key_missing"));
         return;
     }
 
@@ -63,6 +62,14 @@ void UDialogueAIServiceSubsystem::RequestScopedCompletion(const TArray<FDialogue
 
     TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
     Payload->SetStringField(TEXT("model"), GatewayModel);
+    // Short, structured game replies need the token budget for visible text.
+    // Do not send a provider-specific parameter to other compatible services.
+    if(DialogueGatewayPolicy::DisableThinking(GatewayBaseUrl,GatewayModel))
+    {
+        auto Thinking=MakeShared<FJsonObject>();
+        Thinking->SetStringField(TEXT("type"),TEXT("disabled"));
+        Payload->SetObjectField(TEXT("thinking"),Thinking);
+    }
     Payload->SetNumberField(TEXT("temperature"), FMath::Clamp(Temperature, 0.0f, 2.0f));
     Payload->SetNumberField(TEXT("max_tokens"), FMath::Clamp(MaxTokens, 1, 8192));
 
@@ -88,12 +95,18 @@ void UDialogueAIServiceSubsystem::RequestScopedCompletion(const TArray<FDialogue
     const int32 Epoch=GatewayEpoch;
     const TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
     ActiveHttp.Add(Request);
-    Request->SetURL(GatewayBaseUrl + TEXT("/chat/completions"));
+    Request->SetURL(DialogueGatewayPolicy::Endpoint(GatewayBaseUrl));
     Request->SetVerb(TEXT("POST"));
     Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
     Request->SetHeader(TEXT("Authorization"), FString::Printf(TEXT("Bearer %s"), *ApiKey));
     Request->SetContentAsString(Body);
-    Request->SetTimeout(Scope?FMath::Clamp(static_cast<float>(Scope->Deadline-FPlatformTime::Seconds()),1.f,35.f):35.f);
+    const bool Npc=Scope && Scope->Stage!=EDialogueRequestStage::Other;
+    const float Cap=Npc?50.f:35.f;
+    const float Timeout=Scope && Scope->Deadline>0?FMath::Clamp(static_cast<float>(Scope->Deadline-FPlatformTime::Seconds()),1.f,Cap):Cap;
+    Request->SetTimeout(Timeout);
+    // A non-streaming NPC response can take longer than the engine's 30 s
+    // inactivity limit. Keep both timers inside the remaining turn budget.
+    if(Npc)Request->SetActivityTimeout(Timeout);
     if(Scope)Scope->Requests.Add(Request);
     const TWeakPtr<FDialogueRequestScope> WeakScope=Scope;const bool HasScope=Scope.IsValid();
     const TWeakObjectPtr<UDialogueAIServiceSubsystem> WeakThis(this);
@@ -104,15 +117,21 @@ void UDialogueAIServiceSubsystem::RequestScopedCompletion(const TArray<FDialogue
             const bool bWasSuccessful)
         {
             if(!WeakThis.IsValid() || WeakThis->GatewayEpoch!=Epoch)return;
-            WeakThis->ActiveHttp.Remove(Completed);
+            if(!WeakThis->ActiveHttp.Remove(Completed))return;
             if(HasScope)
             {
                 const auto Active=WeakScope.Pin();if(!Active)return;Active->Requests.Remove(Completed);
                 if(!Active->IsActive()){Callback.ExecuteIfBound(false,TEXT("turn_cancelled_or_expired"));return;}
             }
-            if(WeakThis.IsValid())WeakThis->CompleteRequest(Response, bWasSuccessful, Callback);
+            if(!bWasSuccessful && Completed && Completed->GetFailureReason()==EHttpFailureReason::TimedOut)
+            {Callback.ExecuteIfBound(false,TEXT("gateway_timeout"));return;}
+            WeakThis->CompleteRequest(Response, bWasSuccessful, Callback);
         });
-    if(!Request->ProcessRequest()){ActiveHttp.Remove(Request);Callback.ExecuteIfBound(false,TEXT("无法启动 AI 请求。"));}
+    if(!Request->ProcessRequest() && ActiveHttp.Remove(Request))
+    {
+        if(Scope)Scope->Requests.Remove(Request);
+        Callback.ExecuteIfBound(false,TEXT("gateway_network"));
+    }
 }
 
 void UDialogueAIServiceSubsystem::RequestNpcDialogue(
@@ -163,7 +182,7 @@ void UDialogueAIServiceSubsystem::RequestReviewedNpcMessages(FName PersonaId,con
     Gate->CommissionFacts=CommissionFacts;
     Gate->PurposeFallback=PurposeFallback;Gate->FallbackFact=TEXT("task.purpose");Gate->AllowedFacts=Allowed;if(Gate->AllowedFacts.IsEmpty())Gate->AllowedFacts.Add(TEXT("task.purpose"));
     Gate->bStructured=true;Gate->bEnglish=DialogueOutputLanguage::English();Gate->Messages[0].Content+=AlchemyDialogueKnowledge::GenerationRules();
-    Gate->Scope=MakeShared<FDialogueRequestScope>();Gate->Scope->Deadline=FPlatformTime::Seconds()+45.;
+    Gate->Scope=MakeShared<FDialogueRequestScope>();Gate->Scope->Deadline=FPlatformTime::Seconds()+DialogueGatewayPolicy::NpcTurnSeconds;
     for(int32 I=Messages.Num()-1;I>=0;--I)if(Messages[I].Role==TEXT("user")){Gate->PlayerText=Messages[I].Content;break;}
     NpcReplyGates.Add(Gate);Gate->Send();
 }
@@ -219,17 +238,17 @@ void UDialogueAIServiceSubsystem::CompleteRequest(
     const bool bWasSuccessful,
     FDialogueAICompletion Callback) const
 {
-    if (!bWasSuccessful || !Response.IsValid())
+    // Never propagate the provider's raw error body to game state or Slate.
+    // Some platforms also set bWasSuccessful=false for HTTP errors.
+    const int32 Status=Response.IsValid()?Response->GetResponseCode():0;
+    if(Status>=300 && Status<=599)
     {
-        Callback.ExecuteIfBound(false, TEXT("DeepSeek 请求失败或没有响应。"));
+        Callback.ExecuteIfBound(false,FString::Printf(TEXT("gateway_http_%d"),Status));
         return;
     }
-
-    if (Response->GetResponseCode() < 200 || Response->GetResponseCode() >= 300)
+    if (!bWasSuccessful || Status<200 || Status>=300)
     {
-        Callback.ExecuteIfBound(
-            false,
-            FString::Printf(TEXT("DeepSeek API 报错 [%d]: %s"), Response->GetResponseCode(), *Response->GetContentAsString()));
+        Callback.ExecuteIfBound(false,TEXT("gateway_network"));
         return;
     }
 
@@ -237,7 +256,7 @@ void UDialogueAIServiceSubsystem::CompleteRequest(
     const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Response->GetContentAsString());
     if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
     {
-        Callback.ExecuteIfBound(false, TEXT("DeepSeek 返回内容不是合法 JSON。"));
+        Callback.ExecuteIfBound(false, TEXT("gateway_invalid_json"));
         return;
     }
 
@@ -245,7 +264,7 @@ void UDialogueAIServiceSubsystem::CompleteRequest(
     if (!Root->TryGetArrayField(TEXT("choices"), Choices) || !Choices || Choices->Num() == 0 ||
         !(*Choices)[0].IsValid() || (*Choices)[0]->Type != EJson::Object)
     {
-        Callback.ExecuteIfBound(false, TEXT("DeepSeek 返回中没有 choices。"));
+        Callback.ExecuteIfBound(false, TEXT("gateway_invalid_response"));
         return;
     }
 
@@ -255,14 +274,14 @@ void UDialogueAIServiceSubsystem::CompleteRequest(
     if (!ChoiceObject.IsValid() || !ChoiceObject->TryGetObjectField(TEXT("message"), MessageObject) ||
         !MessageObject || !MessageObject->IsValid())
     {
-        Callback.ExecuteIfBound(false, TEXT("DeepSeek 返回中没有 message。"));
+        Callback.ExecuteIfBound(false, TEXT("gateway_invalid_response"));
         return;
     }
 
     FString Content;
     if (!(*MessageObject)->TryGetStringField(TEXT("content"), Content))
     {
-        Callback.ExecuteIfBound(false, TEXT("DeepSeek 返回中没有 content。"));
+        Callback.ExecuteIfBound(false, TEXT("gateway_invalid_response"));
         return;
     }
 

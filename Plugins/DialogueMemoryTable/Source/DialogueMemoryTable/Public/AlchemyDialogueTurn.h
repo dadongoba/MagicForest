@@ -3,8 +3,10 @@
 #include "AlchemyDialogueTurn.generated.h"
 
 class IHttpRequest;
+enum class EDialogueRequestStage : uint8 { Other,Analysis,Generation,Review };
 struct DIALOGUEMEMORYTABLE_API FDialogueRequestScope
 {
+ EDialogueRequestStage Stage=EDialogueRequestStage::Other;
  bool bCancelled=false;
  double Deadline=0;
  int32 Calls=0;

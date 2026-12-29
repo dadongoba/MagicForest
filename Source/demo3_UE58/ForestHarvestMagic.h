@@ -189,12 +189,10 @@ private:
  {
   TWeakObjectPtr<AActor> Actor;
   TWeakObjectPtr<UStaticMeshComponent> Mushroom;
-  TWeakObjectPtr<USkeletalMeshComponent> Book;
   FVector Origin;
+  FVector PivotOffset;
   FVector Scale;
-  EAlchemyElement Element;
   float Age=0;
-  bool bBurst=false;
  };
  TArray<FVisual> Visuals;
  TMap<TWeakObjectPtr<UStaticMeshComponent>,bool> MushroomVisibility;

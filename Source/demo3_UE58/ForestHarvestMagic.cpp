@@ -29,10 +29,6 @@
 #include "DialogueAIServiceSubsystem.h"
 #include "Components/InputComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Components/SkeletalMeshComponent.h"
-#include "Materials/MaterialInstanceDynamic.h"
-#include "Animation/AnimSequence.h"
-#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Particles/ParticleSystem.h"
 #include "Particles/ParticleSystemComponent.h"
@@ -100,8 +96,6 @@ namespace HarvestMagic
   Name.ReplaceInline(TEXT("_Small_Group_"),TEXT("_Small_"));return Name;
  }
  const TCHAR* Slot=TEXT("ForestMagicItemLedger");
- const TCHAR* BookMesh=TEXT("/Game/MimicBookCharacter/Character/Mesh/SK_Mimic-book.SK_Mimic-book");
- UAnimSequence* Anim(const TCHAR* Name){return LoadObject<UAnimSequence>(nullptr,*(FString(TEXT("/Game/MimicBookCharacter/Animations/"))+Name+TEXT(".")+Name));}
  UNiagaraComponent* FX(UWorld* World,const TCHAR* Name,const FVector& Location,float Scale)
  {
   const FString Path=FString(TEXT("/Game/Biomes/PNB_Enchanted_Forest/FX/"))+Name+TEXT(".")+Name;
@@ -289,6 +283,20 @@ void UForestHarvestMagic::RefreshFieldUI()
    if(Hint.StartsWith(TEXT("E ")) || Hint.StartsWith(TEXT("Q ")) || Hint.Contains(TEXT("按 E")))
    {
     if(Context.IsEmpty())Context=Hint;
+    else if(View && !HideForMenu && !View->ActionBusy())
+    {
+     // Nearby characters own E. Q still opens the actual gathering target,
+     // so keep its hint without advertising a conflicting E action.
+     if(const auto* Target=Regions->TalkTarget(Cast<ACharacter>(Pawn),View->bSwimming))
+     {
+      Context+=Target->bWaterShell?
+       ForestLanguage::Pick(TEXT("\nQ 与漂浮贝壳交谈"),TEXT("\nQ Talk to the floating shell")):
+       Target->Element==EAlchemyElement::Fire?
+        ForestLanguage::Pick(TEXT("\nQ 与火纹蘑菇交谈"),TEXT("\nQ Talk to the fire mushroom")):
+        ForestLanguage::Pick(TEXT("\nQ 与风息蘑菇交谈"),TEXT("\nQ Talk to the wind mushroom"));
+      if(!HasBagSpace())Context+=ForestLanguage::Pick(TEXT(" · 背包已满"),TEXT(" · Bag full"));
+     }
+    }
    }
    else Task=Hint;
    if(View->bCanClimb)Context=ForestLanguage::Pick(TEXT("靠近可攀爬面 · 按 F 抓附（可提前按）\n"),TEXT("Near a climbable surface · F to grab (can be pressed early)\n"))+Context;
@@ -562,17 +570,54 @@ void UForestHarvestMagic::ShowResult(const FForestMagicItem& I)
 }
 void UForestHarvestMagic::BeginVisual(const FString& Source,EAlchemyElement Element)
 {
- auto* PC=Player.Get();if(!PC)return;UStaticMeshComponent* Original=JustHarvested.FindRef(HarvestMagic::BaseMushroom(Source)).Get();JustHarvested.Remove(HarvestMagic::BaseMushroom(Source));
- if(!Original)return;FActorSpawnParameters Params;Params.ObjectFlags|=RF_Transient;auto* A=GetWorld()->SpawnActor<AActor>(AActor::StaticClass(),Original->GetComponentLocation(),FRotator::ZeroRotator,Params);if(!A)return;A->Tags.Add(TEXT("ForestHarvestVisual"));
- auto* Mushroom=NewObject<UStaticMeshComponent>(A);A->SetRootComponent(Mushroom);Mushroom->SetStaticMesh(Original->GetStaticMesh());for(int J=0;J<Original->GetNumMaterials();++J)Mushroom->SetMaterial(J,Original->GetMaterial(J));Mushroom->SetCollisionEnabled(ECollisionEnabled::NoCollision);Mushroom->RegisterComponent();Mushroom->SetWorldTransform(Original->GetComponentTransform());
- auto* Book=NewObject<USkeletalMeshComponent>(A);Book->SetupAttachment(Mushroom);Book->SetSkeletalMeshAsset(LoadObject<USkeletalMesh>(nullptr,HarvestMagic::BookMesh));Book->SetCollisionEnabled(ECollisionEnabled::NoCollision);Book->RegisterComponent();Book->SetWorldScale3D(FVector(.35));Book->PlayAnimation(HarvestMagic::Anim(TEXT("Mimic-book_Open_Anim")),false);FLinearColor Color=Element==EAlchemyElement::Fire?FLinearColor(3,.3,.04):Element==EAlchemyElement::Wind?FLinearColor(.3,2,1):FLinearColor(.1,.5,3);for(int J=0;J<Book->GetNumMaterials();++J)if(auto* MID=Book->CreateDynamicMaterialInstance(J)){MID->SetVectorParameterValue(TEXT("EmissionColor"),Color);MID->SetScalarParameterValue(TEXT("EmissionPower"),4);}
- FVisual V;V.Actor=A;V.Mushroom=Mushroom;V.Book=Book;V.Origin=Original->GetComponentLocation();V.Scale=Original->GetComponentScale();V.Element=Element;Visuals.Add(V);
+ const FString Key=HarvestMagic::BaseMushroom(Source);
+ UStaticMeshComponent* Original=JustHarvested.FindRef(Key).Get();JustHarvested.Remove(Key);
+ if(!IsValid(Original) || !Original->GetStaticMesh())return;
+ // The real resource has already been granted. Animate a non-interactive copy
+ // at the same position so a second input cannot harvest it twice.
+ const FVector Centre=Original->Bounds.Origin;
+ const auto* Effect=Element==EAlchemyElement::Water?TEXT("FXS_Water_Splash_01"):
+  Element==EAlchemyElement::Wind?TEXT("FXS_Leaves_01"):TEXT("FXS_Sparkles");
+ if(auto* F=HarvestMagic::FX(GetWorld(),Effect,Centre,.12f))
+ {
+  FTimerHandle Handle;TWeakObjectPtr<UNiagaraComponent> Weak=F;
+  GetWorld()->GetTimerManager().SetTimer(Handle,[Weak](){if(Weak.IsValid())Weak->Deactivate();},.55f,false);
+ }
+ if(Element==EAlchemyElement::Fire)
+ {
+  auto* System=LoadObject<UParticleSystem>(nullptr,TEXT("/Game/Witch_House/Demo/StarterContent/Particles/P_Sparks.P_Sparks"));
+  if(auto* Sparks=System?UGameplayStatics::SpawnEmitterAtLocation(GetWorld(),System,Centre,FRotator::ZeroRotator,FVector(.12)):nullptr)
+  {
+   FTimerHandle Timer;TWeakObjectPtr<UParticleSystemComponent> Weak=Sparks;
+   GetWorld()->GetTimerManager().SetTimer(Timer,[Weak](){if(Weak.IsValid())Weak->DeactivateSystem();},.45f,false);
+  }
+ }
+ FActorSpawnParameters Params;Params.ObjectFlags|=RF_Transient;
+ auto* A=GetWorld()->SpawnActor<AActor>(AActor::StaticClass(),Centre,FRotator::ZeroRotator,Params);
+ if(!A)return;
+ A->Tags.Add(TEXT("ForestHarvestVisual"));A->SetActorEnableCollision(false);
+ auto* Copy=NewObject<UStaticMeshComponent>(A);A->SetRootComponent(Copy);
+ Copy->SetMobility(EComponentMobility::Movable);Copy->SetStaticMesh(Original->GetStaticMesh());
+ for(int32 J=0;J<Original->GetNumMaterials();++J)Copy->SetMaterial(J,Original->GetMaterial(J));
+ Copy->SetCollisionEnabled(ECollisionEnabled::NoCollision);Copy->SetCanEverAffectNavigation(false);
+ Copy->SetWorldTransform(Original->GetComponentTransform());Copy->RegisterComponent();
+ FVisual V;V.Actor=A;V.Mushroom=Copy;V.Origin=Centre;V.Scale=Original->GetComponentScale();
+ V.PivotOffset=Original->GetComponentLocation()-Centre;Visuals.Add(V);
 }
 void UForestHarvestMagic::UpdateVisuals(float DT)
 {
- for(int J=Visuals.Num()-1;J>=0;--J){auto& V=Visuals[J];V.Age+=DT;if(!V.Actor.IsValid()){Visuals.RemoveAt(J);continue;}auto* M=V.Mushroom.Get();auto* Book=V.Book.Get();float T=FMath::Clamp((V.Age-.4f)/1.3f,0.f,1.f);if(M){M->SetWorldLocation(V.Origin+FVector(0,0,50*FMath::Clamp(V.Age/.5f,0.f,1.f)));M->SetWorldScale3D(V.Scale*FMath::Max(.001f,1-T));if(T>=1)M->SetVisibility(false,false);}if(Book){Book->SetWorldLocation(V.Origin+FVector(45*FMath::Cos(V.Age*2),45*FMath::Sin(V.Age*2),80));Book->SetWorldScale3D(FVector(.35));Book->SetWorldRotation(FRotator(0,V.Age*50,0));}
- if(V.Age>=1.7f && !V.bBurst){V.bBurst=true;if(Book)Book->PlayAnimation(HarvestMagic::Anim(TEXT("Mimic-book_Unfold_Anim")),false);auto* F=HarvestMagic::FX(GetWorld(),V.Element==EAlchemyElement::Water?TEXT("FXS_Water_Splash_01"):V.Element==EAlchemyElement::Wind?TEXT("FXS_Leaves_01"):TEXT("FXS_Sparkles"),V.Origin+FVector(0,0,85),.12);if(F){F->SetAutoDestroy(true);FTimerHandle Handle;TWeakObjectPtr<UNiagaraComponent> Weak=F;GetWorld()->GetTimerManager().SetTimer(Handle,[Weak](){if(Weak.IsValid())Weak->Deactivate();},1.2f,false);}if(V.Element==EAlchemyElement::Fire){auto* Sparks=UGameplayStatics::SpawnEmitterAtLocation(GetWorld(),LoadObject<UParticleSystem>(nullptr,TEXT("/Game/Witch_House/Demo/StarterContent/Particles/P_Sparks.P_Sparks")),V.Origin+FVector(0,0,85),FRotator::ZeroRotator,FVector(.12));if(Sparks){FTimerHandle H;TWeakObjectPtr<UParticleSystemComponent> Weak=Sparks;GetWorld()->GetTimerManager().SetTimer(H,[Weak](){if(Weak.IsValid())Weak->DeactivateSystem();},1.f,false);}}}
- if(V.Age>3){V.Actor->Destroy();Visuals.RemoveAt(J);}
+ for(int32 J=Visuals.Num()-1;J>=0;--J)
+ {
+  auto& V=Visuals[J];V.Age+=DT;
+  if(!V.Actor.IsValid() || !V.Mushroom.IsValid() || V.Age>=.48f)
+  {
+   if(V.Actor.IsValid())V.Actor->Destroy();
+   Visuals.RemoveAtSwap(J);continue;
+  }
+  const float Scale=1.f-FMath::SmoothStep(.04f,.48f,V.Age);
+  // Scale about the visible centre, including meshes with an offset pivot.
+  V.Mushroom->SetWorldScale3D(V.Scale*Scale);
+  V.Mushroom->SetWorldLocation(V.Origin+V.PivotOffset*Scale);
  }
 }
 void UForestHarvestMagic::Tick(float DT)

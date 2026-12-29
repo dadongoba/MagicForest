@@ -35,6 +35,7 @@
 namespace ForestWhisper
 {
 static FString L(const TCHAR* Zh,const TCHAR* En){return ForestLanguage::Pick(Zh,En);}
+static float PanelWidth(const ForestFieldLayout::FMetrics& M){return FMath::Min(812.f,M.Width-64.f);}
 static FString Element(EAlchemyElement E){return E==EAlchemyElement::Fire?TEXT("fire"):E==EAlchemyElement::Wind?TEXT("wind"):TEXT("water");}
 static FString VoiceOf(const AForestElementResource& R)
 {
@@ -167,7 +168,7 @@ void UForestWhisperWidget::NativeTick(const FGeometry& G,float Delta)
  if(Frame && Size.X>0 && Size.Y>0)
  {
   const auto M=ForestFieldLayout::Measure(Size.X,Size.Y);
-  Frame->SetWidthOverride(FMath::Min(812.f,M.Width-64.f));
+  Frame->SetWidthOverride(ForestWhisper::PanelWidth(M));
   TranscriptBox->SetMaxDesiredHeight(FMath::Clamp(M.Height*.29f,132.f,272.f));
  }
 }
@@ -188,10 +189,22 @@ FString UForestWhisperWidget::SelectedName() const
 namespace ForestWhisper
 {
 static const FLinearColor Cream=ForestField::Ivory,Gold=ForestField::Gold,Soft=ForestField::Soft;
-static TSharedRef<STextBlock> Label(const FString& S,int32 Size,FLinearColor Color)
+// Slate's automatic wrapping can reuse the previous label's narrow width.
+// Derive each line from the panel instead, reserving scrollbar and slot padding.
+static TAttribute<float> ProseWidth(UForestWhisperWidget* Widget,float Inset)
 {
- return SNew(STextBlock).Text(FText::FromString(S)).Font(ForestField::Font(Size)).ColorAndOpacity(Color)
-  .AutoWrapText(true).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
+ return TAttribute<float>::CreateLambda([Weak=TWeakObjectPtr<UForestWhisperWidget>(Widget),Inset](){
+  const auto* W=Weak.Get();
+  if(!W)return 812.f-Inset;
+  const auto Size=W->GetCachedGeometry().GetLocalSize();
+  const float Width=Size.X>0 && Size.Y>0?PanelWidth(ForestFieldLayout::Measure(Size.X,Size.Y)):812.f;
+  return FMath::Max(1.f,Width-Inset);
+ });
+}
+static TSharedRef<STextBlock> Label(const FString& S,int32 Size,FLinearColor Color,TAttribute<float> WrapWidth)
+{
+ return SNew(STextBlock).Text(FText::FromString(S.TrimStartAndEnd())).Font(ForestField::Font(Size)).ColorAndOpacity(Color)
+  .AutoWrapText(false).WrapTextAt(WrapWidth).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
 }
 static const FEditableTextBoxStyle& AskStyle()
 {
@@ -206,7 +219,7 @@ static const FEditableTextBoxStyle& AskStyle()
  }();
  return Style;
 }
-static TSharedRef<SButton> Button(const FString& S,FOnClicked Fn,bool Primary=false)
+static TSharedRef<SButton> Button(const FString& S,FOnClicked Fn,bool Primary=false,TAttribute<float> WrapWidth=0.f)
 {
  static const auto Make=[](bool Bright){
   FButtonStyle R;
@@ -219,7 +232,7 @@ static TSharedRef<SButton> Button(const FString& S,FOnClicked Fn,bool Primary=fa
  static const FButtonStyle PrimaryStyle=Make(true),SecondaryStyle=Make(false);
  return SNew(SButton).ButtonStyle(Primary?&PrimaryStyle:&SecondaryStyle).Cursor(EMouseCursor::Hand)
   .ContentPadding(FMargin(15,8)).HAlign(HAlign_Center).VAlign(VAlign_Center)
-  .OnClicked(Fn)[Label(S,20,Primary?ForestField::Color(TEXT("102924")):Cream)];
+  .OnClicked(Fn)[Label(S,20,Primary?ForestField::Color(TEXT("102924")):Cream,WrapWidth)];
 }
 }
 TSharedRef<SWidget> UForestWhisperWidget::RebuildWidget()
@@ -253,9 +266,10 @@ TSharedRef<SWidget> UForestWhisperWidget::RebuildWidget()
       +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SAssignNew(Counter,STextBlock).Font(Font(19)).ColorAndOpacity(Soft)]]
      +SVerticalBox::Slot().AutoHeight().Padding(0,12)
      [SAssignNew(TranscriptBox,SBox).MaxDesiredHeight(216)[SAssignNew(Transcript,SScrollBox)
-       +SScrollBox::Slot()[SAssignNew(Body,SVerticalBox)]]]
+       +SScrollBox::Slot().HAlign(HAlign_Fill)[SAssignNew(Body,SVerticalBox)]]]
      +SVerticalBox::Slot().AutoHeight()
-     [SAssignNew(ReferenceLabel,STextBlock).Font(Font(19)).ColorAndOpacity(Gold).AutoWrapText(true)]
+     [SAssignNew(ReferenceLabel,STextBlock).Font(Font(19)).ColorAndOpacity(Gold)
+      .AutoWrapText(false).WrapTextAt(ProseWidth(this,4.f)).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)]
      +SVerticalBox::Slot().AutoHeight().Padding(0,6)
      [SNew(SBox).HeightOverride(54).Visibility_Lambda([this](){
        return !bClosed && !bSelecting && Bag.IsValid() && Log().Answers.Num()<Limit?EVisibility::Visible:EVisibility::Collapsed;
@@ -281,9 +295,9 @@ void UForestWhisperWidget::ShowItems()
  int32 Found=0;
  auto Row=[this](FString Key,FString Name)
  {
-  Body->AddSlot().AutoHeight().Padding(0,2)[ForestWhisper::Button(Name,FOnClicked::CreateLambda([this,Key](){
+  Body->AddSlot().AutoHeight().HAlign(HAlign_Fill).Padding(0,2)[ForestWhisper::Button(Name,FOnClicked::CreateLambda([this,Key](){
    ChoiceKey=Key;bSelecting=false;Feedback.Reset();Redraw();FocusEntry();return FReply::Handled();
-  }))];
+  }),false,ProseWidth(this,60.f))];
  };
  Row({},L(TEXT("收起小物，返回交谈"),TEXT("Put away item and return")));
  for(const auto& Pair:Inventory)
@@ -295,7 +309,7 @@ void UForestWhisperWidget::ShowItems()
  }
  Body->AddSlot().AutoHeight().Padding(0,7)[Label(Found?
   L(TEXT("只展示同元素的小物，不会消耗。"),TEXT("Only matching items are shown. You keep the item.")):
-  L(TEXT("还没有同元素的小物。空着手也能问它擅长做什么。"),TEXT("No matching items yet. You can still ask what it can do.")),19,Soft)];
+  L(TEXT("还没有同元素的小物。空着手也能问它擅长做什么。"),TEXT("No matching items yet. You can still ask what it can do.")),19,Soft,ProseWidth(this,36.f))];
 }
 void UForestWhisperWidget::Redraw()
 {
@@ -307,7 +321,8 @@ void UForestWhisperWidget::Redraw()
  Counter->SetText(FText::FromString(FString::Format(*L(TEXT("还会回答 {0} 次"),TEXT("Replies left  {0}")),{Left})));
  Body->ClearChildren();
  auto Line=[this](const FString& Text,FLinearColor Color,int32 Size){
-  if(!Text.IsEmpty())Body->AddSlot().AutoHeight().Padding(0,3,10,3)[ForestWhisper::Label(Text,Size+5,Color)];
+  if(!Text.TrimStartAndEnd().IsEmpty())Body->AddSlot().AutoHeight().HAlign(HAlign_Fill).Padding(0,3,10,3)
+   [ForestWhisper::Label(Text,Size+5,Color,ForestWhisper::ProseWidth(this,36.f))];
  };
  Entry->SetEnabled(!Scope && Left>0 && !bSelecting);
  ReferenceLabel->SetVisibility(EVisibility::Collapsed);

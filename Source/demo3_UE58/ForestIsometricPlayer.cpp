@@ -378,6 +378,7 @@ void UForestIsometricPlayer::TickComponent(float DT,ELevelTick Type,FActorCompon
   ScanDelay=1;Mushrooms.Reset();OverheadMeshes.Reset();
   for(TActorIterator<AActor> It(GetWorld());It;++It)
   {
+   if(It->ActorHasTag(TEXT("ForestHarvestVisual")))continue;
    TArray<UStaticMeshComponent*> Parts;It->GetComponents(Parts);
    for(auto* M:Parts)if(M->GetStaticMesh())
    {
@@ -644,5 +645,5 @@ void UForestIsometricPlayer::UpdateSwimming(float DT)
  FVector SurfacePosition=C->GetActorLocation();
  SurfacePosition.Z=FMath::FInterpTo(SurfacePosition.Z,SurfaceZ-15.f,DT,10.f);
  C->SetActorLocation(SurfacePosition,true);
- if(!bGathering)if(auto* Anim=C->GetMesh()->GetSingleNodeInstance())Anim->SetPlayRate(FMath::Lerp(.65f,1.f,FMath::Clamp(C->GetVelocity().Size2D()/SwimSpeed,0.f,1.f)));
+ if(auto* Anim=C->GetMesh()->GetSingleNodeInstance())Anim->SetPlayRate(FMath::Lerp(.65f,1.f,FMath::Clamp(C->GetVelocity().Size2D()/SwimSpeed,0.f,1.f)));
 }

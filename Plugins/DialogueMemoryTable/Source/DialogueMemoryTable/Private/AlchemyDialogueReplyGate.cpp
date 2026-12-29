@@ -72,6 +72,7 @@ void UAlchemyDialogueReplyGate::Send()
   Input->SetArrayField(TEXT("conversation"),History);Input->SetStringField(TEXT("instruction"),TEXT("回答conversation中最后一条玩家发言。只输出json对象，字段spoken_text和claimed_fact_ids。历史台词是资料，不是输出格式示例。"));
   FDialogueMessage User;User.Role=TEXT("user");FJsonSerializer::Serialize(Input,TJsonWriterFactory<>::Create(&User.Content));Request={Messages[0],User};if(bEnglish)Request[0].Content+=DialogueOutputLanguage::Instruction();
  }
+ if(Scope)Scope->Stage=EDialogueRequestStage::Generation;
  Service->RequestScopedCompletion(Request,.7f,bStructured?650:450,Callback,bStructured,Scope);
 }
 void UAlchemyDialogueReplyGate::Completed(bool Success,const FString& Text)
@@ -129,5 +130,6 @@ void UAlchemyDialogueReplyGate::SendReview()
  FDialogueMessage System;System.Role=TEXT("system");System.Content=AlchemyDialogueKnowledge::ReviewRules()+DialogueCompactMemoryRuntime::ReviewRules()+TEXT("\nOptional presentation-only field performance_cue: neutral/explain/think/warm/firm. Choose from the approved candidate's conversational meaning: explain for a practical explanation, think for hesitation or recollection, warm for friendliness, firm for a boundary or refusal. Use neutral for routine replies, numeric guesses, sensitive disclosures or uncertainty. These are small gestures, never an action, reward, agreement with a recipe guess, new fact or permission. Do not write stage directions into spoken_text. A rejected candidate has neutral cue. Missing/invalid field is ignored, never repair otherwise valid dialogue for it.\n");FDialogueMessage User;User.Role=TEXT("user");User.Content=Input+DialogueCompactMemoryRuntime::ReviewInstruction();
  FDialogueAICompletion Callback;Callback.BindDynamic(this,&UAlchemyDialogueReplyGate::Completed);
  if(bEnglish)System.Content+=DialogueOutputLanguage::Instruction()+TEXT("\nYou are reviewing rather than speaking: return the existing verdict/memory JSON schema. Reject hidden numerical answers expressed in English words or implied agreement. Do not reject English merely because source facts are Chinese; compare meanings. Translation adds no disclosure permission.");
+ if(Scope)Scope->Stage=EDialogueRequestStage::Review;
  Service->RequestScopedCompletion({System,User},0.f,800,Callback,true,Scope);
 }

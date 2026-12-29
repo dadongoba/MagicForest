@@ -94,15 +94,27 @@ TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
 {
  using namespace ForestBag;
  auto Prompt=Type(20,Gold,Pick(TEXT("已收入背包"),TEXT("Added to your bag")));
- ItemName=Type(44,Ivory);Attribute=Type(24,Gold);Text=Copy(TEXT(""),23);
- Text->SetWrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
- // The icon, name and two shortcuts reproduce the receipt in the field preview.
- // Long English names wrap alongside the element rather than shrinking the body.
- auto Title=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(18,3));
- ItemName->SetAutoWrapText(true);
- ItemName->SetWrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
- Title->AddSlot().VAlign(VAlign_Center)[ItemName.ToSharedRef()];
- Title->AddSlot().VAlign(VAlign_Center)
+ const auto IconSize=[this](){return FMath::Clamp(Layout.Width*.16f,108.f,242.f);};
+ const auto Gap=[this](){return Layout.Width<900.f?14.f:46.f;};
+ const auto ReceiptWidth=[this](){return FMath::Min(1536.f,Layout.Width-Layout.Margin*2.f);};
+ // Derive wrapping from the stable panel, not the previous desired width of
+ // an item that may have been only one word before its name arrived.
+ const auto ProseWidth=[this,ReceiptWidth,IconSize,Gap](){
+  const float Commands=Layout.Width<1100.f?0.f:260.f;
+  return FMath::Max(360.f,ReceiptWidth()-IconSize()-Gap()-Commands-26.f);
+ };
+ ItemName=Type(44,Ivory);Attribute=Type(24,Gold);Text=Type(23,Ivory);
+ ItemName->SetWrapTextAt(TAttribute<float>::CreateLambda([ProseWidth](){return ProseWidth()-184.f;}));
+ Text->SetWrapTextAt(TAttribute<float>::CreateLambda(ProseWidth));
+ for(const auto& Line:{ItemName,Text})
+ {
+  Line->SetAutoWrapText(false);
+  Line->SetWrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
+  Line->SetApplyLineHeightToBottomLine(false);
+ }
+ auto Title=SNew(SHorizontalBox);
+ Title->AddSlot().AutoWidth().VAlign(VAlign_Center)[ItemName.ToSharedRef()];
+ Title->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(18,0,0,0)
   [SNew(SHorizontalBox)
    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
     [SNew(SBox).WidthOverride(20).HeightOverride(24)
@@ -123,7 +135,6 @@ TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
    +SHorizontalBox::Slot().AutoWidth().Padding(10,0,0,0).VAlign(VAlign_Center)
     [Type(19,Ivory,Bag?Pick(TEXT("查看背包"),TEXT("Open bag")):Pick(TEXT("继续采集"),TEXT("Keep gathering")))];
  };
- const auto IconSize=[this](){return FMath::Clamp(Layout.Width*.16f,108.f,242.f);};
  return SNew(SDPIScaler).DPIScale_Lambda([this](){return Layout.Scale;})
   [SNew(SOverlay)
    +SOverlay::Slot().VAlign(VAlign_Bottom)
@@ -131,12 +142,12 @@ TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
      +SOverlay::Slot()[SNew(SWash).Kind(EWash::Dialogue)]
      +SOverlay::Slot().HAlign(HAlign_Center).Padding(18,64,18,40)
       [SAssignNew(Frame,SBox).Tag(TEXT("ForestHarvestReceipt"))
-       .WidthOverride_Lambda([this](){return FMath::Min(1536.f,Layout.Width-Layout.Margin*2.f);})
+       .WidthOverride_Lambda(ReceiptWidth)
        [SNew(SVerticalBox)
         +SVerticalBox::Slot().AutoHeight()
          [SNew(SHorizontalBox)
           +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-           .Padding(TAttribute<FMargin>::CreateLambda([this](){return FMargin(0,0,Layout.Width<900?14.f:46.f,0);}))
+           .Padding(TAttribute<FMargin>::CreateLambda([Gap](){return FMargin(0,0,Gap(),0);}))
            [SNew(SBox).WidthOverride_Lambda(IconSize).HeightOverride_Lambda(IconSize)
             [SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
              [Ring(SAssignNew(ElementImage,SBox),242)]]]

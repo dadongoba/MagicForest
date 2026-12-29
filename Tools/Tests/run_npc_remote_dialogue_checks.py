@@ -14,8 +14,11 @@ def main():
  p=argparse.ArgumentParser();p.add_argument('--gateway-config',type=Path);p.add_argument('--output',type=Path,required=True);p.add_argument('--offline',action='store_true');p.add_argument('--case',action='append');p.add_argument('--no-audit',action='store_true');p.add_argument('--english',action='store_true');a=p.parse_args()
  cfg=json.loads(a.gateway_config.read_text()) if a.gateway_config else {}
  key=os.getenv('FOREST_DIALOGUE_API_KEY') or cfg.get('api_key') or cfg.get('apiKey')
- base=(os.getenv('FOREST_DIALOGUE_BASE_URL') or cfg.get('base_url') or 'https://api.deepseek.com/v1').rstrip('/')
- model=os.getenv('FOREST_DIALOGUE_MODEL') or cfg.get('model') or 'deepseek-chat'
+ base=(os.getenv('FOREST_DIALOGUE_BASE_URL') or cfg.get('base_url') or 'https://api.deepseek.com').strip().rstrip('/').removesuffix('/chat/completions').rstrip('/')
+ official=base.lower() in ('https://api.deepseek.com','https://api.deepseek.com/v1')
+ if official:base='https://api.deepseek.com'
+ model=(os.getenv('FOREST_DIALOGUE_MODEL') or cfg.get('model') or 'deepseek-chat').strip()
+ if official and model.lower() in ('','deepseek-chat','deepseek-reasoner'):model='deepseek-flash'
  assert base.startswith('https://')
  native=NativePolicy();host=FactHost(native)
  rules={k:native.call('rules',k) for k in ['analysis','review','generation']}
@@ -38,9 +41,11 @@ def main():
   if scope is not None:
    if scope['calls']>=6:raise ValueError('turn_request_budget')
    scope['calls']+=1
-  left=35 if deadline is None else min(35,deadline-time.monotonic())
+  left=35 if deadline is None else min(50,deadline-time.monotonic())
   if left<=0:raise TimeoutError('turn_deadline')
   payload=dict(model=model,messages=messages,temperature=temperature,max_tokens=tokens,response_format={'type':'json_object'})
+  if official and model.lower() in ('deepseek-flash','deepseek-v4-flash','deepseek-v4-flash-vision-exp','deepseek-v4-pro'):
+   payload['thinking']={'type':'disabled'}
   req=urllib.request.Request(base+'/chat/completions',data=json.dumps(payload,ensure_ascii=False).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+key},method='POST')
   with urllib.request.urlopen(req,timeout=left,context=ssl.create_default_context()) as response:body=json.load(response)
   choice=body['choices'][0]
@@ -64,7 +69,8 @@ def main():
   report.update(complete=True,passed=True,live_turn_count=0);save();print('Offline request contracts passed; no online calls');native.close();return 0
  if not key:
   report.update(complete=True,passed=False,error='credential_unavailable',live_turn_count=0);save();native.close();return 2
- try:chat('只输出json对象：{"ok":true}。',{'probe':True},tokens=40)
+ try:
+  if chat('只输出json对象：{"ok":true}。',{'probe':True},tokens=128).get('ok') is not True:raise ValueError('probe_failed')
  except Exception as e:
   report.update(complete=True,passed=False,error_type=type(e).__name__,http_status=e.code if isinstance(e,urllib.error.HTTPError) else None,live_turn_count=0);save();native.close();return 2
 
@@ -72,7 +78,7 @@ def main():
   entry=host.entries[idx];who=entry['persona'];history=[];known=[];layer=1;accepted=False;turns=[];offer=None
   try:
    for question in questions:
-    started=time.monotonic();deadline=started+45;scope=dict(calls=0,format_used=False);calls=0
+    started=time.monotonic();deadline=started+75;scope=dict(calls=0,format_used=False);calls=0
     presentation=question.startswith('[展示物品]')
     history.append(dict(role='user',content=question));window=history[-8:]
     evidence=([offer] if offer and offer not in window else [])+window
@@ -81,7 +87,7 @@ def main():
     plan={};valid=False;analysis_attempts=[]
     for attempt in range(2):
      data['format_retry']=bool(attempt)
-     try:plan=chat(rules['analysis'],data,tokens=850,deadline=deadline,scope=scope)
+     try:plan=chat(rules['analysis'],data,tokens=1150,deadline=deadline,scope=scope)
      except (ValueError,json.JSONDecodeError) as error:
       if str(error) not in ['response_empty','response_truncated'] and not isinstance(error,json.JSONDecodeError):raise
       plan={}
@@ -135,13 +141,13 @@ def main():
      decision=dict(code='invalid_claims',span=clean,reason='仅使用允许的事实和正确json结构')
      if draft['local_pass']:
       review_data=dict(speaker_contract=messages[0]['content'].replace(rules['generation'],''),player_message=question,candidate=clean,task_catalog_validation_only=host.catalog(idx,layer),allowed_fact_ids=allowed,claimed_fact_ids=claims,recent_messages=window,format_retry=scope['format_used'])
-      try:decision=chat(rules['review'],review_data,tokens=500,deadline=deadline,scope=scope)
+      try:decision=chat(rules['review'],review_data,tokens=800,deadline=deadline,scope=scope)
       except (ValueError,json.JSONDecodeError) as error:
        if str(error)=='turn_request_budget':break
        if str(error) not in ['response_empty','response_truncated'] and not isinstance(error,json.JSONDecodeError):raise
        if not scope['format_used']:
         scope['format_used']=True;review_data['format_retry']=True
-        try:decision=chat(rules['review'],review_data,tokens=500,deadline=deadline,scope=scope)
+        try:decision=chat(rules['review'],review_data,tokens=800,deadline=deadline,scope=scope)
         except (ValueError,json.JSONDecodeError):break
        else:break
       calls=scope['calls'];draft['review']=decision

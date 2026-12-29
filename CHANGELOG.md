@@ -2,6 +2,16 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-29-09 采集物原地消失、英文换行与 NPC 请求
+
+基于 622cbe2，前置批次 2026-12-29-08。上一批已推至 main。
+
+- 修改 Source/demo3_UE58/ 下的 ForestPlayerActions.cpp、ForestIsometricPlayer.cpp、ForestIsometricPlayer.h、ForestHarvestMagic.cpp、ForestHarvestMagic.h、ForestInventoryUI.cpp 和 ForestWhisperWidget.cpp。角色保持待机或游泳，目标先高亮，成功后只在目标处播放粒子，物体原地缩小消失。修正英文逐词换行，附近同时有人和采集物时分别提示 E 与 Q。
+- 删除上一轮新增的 Source/demo3_UE58/ForestGatherAnim.cpp、ForestGatherAnim.h、ForestGatherMotion.h 及 Tools/Tests/ForestGatherMotionTests.cpp，原有动画资产不动。手动合入时同步清理这四个文件。
+- 修改 Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/ 下的 Private/DialogueAIServiceSubsystem.cpp、Private/AlchemyDialogueReplyGate.cpp、Public/AlchemyDialogueTurn.h，新增 Public/DialogueGatewayPolicy.h。修改 Source/demo3_UE58/ForestFrontEnd.cpp、ForestNPCDialogueSubsystem.cpp，新增 ForestGatewayFeedback.h。官方接口默认使用 deepseek-flash，保留自定义服务。NPC 单次请求、无数据等待和整轮时限分别受 50、50、75 秒上限约束。失败分类和阶段记录不含原始请求或响应，保留审核和取消。
+- 修改 Tools/Tests/run_npc_remote_dialogue_checks.py，新增 Tools/Tests/run_gateway_compatibility_checks.py 和 [Docs/GatheringAndDialogue-20261229.md](Docs/GatheringAndDialogue-20261229.md)，更新 CHANGELOG.md。按路径合入完整 Air，重新编译游戏与插件，不改关卡、资源、存档或输入配置。
+- Air Mac arm64 Development 编译通过。采集路径静态检查、中英文对话离线测试、延迟请求模拟、600 种 HTTP 失败组合及取消回归通过。未启动 UE、未做 Windows 实机或线上 DeepSeek 验收。提交时待上传。
+
 ## 2026-12-29-08 攀爬松手受阻时的脱离路线
 
 基于 68a1651，前置批次 2026-12-29-07。上一批已推至 main。

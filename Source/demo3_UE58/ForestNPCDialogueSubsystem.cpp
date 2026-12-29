@@ -1,4 +1,6 @@
 #include "ForestNPCDialogueSubsystem.h"
+#include "DialogueGatewayPolicy.h"
+#include "ForestGatewayFeedback.h"
 #include "DialogueSessionStorage.h"
 #include "ForestAlchemy.h"
 #include "ForestDayCycle.h"
@@ -462,7 +464,7 @@ bool UForestNPCDialogueSubsystem::SendPlayerMessageInternal(const FString& Raw,b
  const int32 CommissionOrderIndex=AlchemyCampaign::CommissionId(PersonaOffset,WorldDay);
  auto* Context=NewObject<UForestDialogueRequestContext>(this);Context->Owner=this;Context->NpcId=ActiveNpc;Context->Generation=Generation;Context->Day=WorldDay;Context->CommissionId=CommissionOrderIndex;Context->Familiarity=Level;Context->bPresentation=bPresentation;Context->KnowledgeFingerprint=AlchemyDialogueKnowledge::Fingerprint();
  Context->Session=R.NextSession++;Context->PlayerMemorySource=bPresentation?FString():Text;Context->MemoryCatalog=GetCompactMemoryJson(ActiveNpc);Context->MemoryView=DialogueCompactMemoryRuntime::Select(Context->MemoryCatalog,TEXT("{}"));Persist();
- Context->Scope=MakeShared<FDialogueRequestScope>();Context->Scope->Deadline=FPlatformTime::Seconds()+45.;ActiveTurnScope=Context->Scope;
+ Context->Scope=MakeShared<FDialogueRequestScope>();Context->Scope->Deadline=FPlatformTime::Seconds()+DialogueGatewayPolicy::NpcTurnSeconds;ActiveTurnScope=Context->Scope;
  if(R.KnowledgeFingerprint!=Context->KnowledgeFingerprint){R.DeliveredTaskFacts.Reset();R.DeliveredPersonaFacts.Reset();R.KnowledgeFingerprint=Context->KnowledgeFingerprint;R.OfferText.Reset();R.OfferQuote.Reset();R.OfferFactIds.Reset();R.OfferDay=0;R.OfferCommissionId=0;}
  if(R.OfferText.IsEmpty()&&R.OfferDay==WorldDay&&R.OfferCommissionId==CommissionOrderIndex&&R.OfferQuote.Len()<=40)R.OfferText=R.OfferQuote;
  bool OfferInRecent=false;for(int32 I=FMath::Max(0,R.History.Num()-8);I<R.History.Num();++I)if(R.History[I].Role==TEXT("assistant") && R.History[I].Content==R.OfferText)OfferInRecent=true;
@@ -481,6 +483,7 @@ bool UForestNPCDialogueSubsystem::SendPlayerMessageInternal(const FString& Raw,b
 void UForestNPCDialogueSubsystem::RequestAcceptanceCheck(UForestDialogueRequestContext* Context)
 {
  Context->bAcceptanceCheck=true;Requests.AddUnique(Context);
+ if(Context->Scope)Context->Scope->Stage=EDialogueRequestStage::Analysis;
  FAlchemyCommissionDefinition C;auto* G=GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>();
  if(!G || !G->GetCommission(Context->CommissionId,C)){HandleResponse(Context,false,TEXT("commission_missing"));return;}
  auto Data=MakeShared<FJsonObject>();Data->SetStringField(TEXT("task_catalog"),AlchemyDialogueKnowledge::Catalog(C,Context->Familiarity));
@@ -583,6 +586,8 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
   {const auto Old=ActiveTurnScope;ActiveTurnScope.Reset();bWaiting=false;GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>()->CancelNpcTurns(Old);Status=TEXT("任务或知识已更新，请重新交谈。");OnConversationUpdated.Broadcast();}
   return;
  }
+ if(Context->bAcceptanceCheck && !Success && Text!=TEXT("response_empty") && Text!=TEXT("response_truncated"))
+  Context->bAcceptanceCheck=false;
  if(Context->bAcceptanceCheck)
  {
   bool Accepted=false;double Offer=-1,Accept=-1;FString OfferQuote,AcceptQuote;TSharedPtr<FJsonObject> Decision;
@@ -611,7 +616,6 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
   if(!Success)
   {
    if((Text==TEXT("response_empty") || Text==TEXT("response_truncated")) && Context->PlanRepairs++==0){RequestAcceptanceCheck(Context);return;}
-   if(Text!=TEXT("response_empty") && Text!=TEXT("response_truncated")){Context->bAcceptanceCheck=false;HandleResponse(Context,false,Text);return;}
   }
   if(!PlanValid && Context->PlanRepairs++==0){RequestAcceptanceCheck(Context);return;}
   if(PlanValid&&Decision)
@@ -699,10 +703,20 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
  {
   // The player's actual statement and any committed task receipt survive failure.
   CommitTurnMemory(Context,FString(),FString());
-  R.LastReplyError=Text;Status=TEXT("暂时没能收到答复，请稍后重试。");
+  R.LastReplyError=ForestGatewayFeedback::SafeCode(Text);
+  if(Context->Scope)
+  {
+   const auto Stage=Context->Scope->Stage;
+   const TCHAR* Phase=Stage==EDialogueRequestStage::Analysis?TEXT("analysis"):
+    Stage==EDialogueRequestStage::Generation?TEXT("generation"):Stage==EDialogueRequestStage::Review?TEXT("review"):TEXT("local");
+   const double Elapsed=FMath::Max(0.,FPlatformTime::Seconds()+DialogueGatewayPolicy::NpcTurnSeconds-Context->Scope->Deadline);
+   UE_LOG(LogTemp,Warning,TEXT("Forest NPC request failed: stage=%s code=%s calls=%d elapsed=%.1fs"),
+    Phase,*R.LastReplyError,Context->Scope->Calls,Elapsed);
+  }
+  Status=ForestGatewayFeedback::Message(R.LastReplyError);
   if(!Context->AcceptanceNotice.IsEmpty())Status+=TEXT("\n")+R.LastActionReceipt;
  }
- if(Guide)Status=TEXT("可以交谈");
+ if(Guide && Success)Status=TEXT("可以交谈");
  ActiveTurnScope.Reset();Persist();OnConversationUpdated.Broadcast();
  if(Success && Context->bVerifiedReply && !Context->VerifiedReply.bFallback && Context->Intent!=TEXT("guess_formula") && ActiveNpc==Context->NpcId)
   OnDialoguePerformance.Broadcast(Context->NpcId,Context->VerifiedReply.PerformanceCue);

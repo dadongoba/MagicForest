@@ -1,6 +1,4 @@
 #include "ForestIsometricPlayer.h"
-#include "ForestGatherAnim.h"
-#include "ForestGatherMotion.h"
 #include "ForestClimbContact.h"
 #include "ForestElementRegions.h"
 #include "ForestHarvestMagic.h"
@@ -51,11 +49,6 @@ namespace
 void UForestIsometricPlayer::InitializeActions()
 {
  // Called by the component constructor: hard references retain the assets in cooks.
- for(const TCHAR* Name:{TEXT("GatherCrouchedStart"),TEXT("GatherCrouchedLoop"),TEXT("GatherCrouchedEnd")})
- {
-  const FString Path=FString::Printf(TEXT("/Game/Characters/Actions/AS_%s.AS_%s"),Name,Name);
-  ConstructorHelpers::FObjectFinder<UAnimSequence> Asset(*Path);GatherAnimations.Add(Asset.Object);
- }
  for(const TCHAR* Name:{TEXT("ClimbIdle"),TEXT("ClimbUpLoop"),TEXT("ClimbDown"),TEXT("ClimbLeft"),TEXT("ClimbRight"),TEXT("ClimbTop")})
  {
   const FString Path=FString::Printf(TEXT("/Game/Characters/Actions/AS_%s.AS_%s"),Name,Name);
@@ -84,50 +77,21 @@ bool UForestIsometricPlayer::BeginGather(AForestElementResource* Resource)
  auto* Bag=GetWorld()->GetSubsystem<UForestHarvestMagic>();
  if(!Bag || !Bag->HasBagSpace())return false;
  if(!bSwimming && !C->GetCharacterMovement()->IsMovingOnGround())return false;
- auto* Mesh=C->GetMesh();
- if(!Mesh)return false;
- if(bSwimming)
- {
-  // Continue the stroke already in progress. Never play a standing pickup on water.
-  auto* Stroke=Mesh->GetSingleNodeInstance();
-  if(!Stroke || !SwimmingAnimation || Stroke->GetCurrentAsset()!=SwimmingAnimation)return false;
-  GatherSwimRate=Stroke->GetPlayRate();
- }
- else for(int32 I=0;I<3;++I)
-  if(!GatherAnimations.IsValidIndex(I) || !GatherAnimations[I] || GatherAnimations[I]->GetPlayLength()<=0)return false;
  auto* Regions=GetWorld()->GetSubsystem<UForestElementRegions>();if(!Regions || !Regions->CanHarvestResource(C,bSwimming,Resource))return false;
- GatheringResource=Resource;bGathering=true;bGatherInWater=bSwimming;bGatherAnimationStarted=false;ActionAge=-FMath::Clamp(GatherHighlightDuration,.05f,.5f);
+ // Keep the normal idle/swim animation and facing. Only the selected resource reacts.
+ GatheringResource=Resource;bGathering=true;bGatherInWater=bSwimming;ActionAge=0;
  Resource->SetHarvestHighlighted(true);
  C->GetCharacterMovement()->StopMovementImmediately();C->ConsumeMovementInputVector();
- // Keep the existing camera/controller direction. Only the visible body reaches toward the target.
- const FVector Direction=(Resource->GetActorLocation()-C->GetActorLocation()).GetSafeNormal2D();
- GatherMeshOffset=Mesh->GetRelativeLocation();
- GatherFacingStart=Mesh->GetRelativeRotation().Quaternion();
- GatherFacingTarget=Direction.IsNearlyZero()?GatherFacingStart:
-  C->GetActorQuat().Inverse()*FRotator(0,Direction.Rotation().Yaw-90.f,0).Quaternion();
  return true;
 }
 void UForestIsometricPlayer::FinishGather(bool Commit)
 {
- auto* Resource=GatheringResource.Get();if(Resource)Resource->SetHarvestHighlighted(false);GatheringResource.Reset();bGathering=false;bGatherAnimationStarted=false;
- if(auto* C=Character.Get())
- {
-  auto* Mesh=C->GetMesh();
-  // LeaveWater / UpdateSwimming already own the new transform on a shore crossing.
-  if(bGatherInWater==bSwimming)
-  {
-   Mesh->SetRelativeLocation(GatherMeshOffset);
-   Mesh->SetRelativeRotation(GatherFacingStart);
-   if(bGatherInWater)
-   {
-    if(auto* Stroke=Mesh->GetSingleNodeInstance())Stroke->SetPlayRate(GatherSwimRate);
-   }
-   else if(Mesh->GetAnimClass()==UForestGatherAnim::StaticClass())
-    Mesh->SetAnimInstanceClass(WalkingAnimClass);
-  }
-  else Mesh->SetRelativeRotation(FRotator(0,-90,0));
-  if(Commit)if(auto* Regions=GetWorld()->GetSubsystem<UForestElementRegions>())Regions->CollectResource(C,bSwimming,Resource);
- }
+ auto* Resource=GatheringResource.Get();
+ if(Resource)Resource->SetHarvestHighlighted(false);
+ GatheringResource.Reset();bGathering=false;
+ auto* C=Character.Get();
+ if(Commit && Resource && C && bGatherInWater==bSwimming)
+  if(auto* Regions=GetWorld()->GetSubsystem<UForestElementRegions>())Regions->CollectResource(C,bSwimming,Resource);
 }
 
 bool UForestIsometricPlayer::IsClimbCapsuleClear(const FVector& Position,UPrimitiveComponent* Ignore) const
@@ -380,37 +344,7 @@ void UForestIsometricPlayer::UpdateActions(float DT,bool Blocked)
  {
   if(Blocked || bSwimming!=bGatherInWater || !GatheringResource.IsValid() || !GatheringResource->bZoneAvailable || (!bSwimming && !Move->IsMovingOnGround())){FinishGather(false);return;}
   C->ConsumeMovementInputVector();Move->StopMovementImmediately();ActionAge+=DT;
-  const float Duration=FMath::Max(.2f,GatherDuration);
-  const float Phase=ActionAge<0?ActionAge*.18f/FMath::Clamp(GatherHighlightDuration,.05f,.5f):ActionAge/Duration;
-  auto* Mesh=C->GetMesh();
-  Mesh->SetRelativeRotation(FQuat::Slerp(GatherFacingStart,GatherFacingTarget,ForestGatherMotion::Facing(Phase)));
-  if(Phase<0)return;
-  if(!bGatherAnimationStarted)
-  {
-   bGatherAnimationStarted=true;GatheringResource->SetHarvestHighlighted(false);
-   if(!bGatherInWater)
-   {
-    auto Pose=Mesh->GetBoneSpaceTransforms();
-    Mesh->SetAnimInstanceClass(UForestGatherAnim::StaticClass());
-    if(auto* Anim=Cast<UForestGatherAnim>(Mesh->GetAnimInstance()))
-    {
-     Anim->Begin(GatherAnimations,MoveTemp(Pose));
-     // InitAnim may have evaluated a reference pose before we supplied the
-     // snapshot. Publish the entry pose even if this mesh has ticked already.
-     Mesh->RefreshBoneTransforms();
-    }
-   }
-  }
-  if(bGatherInWater)
-  {
-   const float Dip=ForestGatherMotion::Dip(Phase);
-   // Only dip the visible swimmer. Movement, capsule depth and camera stay on the surface.
-   Mesh->SetRelativeLocation(GatherMeshOffset-FVector(0,0,9.f*Dip));
-   if(auto* Stroke=Mesh->GetSingleNodeInstance())Stroke->SetPlayRate(FMath::Lerp(GatherSwimRate,1.05f,Dip));
-  }
-  else if(auto* Anim=Cast<UForestGatherAnim>(Mesh->GetAnimInstance()))Anim->SetPhase(Phase);
-  else {FinishGather(false);return;}
-  if(ActionAge>=Duration)FinishGather(true);
+  if(ActionAge>=FMath::Clamp(GatherHighlightDuration,.05f,.5f))FinishGather(true);
   return;
  }
  if(!bClimbing)return;

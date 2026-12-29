@@ -1,4 +1,6 @@
 #include "ForestFrontEnd.h"
+#include "DialogueGatewayPolicy.h"
+#include "ForestGatewayFeedback.h"
 #include "ForestEpilogueBook.h"
 #include "ForestEndingArchive.h"
 #include "ForestAlchemy.h"
@@ -507,8 +509,8 @@ void UForestFrontEndWidget::BuildSettings()
      auto B=Weak.Pin();return FSlateColor(Gold.CopyWithNewOpacity(B&&B->HasFocusedDescendants()?1.f:.48f));
     })]];
  };
- Field(L(TEXT("接口地址"),TEXT("Base URL")),Url,AI?AI->GetGatewayBaseUrl():TEXT("https://api.deepseek.com/v1"));
- Field(L(TEXT("模型名称"),TEXT("Model name")),Model,AI?AI->GetGatewayModel():TEXT("deepseek-chat"));
+ Field(L(TEXT("接口地址"),TEXT("Base URL")),Url,AI?AI->GetGatewayBaseUrl():FString(DialogueGatewayPolicy::DefaultBase));
+ Field(L(TEXT("模型名称"),TEXT("Model name")),Model,AI?AI->GetGatewayModel():FString(DialogueGatewayPolicy::DefaultModel));
  Field(TEXT("API Key"),Key,TEXT(""),true);
  Form->AddSlot().AutoHeight().Padding(0,14,0,8)
   [SNew(STextBlock).Font(Font(18)).ColorAndOpacity(Soft).AutoWrapText(true)
@@ -529,7 +531,7 @@ void UForestFrontEndWidget::BuildSettings()
   FDialogueAICompletion C;C.BindDynamic(this,&UForestFrontEndWidget::ModelTestFinished);
   TestScope=MakeShared<FDialogueRequestScope>();auto Scope=TestScope;
   Scope->Deadline=FPlatformTime::Seconds()+20;Scope->MaxCalls=1;
-  A->RequestScopedCompletion({M},0,48,C,true,Scope);
+  A->RequestScopedCompletion({M},0,128,C,true,Scope);
   return FReply::Handled();
  }));
  Test->SetContent(InkText(L(TEXT("测试连接（一次请求）"),TEXT("Test connection (one request)")),19));
@@ -627,10 +629,15 @@ void UForestFrontEndWidget::ModelTestFinished(bool Success,const FString& Value)
 {
  if(!Testing||Page!=2)return;
  Testing=false;TestScope.Reset();
+ if(!Success)
+ {
+  Message=ForestGatewayFeedback::Message(ForestGatewayFeedback::SafeCode(Value));
+  return;
+ }
  TSharedPtr<FJsonObject> O;bool Good=false;
  if(Success&&FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Value),O)&&O)O->TryGetBoolField(TEXT("ok"),Good);
  Message=Good?L(TEXT("连接与 JSON 输出测试通过。"),TEXT("Connection and JSON output test passed.")):
-  L(TEXT("连接或 JSON 输出测试未通过，请检查服务与配置。"),TEXT("Connection or JSON output test failed. Check your provider and settings."));
+  L(TEXT("已连接，但未收到预期的 JSON 结果。"),TEXT("Connected, but the JSON check failed."));
 }
 void UForestFrontEndWidget::LeaveSettings()
 {
