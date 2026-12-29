@@ -92,7 +92,9 @@ public:
  TWeakObjectPtr<UForestAlchemy> Owner;
  void Refresh();
  void BuildWorkbench();
- void OnGuideRead(){Coach.ReadGuide();}
+ void OnGuideRead(){bGuideExpanded=false;Coach.ReadGuide();}
+ void DismissBrewOptions(){PendingLanguage.Cancel();LanguageError.Reset();bLanguageSettingsOpen=false;}
+ void BeginWorkbenchVisit(){DismissBrewOptions();bGuideExpanded=false;}
 #if WITH_EDITOR
  void SetWorkbenchLayoutPreview(FVector2D Size,bool Stress=false);
  void SetEndingPreview(const TArray<FForestBrewRecord>& Records,int32 Page){PreviewRecords=Records;bEndingPreview=true;EndingPageIndex=Page;Refresh();}

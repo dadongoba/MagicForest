@@ -370,9 +370,9 @@ bool UForestAlchemy::WriteBag(const TMap<FString,int32>& Bag)
 TArray<FForestBrewChoice> UForestAlchemy::Choices() const
 {
  TArray<FForestBrewChoice> Out;auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>();auto* A=GetWorld()->GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>();if(!H || !A)return Out;
- for(const auto& Pair:ReadBag())if(Pair.Value>0){FForestMagicItem I;if(!H->FindItem(Pair.Key,I))continue;FForestBrewChoice C;C.Key=TEXT("pip:")+Pair.Key;C.Name=I.Name+FString::Printf(TEXT(" · %s%d"),ForestLanguage::Translate(*UForestHarvestMagic::ElementText(I.Element)),I.PipValue);C.Description=I.Description;C.Card.Type=EAlchemyCardType::Pip;C.Card.CardId=FName(*I.Id);C.Card.Element=I.Element;C.Card.PipValue=I.PipValue;Out.Add(C);}
+ for(const auto& Pair:ReadBag())if(Pair.Value>0){FForestMagicItem I;if(!H->FindItem(Pair.Key,I))continue;FForestBrewChoice C;C.Key=TEXT("pip:")+Pair.Key;C.Name=I.Name;C.Description=I.Description;C.Card.Type=EAlchemyCardType::Pip;C.Card.CardId=FName(*I.Id);C.Card.Element=I.Element;C.Card.PipValue=I.PipValue;Out.Add(C);}
  Out.Sort([](const auto& L,const auto& R){return L.Key<R.Key;});
- for(const auto& I:GetTodayMajors()){FAlchemyCardDefinition D;if(GetMajorDefinition(I.CardId,D)){FForestBrewChoice C;C.Key=TEXT("major:")+I.InstanceId;C.Name=D.Id.ToString()+TEXT(" · ")+ForestAlchemyGuide::Name(D.Id,D.Name);FForestMajorGuide Guide;C.Description=ForestAlchemyGuide::Major(A,D.Id,Guide)?Guide.HowToUse:D.Description;C.Card=ForestAlchemy::AsSequence(D);Out.Add(C);}}
+ for(const auto& I:GetTodayMajors()){FAlchemyCardDefinition D;if(GetMajorDefinition(I.CardId,D)){FForestBrewChoice C;C.Key=TEXT("major:")+I.InstanceId;C.Name=ForestAlchemyGuide::Name(D.Id,D.Name);FForestMajorGuide Guide;C.Description=ForestAlchemyGuide::Major(A,D.Id,Guide)?Guide.HowToUse:D.Description;C.Card=ForestAlchemy::AsSequence(D);Out.Add(C);}}
  for(const auto& D:A->GetCourtCards()){FForestBrewChoice C;C.Key=TEXT("court:")+D.Id.ToString();C.Name=D.Name;C.Description=D.Description;C.Card=ForestAlchemy::AsSequence(D);Out.Add(C);}return Out;
 }
 int32 UForestAlchemy::CommissionForNpc(FName Id) const
@@ -461,9 +461,9 @@ void UForestAlchemy::AddChoice(const FForestBrewChoice& C)
  else if(C.Key.StartsWith(TEXT("pip:")) && Used>=ReadBag().FindRef(C.Key.Mid(4)))Status=TEXT("这种元素小物的可用数量不足。");
  else {Sequence.Add(C);SelectedSlot=Sequence.Num()-1;bConfirming=false;Status=TEXT("已放入调配槽；还未扣除物品。");}RefreshUI();
 }
-void UForestAlchemy::RemoveSlot(){if(Sequence.IsValidIndex(SelectedSlot)){Sequence.RemoveAt(SelectedSlot);SelectedSlot=INDEX_NONE;bConfirming=false;}RefreshUI();}
-void UForestAlchemy::MoveSlot(int32 Direction){int32 Other=SelectedSlot+Direction;if(Sequence.IsValidIndex(SelectedSlot) && Sequence.IsValidIndex(Other)){Sequence.Swap(SelectedSlot,Other);SelectedSlot=Other;bConfirming=false;}RefreshUI();}
-void UForestAlchemy::ClearSequence(){Sequence.Reset();SelectedSlot=INDEX_NONE;bConfirming=false;RefreshUI();}
+void UForestAlchemy::RemoveSlot(){if(Sequence.IsValidIndex(SelectedSlot)){Sequence.RemoveAt(SelectedSlot);SelectedSlot=INDEX_NONE;bConfirming=false;Status.Reset();}RefreshUI();}
+void UForestAlchemy::MoveSlot(int32 Direction){int32 Other=SelectedSlot+Direction;if(Sequence.IsValidIndex(SelectedSlot) && Sequence.IsValidIndex(Other)){Sequence.Swap(SelectedSlot,Other);SelectedSlot=Other;bConfirming=false;Status.Reset();}RefreshUI();}
+void UForestAlchemy::ClearSequence(){Sequence.Reset();SelectedSlot=INDEX_NONE;bConfirming=false;Status.Reset();RefreshUI();}
 bool UForestAlchemy::Evaluate(FAlchemyEvaluationResult& Out) const{FAlchemyCommissionDefinition Comm;if(!CurrentCommission(Comm))return false;TArray<FAlchemyCardSequenceItem> Items;for(const auto& C:Sequence)Items.Add(C.Card);if(!GetWorld()->GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>()->EvaluateAlchemySequence(CommissionId,Items,Out))return false;int32 Grade=0;return ForestOutcome::Rate(Out,Grade);}
 bool UForestAlchemy::IsWorkbenchOpen() const{return Workbench && Workbench->IsInViewport();}
 bool UForestAlchemy::PreviewDraft(FAlchemyVector& Out,int32& Cost) const
@@ -505,7 +505,9 @@ void UForestAlchemy::OpenWorkbench()
   auto* P=FindFProperty<FMapProperty>(Pawn->GetClass(),TEXT("CauldronContents"));auto* K=P?CastField<FStrProperty>(P->KeyProp):nullptr;auto* V=P?CastField<FIntProperty>(P->ValueProp):nullptr;
   if(K && V){FScriptMapHelper OldPot(P,P->ContainerPtrToValuePtr<void>(Pawn));auto Bag=ReadBag();for(int32 I=0;I<OldPot.GetMaxIndex();++I)if(OldPot.IsValidIndex(I))Bag.FindOrAdd(K->GetPropertyValue(OldPot.GetKeyPtr(I)))+=FMath::Max(0,V->GetPropertyValue(OldPot.GetValuePtr(I)));if(WriteBag(Bag))OldPot.EmptyValues();}
  }
- if(!Workbench){Workbench=CreateWidget<UForestBrewWidget>(Player.Get());if(!Workbench)return;Workbench->Owner=this;}ClearSequence();CommissionId=0;Status=Commissions().IsEmpty()?TEXT("没有已接取且待合成的委托。请先与 NPC 交谈并接取；K 委托手札可查记录。"):TEXT("请选择已接取的委托。这里调配并封瓶即可完成交付，无需把原料拿给 NPC。");bOldCursor=Player->bShowMouseCursor;Workbench->AddToViewport(110);Workbench->Refresh();FInputModeUIOnly Mode;Mode.SetWidgetToFocus(Workbench->TakeWidget());Player->SetInputMode(Mode);Player->bShowMouseCursor=true;
+ if(!Workbench){Workbench=CreateWidget<UForestBrewWidget>(Player.Get());if(!Workbench)return;Workbench->Owner=this;}Workbench->BeginWorkbenchVisit();
+ CommissionId=0;Status.Reset();Sequence.Reset();SelectedSlot=INDEX_NONE;bConfirming=false;
+ bOldCursor=Player->bShowMouseCursor;Workbench->AddToViewport(110);Workbench->Refresh();FInputModeUIOnly Mode;Mode.SetWidgetToFocus(Workbench->TakeWidget());Player->SetInputMode(Mode);Player->bShowMouseCursor=true;
 }
 void UForestAlchemy::CloseWorkbench(){if(bGuideSuspended){if(auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();Book && Book->IsOpen())Book->Close();bGuideSuspended=false;}if(IsCampaignCompleted() || PendingResult())return;if(Workbench)Workbench->RemoveFromParent();Sequence.Reset();SelectedSlot=INDEX_NONE;bConfirming=false;if(Player.IsValid()){Player->SetInputMode(FInputModeGameOnly());Player->bShowMouseCursor=bOldCursor;}}
 void UForestAlchemy::RefreshUI(){if(auto* Archive=GetWorld()->GetGameInstance()->GetSubsystem<UForestEndingArchive>())Archive->Capture(this);if(IsWorkbenchOpen())Workbench->Refresh();}
@@ -643,7 +645,10 @@ void UForestAlchemy::FinishResult()
  {
   const FString OldId=Save->PendingResultId;Save->PendingResultId.Reset();
   if(!Persist()){Save->PendingResultId=OldId;Status=TEXT("结算归档失败，请重试。不会重复扣料。");RefreshUI();return;}
-  CloseWorkbench();CommissionId=0;Tell(TEXT("本份委托已封瓶，今天尚未结束。\n继续处理其他委托；今日仍有效的委托全部完成后，破晓时逐页揭示结果。按 K 查阅委托手札中的已接任务。"));return;
+  CommissionId=0;Status.Reset();
+  if(CanStartBrewing() && IsWorkbenchOpen())RefreshUI();
+  else {CloseWorkbench();Tell(ForestLanguage::Pick(TEXT("药已封好。按 K 查看委托手札。"),TEXT("Potion sealed. Press K to check your journal.")));}
+  return;
  }
  Save->PendingAdvanceFromDay=ReceiptDay;
  if(!Persist()){Status=TEXT("结算保存失败，请重试。不会重复扣料。");RefreshUI();return;}
@@ -659,7 +664,7 @@ void UForestAlchemy::RefreshHarvestItem(const FForestMagicItem& Item)
 {
  // Draft choices may update their prose; committed receipts remain snapshots.
  for(auto& Choice:Sequence)if(Choice.Key==TEXT("pip:")+Item.InventoryKey)
- {Choice.Name=Item.Name+FString::Printf(TEXT(" · %s%d"),ForestLanguage::Translate(*UForestHarvestMagic::ElementText(Item.Element)),Item.PipValue);Choice.Description=Item.Description;}
+ {Choice.Name=Item.Name;Choice.Description=Item.Description;}
  RefreshUI();
 }
 

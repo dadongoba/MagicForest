@@ -61,7 +61,7 @@ void UForestBrewWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
  if(!Frame.IsValid() || (DawnJournal && DawnJournal->GetVisibility().IsVisible()))return;
  // Geometry is already in Slate units after DPI: never mix it with physical display pixels.
  const FVector2D Available=Geometry.GetLocalSize();if(Available.X<=0 || Available.Y<=0)return;
- const bool Brewing=Owner.IsValid() && !Owner->PendingResult() && !Owner->IsCampaignCompleted();
+ const bool Brewing=Owner.IsValid() && !Owner->IsCampaignCompleted() && !bEndingPreview;
  const float Width=FMath::Max(1.f,Brewing?float(Available.X):FMath::Min(1180.f,static_cast<float>(Available.X)-32.f));
  const float Height=FMath::Max(1.f,Brewing?float(Available.Y):FMath::Min(740.f,static_cast<float>(Available.Y)-32.f));
  Frame->SetWidthOverride(Width);Frame->SetHeightOverride(Height);
@@ -78,7 +78,8 @@ void UForestBrewWidget::Refresh()
  if(!Body.IsValid() || !Owner.IsValid())return;
  auto* A=Owner.Get();
  EndingBook->SetVisibility(EVisibility::Collapsed);
- if(const auto* Receipt=A->PendingResult())
+ // Keep partial deliveries on the workbench. The journal is for the whole day.
+ if(const auto* Receipt=A->PendingResult();Receipt && A->IsDayResolved(Receipt->Day))
  {
   Frame->SetVisibility(EVisibility::Collapsed);
   DawnJournal->SetVisibility(EVisibility::Visible);
@@ -87,8 +88,8 @@ void UForestBrewWidget::Refresh()
  }
  DawnJournal->SetVisibility(EVisibility::Collapsed);
  Frame->SetVisibility(EVisibility::Visible);
- StaticCastSharedPtr<SForestPaperBorder>(Paper)->SetArtworkVisible(Owner->PendingResult() || Owner->IsCampaignCompleted());
- Paper->SetBorderImage(Owner->PendingResult() || Owner->IsCampaignCompleted()?ForestTheme::PaperSheet():FCoreStyle::Get().GetBrush(TEXT("NoBrush")));
+ StaticCastSharedPtr<SForestPaperBorder>(Paper)->SetArtworkVisible(Owner->IsCampaignCompleted());
+ Paper->SetBorderImage(Owner->IsCampaignCompleted()?ForestTheme::PaperSheet():FCoreStyle::Get().GetBrush(TEXT("NoBrush")));
  Body->ClearChildren();
  if(bEndingPreview || A->IsCampaignCompleted())
  {
@@ -206,6 +207,21 @@ void UForestBrewWidget::Refresh()
  BuildWorkbench();
 }
 FReply UForestBrewWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(DawnJournal && DawnJournal->GetVisibility().IsVisible() && DawnJournal->HandleKey(E))return FReply::Handled();
+ if(bLanguageSettingsOpen)
+ {
+  if(E.GetKey()==EKeys::Escape && !E.IsRepeat()){DismissBrewOptions();Refresh();return FReply::Handled();}
+  if(E.GetKey()==EKeys::J || E.GetKey()==EKeys::Escape)return FReply::Handled();
+ }
+ if(Owner.IsValid() && Owner->GetDay()==1 && !Owner->IsCampaignCompleted() && !Owner->PendingResult() &&
+    Coach.At==ForestBrewCoach::Step::Intro && !Coach.Skipped)
+ {
+  if(E.GetKey()==EKeys::J)return FReply::Handled();
+  if(E.GetKey()==EKeys::Enter || E.GetKey()==EKeys::SpaceBar)
+  {
+   if(!E.IsRepeat()){Coach.Begin();Refresh();}
+   return FReply::Handled();
+  }
+ }
  if(E.GetKey()==EKeys::J && Owner.IsValid() && Owner->IsWorkbenchOpen() && !Owner->PendingResult() && !Owner->IsCampaignCompleted())
  {if(!E.IsRepeat())Owner->OpenMajorGuide(false);return FReply::Handled();}
  if(E.GetKey()==EKeys::Escape && !bEndingPreview && Owner.IsValid() && Owner->IsCampaignCompleted() && !Owner->PendingResult())

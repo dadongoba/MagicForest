@@ -5,6 +5,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Widgets/Text/STextBlock.h"
+#include "Widgets/Input/SButton.h"
 #include "Engine/World.h"
 #include "Engine/GameInstance.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -37,6 +38,31 @@ FString UForestLanguageChecks::CaptureLayoutChecks()
  auto Slate=Widget->TakeWidget();FWidgetRenderer Renderer(false);
  const FString Dir=FPaths::ProjectSavedDir()/TEXT("LanguageLayoutChecks");IFileManager::Get().MakeDirectory(*Dir,true);
  bool Passed=true;TArray<TSharedPtr<FJsonValue>> Rows;const FString Before=ForestLanguage::Current();
+ TFunction<TSharedPtr<SWidget>(TSharedRef<SWidget>,FName)> Find=[&](TSharedRef<SWidget> Node,FName Tag)->TSharedPtr<SWidget>{if(Node->GetTag()==Tag)return Node;auto* Children=Node->GetChildren();for(int I=0;I<Children->Num();++I)if(auto Match=Find(Children->GetChildAt(I),Tag))return Match;return nullptr;};
+ // Exercise the live, unselected first-open branch before installing the six-slot
+ // render fixture. It used to be impossible for those screenshots to catch an
+ // intro accidentally gated on having a selected commission.
+ bool IntroOK=true;
+ for(const FString Locale:{FString(TEXT("zh-Hans")),FString(TEXT("en"))})
+ {
+  ForestLanguage::WithPreviewLanguage(Locale,[&](){
+   auto* First=NewObject<UForestBrewWidget>(W);
+   First->Owner=A;
+   if(!First->Initialize()){IntroOK=false;return;}
+   auto FirstTree=First->TakeWidget();
+   First->BeginWorkbenchVisit();First->Refresh();
+   auto Begin=Find(FirstTree,TEXT("BrewGuideBegin"));
+   if(!Begin || !Find(FirstTree,TEXT("BrewGuideIntro"))){IntroOK=false;return;}
+   auto* Children=Begin->GetChildren();
+   if(!Children || Children->Num()!=1){IntroOK=false;return;}
+   auto Button=Children->GetChildAt(0);
+   if(Button->GetType()!=FName(TEXT("SButton"))){IntroOK=false;return;}
+   StaticCastSharedRef<SButton>(Button)->SimulateClick();
+   First->BeginWorkbenchVisit();First->Refresh();
+   IntroOK&=!Find(FirstTree,TEXT("BrewGuideIntro")).IsValid();
+  });
+ }
+ Passed&=IntroOK;
  for(const FString Locale:{FString(TEXT("zh-Hans")),FString(TEXT("en"))})ForestLanguage::WithPreviewLanguage(Locale,[&](){
  for(FVector2D Size:{FVector2D(1620,1250),FVector2D(1000,1000),FVector2D(720,900)}){
  TArray<float> Baseline;
@@ -47,7 +73,6 @@ FString UForestLanguageChecks::CaptureLayoutChecks()
  const FString Name=FString::Printf(TEXT("%s_%d_%d%s.png"),*Locale,int32(Size.X),int32(Size.Y),Stress?TEXT("_long"):TEXT(""));
  bool OK=Pixels.Num()==int32(Size.X*Size.Y);
  if(OK){FImageUtils::PNGCompressImageArray(Size.X,Size.Y,Pixels,PNG);OK=FFileHelper::SaveArrayToFile(PNG,*(Dir/Name));}
- TFunction<TSharedPtr<SWidget>(TSharedRef<SWidget>,FName)> Find=[&](TSharedRef<SWidget> Node,FName Tag)->TSharedPtr<SWidget>{if(Node->GetTag()==Tag)return Node;auto* Children=Node->GetChildren();for(int I=0;I<Children->Num();++I)if(auto Match=Find(Children->GetChildAt(I),Tag))return Match;return nullptr;};
  TArray<float> Positions;for(int I=0;I<6;++I){auto Node=Find(Slate,FName(*FString::Printf(TEXT("SlotTools%d"),I)));OK&=Node.IsValid();Positions.Add(Node?Node->GetCachedGeometry().GetAbsolutePosition().Y:-10000);}
  auto Actions=Find(Slate,TEXT("WorkbenchActions"));OK&=Actions.IsValid();Positions.Add(Actions?Actions->GetCachedGeometry().GetAbsolutePosition().Y:-10000);
  for(int I=1;I<6;++I)OK&=FMath::Abs(Positions[I]-Positions[0])<1.f;
@@ -55,7 +80,7 @@ FString UForestLanguageChecks::CaptureLayoutChecks()
  Passed&=OK;auto R=MakeShared<FJsonObject>();R->SetStringField(TEXT("file"),Name);R->SetBoolField(TEXT("rendered_and_buttons_fixed"),OK);R->SetBoolField(TEXT("long_text"),Stress);R->SetNumberField(TEXT("width"),Size.X);R->SetNumberField(TEXT("height"),Size.Y);Rows.Add(MakeShared<FJsonValueObject>(R));
  }}});
  Passed&=Before==ForestLanguage::Current();Slate=SNullWidget::NullWidget;Widget=nullptr;W->DestroyWorld(false);
- auto R=MakeShared<FJsonObject>();R->SetBoolField(TEXT("passed"),Passed);R->SetBoolField(TEXT("player_locale_unchanged"),Before==ForestLanguage::Current());R->SetStringField(TEXT("type"),TEXT("actual Slate workbench with authoring fixture, not gameplay"));R->SetArrayField(TEXT("frames"),Rows);
+ auto R=MakeShared<FJsonObject>();R->SetBoolField(TEXT("passed"),Passed);R->SetBoolField(TEXT("first_night_intro"),IntroOK);R->SetBoolField(TEXT("player_locale_unchanged"),Before==ForestLanguage::Current());R->SetStringField(TEXT("type"),TEXT("actual Slate workbench with authoring fixture, not gameplay"));R->SetArrayField(TEXT("frames"),Rows);
  FString Out;auto Writer=TJsonWriterFactory<>::Create(&Out);FJsonSerializer::Serialize(R,Writer);return Out;
 #else
  return TEXT("{\"passed\":false}");

@@ -103,7 +103,12 @@ with tempfile.TemporaryDirectory(prefix='forest-ingredients-') as d:
 asset=root/'Content/UI/Textures/ElementTiers.png'
 assert struct.unpack('>II',asset.read_bytes()[16:24])==(1145,1374)
 assert 'ElementTiers.png' in (src/'demo3_UE58.Build.cs').read_text()
-for f in ['ForestHarvestMagic','ForestElementCodex','ForestNPCInteraction','ForestWorkbenchUI']:
+# The harvest subsystem routes results to the live widget in ForestInventoryUI.
+harvest=(src/'ForestHarvestMagic.cpp').read_text()
+assert 'CreateWidget<UForestHarvestNoticeWidget>' in harvest and 'Widget->ShowItem(' in harvest
+receipt=(src/'ForestInventoryUI.cpp').read_text().split('void UForestHarvestNoticeWidget::ShowItem(',1)[1].split('void UForestHarvestNoticeWidget::NativeTick',1)[0]
+assert 'ForestTheme::ItemIcon(E,Item.PipValue,' in receipt
+for f in ['ForestInventoryUI','ForestElementCodex','ForestNPCInteraction','ForestWorkbenchUI']:
     assert 'ForestTheme::ItemIcon(' in (src/(f+'.cpp')).read_text()
 finder=(src/'ForestNPCInteraction.cpp').read_text()
 assert 'Result.RequestId!=ActiveTravelNarrativeRequestId' in finder

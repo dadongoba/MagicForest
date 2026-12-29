@@ -2,6 +2,15 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-29-10 合成台两页统一样式、首夜教学与中途封瓶
+
+基于 d265177，前置批次 2026-12-29-09 已推至 main。详见[合并与验收说明](Docs/Workbench-20261229.md)。
+
+- 修改 Source/demo3_UE58 下的 ForestAlchemy.cpp、ForestAlchemy.h、ForestAlchemyUI.cpp、ForestWorkbenchUI.cpp、ForestBrewCoach.h、ForestLanguageLayoutCapture.cpp，新增 ForestBrewDecor.h。首夜按 E 首次开台弹出教学，后续按操作高亮。换用三名角色在对话中使用的立绘，统一名单与进度、背包、日运、槽位、说明、语言确认、封瓶动作和中途交付的界面。长名称单行省略并可悬停，点数独立显示，正文压缩空行。保留已听线索、原配方与评分、最终结算和结局规则。
+- 修改 Tools/Tests/ForestBrewCoachTests.cpp、Tools/Tests/run_brew_ingredient_tests.py，后者改为检查采集物显示移到 ForestInventoryUI 后的实际调用。新增 Docs/Workbench-20261229.md，更新 CHANGELOG.md。合入完整 Air 的上述源码并重新编译。依赖基线已有的 DawnJournal 头像、Workbench、ElementTiers、MajorArcana 及字体，无新增二进制资产或配置，无需删除文件。
+- Mac arm64 Development 编译和链接通过。首夜状态 32 项断言、双语教学、投料时序、时钟、九份委托线索、材料快照、47 组合成运算和 22 张日运说明离线检查通过。核对了 29 张运行时图片与 Git 基线一致，检查了 15 个标签宽度与 4/5/6 槽几何尺寸。新增双语 Slate 开场检查已编译但未运行，未打开编辑器或游戏，Windows 合并、实机观感及打包待验。提交时待上传。
+
+
 ## 2026-12-29-09 采集物原地消失、英文换行与 NPC 请求
 
 基于 622cbe2，前置批次 2026-12-29-08。上一批已推至 main。
