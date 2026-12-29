@@ -54,8 +54,9 @@ private:
  enum class EPanel:uint8 {Notice,Conversation,Selecting,Confirming,Travelling,History};
  EPanel Panel=EPanel::Notice;
  void SetPanel(EPanel Mode);
- TSharedPtr<SBox> AdaptivePanel,PanelFrame;
- float LayoutWidth=1100.f;
+ TSharedPtr<SBox> AdaptivePanel,PanelFrame,FinderIcon;
+ TSharedPtr<SScrollBox> FinderList,FinderDetail;
+ float LayoutWidth=730.f;
  TSharedPtr<SWidgetSwitcher> Switcher;
  TSharedPtr<STextBlock> Subtitle;
  TSharedPtr<SWrapBox> FinderGrid;
@@ -63,7 +64,6 @@ private:
  TSharedPtr<STextBlock> TravelTarget,TravelStory,TravelFee,TravelHint;
  bool bLastTravelArrived=false;
  TSharedPtr<SButton> FinderConfirm;
- FName SelectedFinderPersona;
  FName DisplayPortraitPersona;
  FString SelectedFee;
  FString LastTravelTarget,LastTravelFee,LastTravelStory;

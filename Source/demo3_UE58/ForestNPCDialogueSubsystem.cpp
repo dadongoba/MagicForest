@@ -219,8 +219,8 @@ FString UForestNPCDialogueSubsystem::MessengerHint() const
     TEXT("Press E near a mushroom or shell to gather it. Press B to see the item and its element."));
   case EStep::Listen:return L(TEXT("按 J 打开魔法书，查阅三种元素在不同强度下的性质与用途。"),
     TEXT("Press J to open your spellbook and see what each element can do at different strengths."));
-  case EStep::FreeTalk:return L(TEXT("你可以直接输入任何想问的问题。试着追问委托的细节，判断需要哪些元素，以及各自需要多大的分量。\n当你愿意接受委托时，直接告诉对方即可。"),
-    TEXT("Type your own questions. Ask for details to work out which elements you need and how strong each should be.\nWhen you’re ready to take the commission, just tell her you’ll help."));
+  case EStep::FreeTalk:return L(TEXT("你可以直接输入任何想问的问题。试着追问委托的细节，判断需要哪些元素，以及各自需要多大的分量。当你愿意接受委托时，直接告诉对方即可。"),
+    TEXT("Type your own questions. Ask for details to work out which elements you need and how strong each should be. When you’re ready to take the commission, just tell her you’ll help."));
   default:return {};
  }
 }
@@ -260,51 +260,51 @@ FString UForestNPCDialogueSubsystem::MessengerLine() const
  switch(Lesson)
  {
   case EStep::Greeting:
-   return L(TEXT("可算找到你了！你就是住进小屋的女巫吧？我是 Fawnia，在这片林子里送信。\n听说来了位女巫，大家都盼着见你呢！"),
-            TEXT("There you are! You’re the witch who moved into the cabin, aren’t you? I’m Fawnia. I deliver letters in these woods.\nEveryone’s been hoping to meet you ever since they heard a witch had moved in!"));
+   return L(TEXT("可算找到你了！你就是住进小屋的女巫吧？我是 Fawnia，在这片林子里送信。听说来了位女巫，大家都盼着见你呢！"),
+            TEXT("There you are! You’re the witch who moved into the cabin, aren’t you? I’m Fawnia. I deliver letters in these woods. Everyone’s been hoping to meet you ever since they heard a witch had moved in!"));
   case EStep::Topics:
    if(Topics.ReadMask!=0)return {};
-   return L(TEXT("当然是因为你会调药呀！生不起来的炉火、怎么也晒不干的纸，还有我那条纹丝不动的小船……林子里可有不少事情得仰仗女巫的魔法。\n不过，你才刚搬来，想必还有不少想问的事情吧？"),
-            TEXT("Because you can brew potions, of course! A furnace that won’t light, paper that won’t dry, and my little boat that won’t budge… We could really use a witch’s magic around here.\nBut you’ve only just arrived. I bet you’ve got questions of your own!"));
+   return L(TEXT("当然是因为你会调药呀！生不起来的炉火、怎么也晒不干的纸，还有我那条纹丝不动的小船……林子里可有不少事情得仰仗女巫的魔法。不过，你才刚搬来，想必还有不少想问的事情吧？"),
+            TEXT("Because you can brew potions, of course! A furnace that won’t light, paper that won’t dry, and my little boat that won’t budge… We could really use a witch’s magic around here. But you’ve only just arrived. I bet you’ve got questions of your own!"));
   case EStep::Boat:
-   return L(TEXT("我有一条小帆船，平日里就靠它往返河岸，给住在河对面的人送信。\n可今天从清早到现在，河面上连一丝风都没有。帆倒是升起来了，软绵绵地挂在桅杆上，船却一步也没挪。"),
-            TEXT("I’ve got a little sailboat. I take it back and forth across the river to deliver letters to the folks on the far bank.\nThere hasn’t been a breath of wind on the river since dawn. I hoisted the sail, but it just hung limp against the mast. The boat hasn’t moved an inch."));
+   return L(TEXT("我有一条小帆船，平日里就靠它往返河岸，给住在河对面的人送信。可今天从清早到现在，河面上连一丝风都没有。帆倒是升起来了，软绵绵地挂在桅杆上，船却一步也没挪。"),
+            TEXT("I’ve got a little sailboat. I take it back and forth across the river to deliver letters to the folks on the far bank. There hasn’t been a breath of wind on the river since dawn. I hoisted the sail, but it just hung limp against the mast. The boat hasn’t moved an inch."));
   case EStep::Offer:
-   return L(TEXT("可不是嘛！我在岸边等了好久，后来才想起来，森林里已经有一位女巫了。\n你能不能替我调一瓶药，让我的小船顺利渡过河去？"),
-            TEXT("Exactly! I waited on the bank for ages before I remembered we’ve got a witch in the woods now.\nCould you brew a potion to get my little boat safely across the river?"));
+   return L(TEXT("可不是嘛！我在岸边等了好久，后来才想起来，森林里已经有一位女巫了。你能不能替我调一瓶药，让我的小船顺利渡过河去？"),
+            TEXT("Exactly! I waited on the bank for ages before I remembered we’ve got a witch in the woods now. Could you brew a potion to get my little boat safely across the river?"));
   case EStep::Materials:
    return L(TEXT("那可太多了！林子里长着各式各样的蘑菇，河水里还漂着不少贝壳。你别看它们寻常，其实里面都藏着魔法。"),
             TEXT("Oh, there’s plenty! All sorts of mushrooms grow in the woods, and you’ll find shells floating in the river. They look ordinary enough, but there’s magic tucked away inside them."));
   case EStep::Elements:
-   return L(TEXT("准确地说，是藏在它们里面的元素。\n这片森林里有三种元素，火、风和水。不同的蘑菇和贝壳，蕴含的元素各不相同。即使是同一种元素，力量也有强有弱。"),
-            TEXT("Well, you use the elements inside them.\nThere are three in these woods. Fire, Wind and Water. Different mushrooms and shells hold different elements. Even two of the same element can be quite different in strength."));
+   return L(TEXT("准确地说，是藏在它们里面的元素。这片森林里有三种元素，火、风和水。不同的蘑菇和贝壳，蕴含的元素各不相同。即使是同一种元素，力量也有强有弱。"),
+            TEXT("Well, you use the elements inside them. There are three in these woods. Fire, Wind and Water. Different mushrooms and shells hold different elements. Even two of the same element can be quite different in strength."));
   case EStep::Voices:
-   return L(TEXT("问问它们呀！\n……你怎么这样看着我？你可是个女巫！听说女巫连河底的贝壳在嘀咕些什么都听得懂。我倒是试过好几回，可惜它们从来不搭理我。"),
-    TEXT("Ask them!\n…Why are you looking at me like that? You’re a witch! I hear witches can even make out what the shells mutter on the riverbed. I’ve tried a few times. They never say a word to me."));
+   return L(TEXT("问问它们呀！……你怎么这样看着我？你可是个女巫！听说女巫连河底的贝壳在嘀咕些什么都听得懂。我倒是试过好几回，可惜它们从来不搭理我。"),
+    TEXT("Ask them! …Why are you looking at me like that? You’re a witch! I hear witches can even make out what the shells mutter on the riverbed. I’ve tried a few times. They never say a word to me."));
   case EStep::Guess:
-   return L(TEXT("哪有这么容易！蘑菇又没读过女巫的魔法书，哪知道你们是怎么给魔力划分等级的？\n不过，它们倒是很清楚自己有多大的本事。至于换算成多少点魔力，就得靠你自己琢磨啦。"),
-    TEXT("If only! Mushrooms don’t read spellbooks. How would they know the scale witches use?\nThey know what they can do, though. You’ll have to work out the points yourself."));
+   return L(TEXT("哪有这么容易！蘑菇又没读过女巫的魔法书，哪知道你们是怎么给魔力划分等级的？不过，它们倒是很清楚自己有多大的本事。至于换算成多少点魔力，就得靠你自己琢磨啦。"),
+    TEXT("If only! Mushrooms don’t read spellbooks. How would they know the scale witches use? They know what they can do, though. You’ll have to work out the points yourself."));
   case EStep::Questions:
-   return L(TEXT("可别像我一样，见了谁都先问声好！每株蘑菇、每枚贝壳一天只肯回你两句。哪怕只回了句「你好」，也就剩一句啦。\n想知道风有多大，就直接问它能不能吹起风筝。手边要是有件藏着风的小物，也可以拿给它瞧瞧，问问谁的本事更大。"),
-    TEXT("Don’t do what I do and say hello to everyone! Each mushroom or shell only answers twice a day. A little “hello” back and you’ve only got one reply left.\nWant to know how strong the wind is? Ask if it can lift a kite. Or show it a trinket that holds wind and ask which is stronger."));
+   return L(TEXT("可别像我一样，见了谁都先问声好！每株蘑菇、每枚贝壳一天只肯回你两句。哪怕只回了句「你好」，也就剩一句啦。想知道风有多大，就直接问它能不能吹起风筝。手边要是有件藏着风的小物，也可以拿给它瞧瞧，问问谁的本事更大。"),
+    TEXT("Don’t do what I do and say hello to everyone! Each mushroom or shell only answers twice a day. A little “hello” back and you’ve only got one reply left. Want to know how strong the wind is? Ask if it can lift a kite. Or show it a trinket that holds wind and ask which is stronger."));
   case EStep::Extract:
-   return L(TEXT("你不是带着一本魔法书吗？听说女巫采集的时候，魔法书会把里面的元素提炼出来，变成一件小小的魔法物品。\n至于会变成什么……我倒是一直挺好奇的。下次有机会，让我也瞧瞧吧！"),
-            TEXT("You’ve got a spellbook with you, haven’t you? I hear that when a witch gathers something, her book draws out the element and turns it into a little magical object.\nI’ve always wondered what those look like… Show me one sometime, will you?"));
+   return L(TEXT("你不是带着一本魔法书吗？听说女巫采集的时候，魔法书会把里面的元素提炼出来，变成一件小小的魔法物品。至于会变成什么……我倒是一直挺好奇的。下次有机会，让我也瞧瞧吧！"),
+            TEXT("You’ve got a spellbook with you, haven’t you? I hear that when a witch gathers something, her book draws out the element and turns it into a little magical object. I’ve always wondered what those look like… Show me one sometime, will you?"));
   case EStep::Recipe:
-   return L(TEXT("药方？要是我们连药方都知道，恐怕也能当上半个女巫了！\n我们顶多能告诉你，自己遇到了什么麻烦，想让事情变成什么样。"),
-            TEXT("A recipe? If we knew that much, we’d be halfway to being witches ourselves!\nAll we can tell you is what’s gone wrong and how we’d like things to turn out."));
+   return L(TEXT("药方？要是我们连药方都知道，恐怕也能当上半个女巫了！我们顶多能告诉你，自己遇到了什么麻烦，想让事情变成什么样。"),
+            TEXT("A recipe? If we knew that much, we’d be halfway to being witches ourselves! All we can tell you is what’s gone wrong and how we’d like things to turn out."));
   case EStep::Amounts:
-   return L(TEXT("对呀。有些事情只需要一种元素，有些却得让两三种元素一同起作用。\n就连分量也很有讲究。能让一片树叶飘起来的风，未必能吹动一条船。可要是风大得连树都能拔起来，我也不敢出门送信了呀！"),
-            TEXT("That’s right. Sometimes one element will do. Sometimes it takes two, or even all three working together.\nAnd the amount matters! A breeze that lifts a leaf might barely stir a boat. But if the wind could uproot a tree, I’d be too scared to go out on my rounds!"));
+   return L(TEXT("对呀。有些事情只需要一种元素，有些却得让两三种元素一同起作用。就连分量也很有讲究。能让一片树叶飘起来的风，未必能吹动一条船。可要是风大得连树都能拔起来，我也不敢出门送信了呀！"),
+            TEXT("That’s right. Sometimes one element will do. Sometimes it takes two, or even all three working together. And the amount matters! A breeze that lifts a leaf might barely stir a boat. But if the wind could uproot a tree, I’d be too scared to go out on my rounds!"));
   case EStep::Compare:
-   return L(TEXT("那你就得多问问我了。我的船有多大，平时载着些什么，河面又是什么样子……这些事情，我可比你清楚得多。\n还有你的魔法书！里面应该记着不同强度的元素各自能做到些什么。把听来的事情和书里的记载对照一下，说不定就能找到合适的分量。"),
-            TEXT("Well, ask me! How big is my boat? What do I carry? What’s the river like? Those are things I know a fair bit about.\nOh, and your spellbook! It should tell you what each element can do at different strengths. Compare what you hear with what’s in the book, and you might find just the right amount."));
+   return L(TEXT("那你就得多问问我了。我的船有多大，平时载着些什么，河面又是什么样子……这些事情，我可比你清楚得多。还有你的魔法书！里面应该记着不同强度的元素各自能做到些什么。把听来的事情和书里的记载对照一下，说不定就能找到合适的分量。"),
+            TEXT("Well, ask me! How big is my boat? What do I carry? What’s the river like? Those are things I know a fair bit about. Oh, and your spellbook! It should tell you what each element can do at different strengths. Compare what you hear with what’s in the book, and you might find just the right amount."));
   case EStep::Listen:
    return L(TEXT("那当然啦！不过有些人可没有我这么健谈。遇上她们，你得多费点心思。"),
             TEXT("Of course! Mind you, some people aren’t quite as chatty as I am. You’ll have to draw them out a little."));
   case EStep::FreeTalk:
-   return L(TEXT("好啦，说了这么多，差点把我的小船给忘了！\n关于这次的委托，你还有什么想知道的吗？"),
-            TEXT("Well, I’ve talked so much I nearly forgot about my boat!\nIs there anything else you’d like to know before you decide?"));
+   return L(TEXT("好啦，说了这么多，差点把我的小船给忘了！关于这次的委托，你还有什么想知道的吗？"),
+            TEXT("Well, I’ve talked so much I nearly forgot about my boat! Is there anything else you’d like to know before you decide?"));
   case EStep::Gather:
    return (Night?L(TEXT("要是还缺材料，"),TEXT("If you still need supplies, ")):L(TEXT("趁天还亮，"),TEXT("While there’s daylight, ")))+
     L(TEXT("去风符文石旁找找风息蘑菇吧。记得先和它们聊聊，说不定就能找到适合我那条小船的风。你的背包可别一下子就装满啦，给别的药也留点地方！"),

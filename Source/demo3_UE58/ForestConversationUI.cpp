@@ -107,10 +107,10 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::BuildDialogueLayer()
  // The text grows upward. Only the reading area scrolls, never the input or main controls.
  auto Body=SNew(SBox).MaxDesiredHeight_Lambda([this](){return Reading.Response;})
   [SAssignNew(Scroll,SScrollBox)
-   +SScrollBox::Slot()[SAssignNew(LessonLeadIn,STextBlock).Font(Font(21)).ColorAndOpacity(Soft).AutoWrapText(true).Margin(FMargin(0,0,0,9))]
+   +SScrollBox::Slot()[SAssignNew(LessonLeadIn,STextBlock).Font(Font(21)).ColorAndOpacity(Soft).AutoWrapText(true).Margin(FMargin(0,0,0,5))]
    +SScrollBox::Slot()[SAssignNew(Message,STextBlock).Tag(TEXT("NpcCurrentLine")).Font(Font(25)).ColorAndOpacity(Ivory)
     .LineHeightPercentage(1.12f).ApplyLineHeightToBottomLine(false).AutoWrapText(true)]
-   +SScrollBox::Slot()[SAssignNew(LessonHint,STextBlock).Font(Font(20)).ColorAndOpacity(Soft).AutoWrapText(true).Margin(FMargin(0,8,0,0))]
+   +SScrollBox::Slot()[SAssignNew(LessonHint,STextBlock).Font(Font(20)).ColorAndOpacity(Soft).AutoWrapText(true).Margin(FMargin(0,5,0,0))]
    +SScrollBox::Slot()[TopicList.ToSharedRef()]
    +SScrollBox::Slot()[SAssignNew(DialogueNote,STextBlock).Font(Font(18)).ColorAndOpacity(Gold).AutoWrapText(true).Margin(FMargin(0,7,0,0))]];
 
@@ -147,11 +147,12 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::BuildDialogueLayer()
 
  auto Content=SNew(SVerticalBox)
   +SVerticalBox::Slot().AutoHeight()[Header]
-  +SVerticalBox::Slot().AutoHeight().Padding(0,12,0,12)[Body]
+  +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,6)[Body]
   +SVerticalBox::Slot().AutoHeight()
    [SAssignNew(LessonButton,SButton).Visibility(EVisibility::Collapsed).ButtonStyle(&Link())
-    .ContentPadding(FMargin(6,8)).HAlign(HAlign_Left).OnClicked_Lambda([this](){LessonClicked();return FReply::Handled();})
-    [SAssignNew(LessonText,STextBlock).AutoWrapText(true).Font(Font(22)).ColorAndOpacity(Gold)]]
+    .ContentPadding(FMargin(0,5)).HAlign(HAlign_Fill).OnClicked_Lambda([this](){LessonClicked();return FReply::Handled();})
+    [SAssignNew(LessonText,STextBlock).AutoWrapText(true).Justification(ETextJustify::Left)
+      .ApplyLineHeightToBottomLine(false).Font(Font(22)).ColorAndOpacity(Gold)]]
   +SVerticalBox::Slot().AutoHeight()[InputRow.ToSharedRef()]
   +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,9)[Rule()]
   +SVerticalBox::Slot().AutoHeight()[Footer];
