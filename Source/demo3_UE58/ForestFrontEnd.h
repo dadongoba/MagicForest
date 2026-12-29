@@ -16,6 +16,7 @@ public:
  TWeakObjectPtr<UForestFrontEnd> Owner;
  void Refresh();
 protected:
+ virtual void NativeDestruct()override;
  virtual TSharedRef<SWidget> RebuildWidget()override;
  virtual void NativeTick(const FGeometry&,float)override;
  virtual FReply NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent&)override;
@@ -28,9 +29,15 @@ private:
  TSharedPtr<SVerticalBox> Root;
  TSharedPtr<SEditableTextBox> Url,Model,Key;
  void Home();void Language(bool Start=false);void Settings();void Gallery();void Read();
+ void Back();
+ void LeaveSettings();
+ void BuildLanguage();
+ void BuildSettings();
+ void BuildGallery();
+ void BuildReader();
  bool ApplyModel();
  UFUNCTION()void ModelTestFinished(bool Success,const FString& Text);
- bool Testing=false;
+ bool Testing=false,ShowingDisclosure=false;
  TSharedPtr<FDialogueRequestScope> TestScope;
 #if WITH_EDITOR
  bool Preview=false;
