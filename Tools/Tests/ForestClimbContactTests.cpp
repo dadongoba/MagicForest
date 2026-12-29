@@ -44,5 +44,28 @@ int main()
  assert(ContinuousTop(60,68,21));
  assert(!ContinuousTop(60,-20,21));
  assert(!ContinuousTop(60,91,21));
+ int Attempts=0;
+ assert(!AlternateExit(42.,[&](double Back,double Side,double Down){
+  ++Attempts;
+  assert(Back>=0. && Down<=0. && std::abs(Side)<=84. && std::abs(Down)<=84.);
+  return false;
+ }));
+ assert(Attempts==45);
+ for(double Direction:{-1.,1.})
+ {
+  assert(AlternateExit(42.,[&](double Back,double Side,double Down){
+   if(Side*Direction<=0. || Down!=0. || Back<22.)return false;
+   // Sweep a circle past the near corner of a four-centimetre half-width post.
+   for(int I=0;I<=100;++I)
+   {
+    const double T=I*.01;
+    if(std::hypot(60.-T*Back,std::max(0.,T*std::abs(Side)-4.))<=42.)return false;
+   }
+   return true;
+  }));
+ }
+ assert(AlternateExit(42.,[](double Back,double Side,double Down){
+  return Side==0. && Back>22. && Down<=-50.;
+ }));
  std::printf("PASS: %d incline/radius cases plus near/far grips, seams and ledge continuity\n",count);
 }

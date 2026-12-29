@@ -2,6 +2,14 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-29-08 攀爬松手受阻时的脱离路线
+
+基于 68a1651，前置批次 2026-12-29-07。上一批已推至 main。
+
+- 修改 Source/demo3_UE58/ 下的 ForestClimbContact.h、ForestPlayerActions.cpp、ForestClimbCollisionTests.cpp，以及 Tools/Tests/ForestClimbContactTests.cpp、[Docs/ClimbContact-20261229.md](Docs/ClimbContact-20261229.md) 和 CHANGELOG.md。
+- 原方向松手受阻时可沿侧方或斜下方脱离。检查身体和胶囊路径，全部封闭时暂停动作并定时重试。仅合入源码并重新编译，无关卡、资产、输入、存档或删除变更。
+- Air Mac arm64 Development 编译通过。离线检查左右绕柱、下方脱离和封闭情况的尝试上限通过。UE 的隔离碰撞用例只编译未运行，未进行实机验证。提交时待上传。
+
 ## 2026-12-29-07 攀爬贴墙、失去支撑和登顶
 
 基于 354454b，前置批次 2026-12-29-06。上一批已推至 main。

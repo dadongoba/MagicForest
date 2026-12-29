@@ -155,14 +155,34 @@ bool UForestIsometricPlayer::FindSafeClimbExit(FVector& Position) const
  const auto Shape=FCollisionShape::MakeCapsule(Capsule->GetScaledCapsuleRadius(),Capsule->GetScaledCapsuleHalfHeight());
  const FVector Outward=ClimbNormal.GetSafeNormal2D();
  if(Outward.IsNearlyZero())return false;
- for(float Lift:{0.f,24.f,48.f})for(float Distance=8.f;Distance<=160.f;Distance+=8.f)
+ const FVector Side=FVector::CrossProduct(FVector::UpVector,Outward);
+ const auto Clear=[&](double Distance,double Lateral,double Lift)
  {
-  const FVector Candidate=C->GetActorLocation()+Outward*Distance+FVector(0,0,Lift);
+  const FVector Candidate=C->GetActorLocation()+Outward*Distance+Side*Lateral+FVector(0,0,Lift);
   FHitResult Block;
   if(IsClimbCapsuleClear(Candidate) && !GetWorld()->SweepSingleByChannel(Block,C->GetActorLocation(),Candidate,FQuat::Identity,Capsule->GetCollisionObjectType(),Shape,Query))
-  {Position=Candidate;return true;}
- }
- return false;
+  {
+   // The full capsule deliberately ignores the held rock only along the
+   // path. A sideways escape must never take the torso through an outcrop.
+   if(Lateral!=0. || Lift<0.)
+   {
+    FCollisionQueryParams Body(SCENE_QUERY_STAT(ForestClimbExitCore),false,C);
+    const auto Core=FCollisionShape::MakeSphere(FMath::Min(14.f,Capsule->GetScaledCapsuleRadius()*.35f));
+    for(float Height:{-24.f,0.f,24.f})
+    {
+     const FVector Offset(0,0,Height);
+     if(GetWorld()->SweepSingleByChannel(Block,C->GetActorLocation()+Offset,Candidate+Offset,FQuat::Identity,Capsule->GetCollisionObjectType(),Core,Body))return false;
+    }
+   }
+   Position=Candidate;return true;
+  }
+  return false;
+ };
+ for(float Lift:{0.f,24.f,48.f})for(float Distance=8.f;Distance<=160.f;Distance+=8.f)
+  if(Clear(Distance,0.,Lift))return true;
+ // Lateral clearance is for releasing a trapped climber, never for jumping
+ // sideways between wall components during normal traversal.
+ return bClimbExitPending && ForestClimbContact::AlternateExit(Capsule->GetScaledCapsuleRadius(),Clear);
 }
 bool UForestIsometricPlayer::SetClimbCollisionSurface(UPrimitiveComponent* Surface)
 {
@@ -286,9 +306,9 @@ void UForestIsometricPlayer::StopClimbing(bool bForce)
  if(!bForce)if(auto* C=Character.Get())
  {
   FVector Exit;
-  if(!FindSafeClimbExit(Exit)){bClimbExitPending=true;bMantling=false;return;}
+  if(!FindSafeClimbExit(Exit)){bClimbExitPending=true;bMantling=false;ClimbProbeAge=.1f;return;}
   FHitResult Block;C->GetCharacterMovement()->SafeMoveUpdatedComponent(Exit-C->GetActorLocation(),C->GetActorQuat(),true,Block);
-  if(!IsClimbCapsuleClear(C->GetActorLocation())){bClimbExitPending=true;bMantling=false;return;}
+  if(!IsClimbCapsuleClear(C->GetActorLocation())){bClimbExitPending=true;bMantling=false;ClimbProbeAge=.1f;return;}
  }
  RestoreClimbCollision();bClimbExitPending=false;
  bClimbing=bMantling=false;
@@ -408,8 +428,14 @@ void UForestIsometricPlayer::UpdateActions(float DT,bool Blocked)
  C->ConsumeMovementInputVector();Move->StopMovementImmediately();
  if(bClimbExitPending || !ClimbSurface.IsValid())
  {
+  if(bClimbExitPending)
+  {
+   PlayAction(ClimbAnimations[0],true);
+   if(auto* Animation=C->GetMesh()->GetSingleNodeInstance())Animation->SetPlaying(false);
+   ClimbProbeAge-=DT;
+   if(ClimbProbeAge>0.f)return;
+  }
   StopClimbing();
-  if(bClimbing)PlayAction(ClimbAnimations[0],true);
   return;
  }
  if(Blocked){if(auto* Animation=C->GetMesh()->GetSingleNodeInstance())Animation->SetPlaying(false);return;}

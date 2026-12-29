@@ -36,4 +36,18 @@ namespace ForestClimbContact
  {
   return Run>0. && std::abs(NextZ-PreviousZ)<=Run*.75+5.;
  }
+ // Used only after the normal outward release failed. Test short lateral
+ // or downward routes first. Never request an upward or inward teleport.
+ template<class Check>
+ bool AlternateExit(double Radius,Check&& Clear)
+ {
+  for(double Span:{.75,1.25,2.})
+   for(double Back:{0.,.25,.6,1.,1.5})
+   {
+    const double Side=Span*Radius;
+    if(Clear(Back*Radius, Side,0.) || Clear(Back*Radius,-Side,0.) ||
+       Clear(Back*Radius,0.,-Side))return true;
+   }
+  return false;
+ }
 }
