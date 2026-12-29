@@ -344,10 +344,15 @@ void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FSt
  ShowText(DialogueNote,Note);
  const FString Question=Dialogue?Dialogue->MessengerQuestion().TrimStartAndEnd():FString();
  const bool Guided=Menu || !Question.IsEmpty();
+ LessonAction->SetText(FText::FromString(Dialogue && Dialogue->IsMessengerNavigation()?
+  ForestLanguage::Pick(TEXT("点击继续"),TEXT("Continue")):ForestLanguage::Pick(TEXT("点击回应"),TEXT("Reply"))));
  LessonText->SetText(FText::FromString(Question));
  LessonButton->SetVisibility(!Question.IsEmpty()?EVisibility::Visible:EVisibility::Collapsed);
  const EVisibility Free=Guided?EVisibility::Collapsed:EVisibility::Visible;
  InputRow->SetVisibility(Free);Present->SetVisibility(Free);
+ Input->SetHintText(FText::FromString(Waiting?
+  ForestLanguage::Pick(TEXT("等待回应中…"),TEXT("Waiting for a reply…")):
+  ForestLanguage::Pick(TEXT("在这里输入你想说的话…"),TEXT("Type your reply here…"))));
  Input->SetEnabled(!Waiting && !Guided);Send->SetEnabled(!Waiting && !Guided);Scroll->ScrollToStart();
 }
 void UForestNPCInteractionWidget::ShowFinderSelection()

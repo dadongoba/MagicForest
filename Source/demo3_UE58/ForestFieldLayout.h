@@ -28,4 +28,13 @@ namespace ForestFieldLayout
   M.FieldWidth=std::min(404.f,M.Width*.41f);
   return M;
  }
+ // Pinned actions reserve their own space below the scrollable message.
+ // On a completed tutorial menu, all three review choices and Continue coexist.
+ inline float DialogueProse(const FMetrics& M,bool Topics,bool Reply)
+ {
+  const float Chrome=M.Height<745.f?214.f:260.f;
+  const float Choices=Topics?198.f:0.f;
+  const float Action=Reply?(Topics?64.f:124.f):(Topics?0.f:54.f);
+  return std::clamp(M.Height-Chrome-Choices-Action,36.f,M.Response);
+ }
 }

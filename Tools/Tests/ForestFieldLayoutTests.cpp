@@ -17,8 +17,16 @@ int main()
   const float Left=M.Portrait>0?M.Portrait+42.f:M.Margin;
   assert(M.Width-Left-M.Margin >= 500);
   assert(M.Portrait<=.45f*M.Height);
-  // 76+34 inset, one heading row, footer, dividers and a wrapped lesson control.
-  assert(M.Response+110+60+55+38+115<M.Height);
+  // Test a typed reply, one taught line, three topics, and the completed
+  // menu with all three topic buttons plus the switch to free conversation.
+  for(bool Topics:{false,true})for(bool Reply:{false,true})
+  {
+   const float Prose=DialogueProse(M,Topics,Reply);
+   const float Controls=(Topics?3*(48+6)+32:0) + (Reply?(Topics?60:120):(Topics?0:54));
+   const float Fixed=(M.Height<745?46+18:76+34)+54+16+60;
+   assert(Prose>=90 && Prose<=M.Response);
+   assert(Fixed+Prose+Controls<=M.Height);
+  }
   if(M.FullHistory)assert(M.History==M.Width);
   else
   {
@@ -34,5 +42,5 @@ int main()
  assert(std::abs(HD.Width-Base.Width)<.01f && std::abs(HD.Portrait-Base.Portrait)<.01f);
  assert(!Measure(720,900).FullHistory);
  assert(Measure(480,800).FullHistory);
- std::printf("%d field and conversation size checks passed\n",Count);
+ std::printf("%d field sizes, %d pinned conversation layouts passed\n",Count,Count*4);
 }

@@ -180,7 +180,8 @@ FString UForestNPCDialogueSubsystem::MessengerTopicLabel(int32 Index) const
  if(!ShowsMessengerTopics() || Index<0 || Index>=ForestMessenger::TopicCount)return {};
  const auto L=ForestLanguage::Pick;
  const FString Subtitles[]={L(TEXT("关于委托"),TEXT("The commission")),L(TEXT("关于采集与元素"),TEXT("Gathering and elements")),L(TEXT("关于交谈与推理"),TEXT("Finding clues in conversation"))};
- return FString::FromInt(Index+1)+TEXT("    ")+ForestMessengerCopy::TopicName(Index)+TEXT("  ·  ")+Subtitles[Index]+
+ // The shortcut is displayed separately as a keycap in the conversation UI.
+ return ForestMessengerCopy::TopicName(Index)+TEXT("  ·  ")+Subtitles[Index]+
         (Topics.HasRead(Index)?L(TEXT("    已读"),TEXT("    Read")):FString());
 }
 
@@ -223,6 +224,12 @@ FString UForestNPCDialogueSubsystem::MessengerHint() const
     TEXT("Type your own questions. Ask for details to work out which elements you need and how strong each should be. When you’re ready to take the commission, just tell her you’ll help."));
   default:return {};
  }
+}
+
+bool UForestNPCDialogueSubsystem::IsMessengerNavigation() const
+{
+ using ForestMessenger::EStep;
+ return Lesson==EStep::Topics || Lesson==EStep::Offer || Lesson==EStep::Extract || Lesson==EStep::Listen;
 }
 
 FString UForestNPCDialogueSubsystem::MessengerQuestion() const

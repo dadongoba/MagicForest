@@ -103,6 +103,7 @@ public:
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") bool BeginConversation(FName NpcId);
  UFUNCTION(BlueprintCallable,Category="NPC Dialogue") bool BeginFirstDayMessengerTutorial();
  FString MessengerQuestion() const;
+ bool IsMessengerNavigation() const;
  bool ShowsMessengerTopics() const;
  FString MessengerTopicLabel(int32 Index) const;
  FString MessengerHeading() const;

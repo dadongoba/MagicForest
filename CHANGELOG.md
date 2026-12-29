@@ -2,6 +2,15 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-29-05 区分教程选项、引导回应与自由输入
+
+基于 fe739f1，前置批次 2026-12-29-04。上一批已推至 main。
+
+- 修改 Source/demo3_UE58/ForestConversationUI.cpp、ForestFieldLayout.h、ForestNPCDialogueSubsystem.cpp、ForestNPCDialogueSubsystem.h、ForestNPCInteraction.cpp、ForestNPCInteraction.h、Tools/Tests/ForestFieldLayoutTests.cpp 和 CHANGELOG.md。
+- Fawnia 教程的三个话题用数字键帽与描边按钮，固定在对话正文下方。区分点击回应与导航，保留已有 1–3、Enter、空格操作。自由交谈使用单独的输入框、文字提示和发送按钮。没有修改任务条件、话题流程或 AI 文案。
+- 按相对路径合入完整 Air 工程并重新编译，沿用已有角色立绘、字体，无资源、配置、存档变更，无删除或迁移。
+- 本次 Air Mac arm64 Development 编译通过。120 个尺寸、480 个对话布局边界检查与六种阅读顺序、自由交谈、接取条件离线测试通过。中英文排版图仅为预览，未在 UE 或 Windows 实机验收。提交时待上传。
+
 ## 2026-12-29-04 封面菜单与三个子页面
 
 基于 5c0bdca，前置批次 2026-12-29-03，上一批已核实上传。上一批使用通用侧栏，首页菜单及各页内容布局仍沿用旧结构。本次直接修改主菜单运行入口。

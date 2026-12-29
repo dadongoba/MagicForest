@@ -44,7 +44,7 @@ private:
  TSharedPtr<STextBlock> Prompt;
  TSharedPtr<SEditableTextBox> Input;
  TSharedPtr<SButton> Send,Present,LessonButton;
- TSharedPtr<STextBlock> LessonText;
+ TSharedPtr<STextBlock> LessonText,LessonAction;
  TSharedPtr<SVerticalBox> TopicList;
  TSharedPtr<STextBlock> TopicLabels[3],LessonHint,LessonLeadIn;
  void LessonClicked(int32 Choice=-1);
