@@ -7,6 +7,8 @@
 #include "ForestLanguage.h"
 #include "ForestBrewGraph.h"
 #include "ForestBrewDecor.h"
+#include "ForestDeliveryProgress.h"
+#include "ForestDeliveryVial.h"
 #include "ForestNPCDialogueSubsystem.h"
 #include "ForestDawnJournal.h"
 #include "Engine/GameInstance.h"
@@ -305,36 +307,132 @@ void UForestBrewWidget::BuildWorkbench()
  {
   const int Day=A->GetDay();
   const auto Required=A->RequiredCommissions(Day);
-  int Delivered=0,Rows=0;
+  const FString Phase=Day==1?L(TEXT("第一夜"),TEXT("First Night")):Day==2?L(TEXT("第二夜"),TEXT("Second Night")):L(TEXT("第三夜"),TEXT("Third Night"));
+  const FString ReceiptId=Receipt?Receipt->ReceiptId:FString();
+  const bool Waiting=Sealing && A->bNarrativePending;
+  // Recheck the receipt on click, then archive it exactly once before opening
+  // another draft. A failed save keeps this page and its retry controls.
+  auto Continue=[Weak=Owner,ReceiptId](int Id){
+   return FOnClicked::CreateLambda([Weak,ReceiptId,Id](){
+    auto* System=Weak.Get();
+    if(!System || !System->IsWorkbenchOpen() || System->bNarrativePending)return FReply::Handled();
+    if(!ReceiptId.IsEmpty())
+    {
+     const auto* R=System->PendingResult();
+     if(!R || R->ReceiptId!=ReceiptId || System->IsDayResolved(R->Day))return FReply::Handled();
+     System->FinishResult();
+    }
+    if(!System->PendingResult() && System->IsWorkbenchOpen())
+    {
+     if(Id>0)System->ChooseCommission(Id);
+     else System->CloseWorkbench();
+    }
+    return FReply::Handled();
+   });
+  };
+  ForestDelivery::Progress Progress;
+  TArray<FString> Awaiting;
+  int Rows=0;
   Place(27,37,370,58,Text(L(TEXT("今晚的委托"),TEXT("Requests")),29,Gold));
   for(int Id:Required)
   {
-   const bool Done=A->IsCommissionResolved(Id);
-   if(Done)++Delivered;
-   if(!Done && !A->IsCommissionAccepted(Id))continue;
+   using State=ForestDelivery::State;
+   const State Stage=Progress.Add(Id,Receipt?Receipt->CommissionId:0,A->IsCommissionAccepted(Id),A->IsCommissionResolved(Id));
    const FName Persona=ForestOutcome::PersonaForCommission(Id);
+   const bool Ask=Stage==State::Ask;
+   const bool Current=Stage==State::Latest;
+   const bool Done=Current || Stage==State::Sealed;
+   const bool Ready=Stage==State::Ready && !Waiting;
+   if(Ask)
+   {
+    Awaiting.Add(Name(Persona));
+    if(!Sealing)continue;
+   }
+   const float Y=116.f+Rows*141.f;
    auto Row=SNew(SHorizontalBox);
    Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[Portrait(Persona,96)];
    auto Details=SNew(SVerticalBox);
    Details->AddSlot().AutoHeight()[Text(Name(Persona),23,Gold)];
-   Details->AddSlot().AutoHeight().Padding(0,4,0,0)[Text(RequestTitle(Id),18,Light,Done?153:215)];
+   // Unaccepted requests never reveal an assignment, even in a delivery view.
+   const FString Label=Ask?L(TEXT("还没接到委托"),TEXT("Ask her in the forest")):RequestTitle(Id);
+   Details->AddSlot().AutoHeight().Padding(0,4,0,0)[Text(Label,18,Light,Done?154:215)];
    Row->AddSlot().FillWidth(1).VAlign(VAlign_Center).Padding(12,0,3,0)[Details];
-   Row->AddSlot().AutoWidth().VAlign(VAlign_Center)
-    [Text(Done?L(TEXT("已交付"),TEXT("Delivered")):FString(TEXT("›")),Done?16:24,Gold)];
-   const float Y=116.f+Rows*141.f;
+   if(Done)
+    Row->AddSlot().AutoWidth().VAlign(VAlign_Center)
+     [Text(Current?L(TEXT("刚封瓶"),TEXT("Just sealed")):L(TEXT("已交付"),TEXT("Delivered")),16,Current?Light:Gold)];
+   else if(Ready)
+    Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[Text(TEXT("›"),26,Gold)];
    Place(24,Y,368,1,Rule());
-   if(Done || Sealing){Row->SetRenderOpacity(Done?.63f:.9f);Place(31,Y+17,355,106,Row);}
+   if(Ready)
+   {
+    Place(23,Y+1,370,139,SNew(SButton).ButtonStyle(&TileStyle()).ContentPadding(FMargin(8,8)).OnClicked(Continue(Id))[Row]);
+    if(Sealing)Glow(18,Y+3,381,135);
+   }
    else
    {
-    Place(23,Y+1,370,139,SNew(SButton).ButtonStyle(&TileStyle()).ContentPadding(FMargin(8,8))
-     .OnClicked_Lambda([this,Id](){if(Owner.IsValid()){Owner->ChooseCommission(Id);}return FReply::Handled();})[Row]);
+    if(Current)Place(24,Y+1,368,139,SNew(SImage).Image(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
+     .ColorAndOpacity(ForestWorkbenchStyle::Color(TEXT("D4AE7116"))).Visibility(EVisibility::HitTestInvisible));
+    Row->SetRenderOpacity(Current?1.f:Ask?.74f:Done?.57f:.88f);
+    Place(31,Y+17,355,106,Row);
    }
    ++Rows;
   }
   Place(24,116+141*Rows,368,1,Rule());
-  const int Left=Required.Num()-Delivered;
-  const int Missed=Required.Num()-Rows;
-  const FString Phase=Day==1?L(TEXT("第一夜"),TEXT("First Night")):Day==2?L(TEXT("第二夜"),TEXT("Second Night")):L(TEXT("第三夜"),TEXT("Third Night"));
+  const int Delivered=Progress.Delivered;
+  const int Left=Progress.Left();
+  const int Missed=Progress.Missing();
+  if(Sealing)
+  {
+   const FString Customer=Name(ForestOutcome::PersonaForCommission(Receipt->CommissionId));
+   Place(500,91,820,43,Text(Phase+L(TEXT("  ·  林间小屋"),TEXT("  ·  The Cottage")),21,Gold));
+   Place(498,139,880,78,Text(FString::Format(*L(TEXT("给 {0} 的药已封好"),TEXT("{0}’s potion is sealed")),{Customer}),44,Light));
+   Place(500,233,668,1,Rule());
+   auto Bottles=SNew(SHorizontalBox).Tag(TEXT("BrewDeliveryProgress"));
+   for(int Index=0;Index<Progress.Total;++Index)
+   {
+    Bottles->AddSlot().AutoWidth().Padding(0,0,14,0)
+     [SNew(SBox).WidthOverride(58).HeightOverride(76)[ForestBrewDecor::Vial(Progress.Filled(Index),Progress.Fresh(Index))]];
+   }
+   Bottles->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(14,0,0,0)
+    [Text(FString::Format(*L(TEXT("已交付   {0} / {1}"),TEXT("Delivered   {0} / {1}")),{Delivered,Progress.Total}),23,Gold)];
+   Place(500,253,620,83,Bottles);
+   Place(967,331,400,331,SNew(SImage).Image(Art(TEXT("BrewPot.png"))).Visibility(EVisibility::HitTestInvisible));
+   const FString Remaining=Left==1?L(TEXT("还差一瓶"),TEXT("One potion left")):
+    FString::Format(*L(TEXT("还差 {0} 瓶药"),TEXT("{0} potions left")),{Left});
+   Place(500,365,457,58,Text(Remaining,32,Gold));
+   Place(500,426,447,80,Text(L(TEXT("等今晚的药都交齐，破晓时就能翻开手札，看看药效如何。"),
+    TEXT("Deliver them all to see how each potion worked at dawn.")),20,Light,438));
+   if(Waiting)
+   {
+    Place(498,538,428,76,SNew(SOverlay)
+     +SOverlay::Slot()[Paint(EShape::Callout)]
+     +SOverlay::Slot().VAlign(VAlign_Center).Padding(21,0)[Text(L(TEXT("正在封存这份委托……"),TEXT("Recording this delivery…")),19,Gold)]);
+   }
+   else
+   {
+    if(Progress.Ready)
+    {
+     Place(438,528,470,98,SNew(SOverlay).Tag(TEXT("BrewNextRequest"))
+      +SOverlay::Slot()[Paint(EShape::CalloutLeft)]
+      +SOverlay::Slot().VAlign(VAlign_Center).Padding(36,10,14,10)[Text(L(
+       TEXT("点左边亮起的名字，接着调下一瓶。"),TEXT("Choose a highlighted name to brew the next potion.")),20,Gold,408)]);
+     Place(1242,40,160,45,Link(L(TEXT("离开  Esc"),TEXT("Leave  Esc")),Continue(0)));
+    }
+    else
+    {
+     Place(500,540,270,61,SNew(SBox).Tag(TEXT("BrewLeaveToAsk"))
+      [Gilt(L(TEXT("离开合成台"),TEXT("Leave workbench")),Continue(0))]);
+    }
+    if(!A->Status.IsEmpty())Place(498,727,840,65,Scroll(Text(A->Status,18,Light,801)));
+   }
+   if(!Awaiting.IsEmpty())
+   {
+    const FString People=FString::Join(Awaiting,ForestLanguage::IsEnglish()?TEXT(" and "):TEXT(" 和 "));
+    Place(500,655,818,65,Text(FString::Format(*L(TEXT("还有委托没接，去林中找 {0} 聊聊。"),
+     TEXT("Still to ask in the forest: {0}.")),{People}),20,Light,791));
+   }
+   Mount();return;
+  }
   Place(505,142,700,41,Text(Phase+L(TEXT("  ·  林间小屋"),TEXT("  ·  The Cottage")),21,Gold));
   const FString Heading=Left==1?L(TEXT("今晚还要调一瓶药"),TEXT("One potion left")):
    FString::Format(*L(TEXT("今晚还要调 {0} 瓶药"),TEXT("{0} potions left")),{Left});
@@ -347,22 +445,7 @@ void UForestBrewWidget::BuildWorkbench()
   Place(504,334,785,46,Text(L(TEXT("每位委托人各调一瓶。"),TEXT("Brew one potion for each person.")),22,Light));
   Place(504,373,779,54,Text(L(TEXT("全部交付后，破晓时翻开手札，就能看到每个人的故事。"),
    TEXT("Deliver them all to read everyone’s story at dawn.")),21,Gold,756));
-  if(Sealing)
-  {
-   const FString Customer=Name(ForestOutcome::PersonaForCommission(Receipt->CommissionId));
-   const FString Message=FString::Format(*L(TEXT("给 {0} 的药已封瓶。"),TEXT("The potion for {0} is sealed.")),{Customer});
-   Place(504,431,449,64,Text(Message,20,Light,428));
-   if(A->bNarrativePending)
-    Place(504,505,402,62,Text(L(TEXT("正在封存这份委托……"),TEXT("Recording this delivery…")),19,Gold,389));
-   else
-   {
-    Place(504,509,298,59,SNew(SBox).Tag(TEXT("BrewNextRequest"))[
-     Gilt(Rows>Delivered?L(TEXT("继续调药  ›"),TEXT("Continue brewing  ›")):L(TEXT("离开合成台"),TEXT("Leave the workbench")),
-      FOnClicked::CreateLambda([this](){if(Owner.IsValid()){Owner->FinishResult();}return FReply::Handled();}))]);
-    if(!A->Status.IsEmpty())Place(504,579,433,64,Scroll(Text(A->Status,18,Light,410)));
-   }
-  }
-  else if(!Tutorial)Place(504,434,475,55,Text(Delivered?L(TEXT("在左侧选下一份委托。"),TEXT("Choose the next request on the left.")):
+  if(!Tutorial)Place(504,434,475,55,Text(Delivered?L(TEXT("在左侧选下一份委托。"),TEXT("Choose the next request on the left.")):
    L(TEXT("点左边的名字，看看她需要什么。"),TEXT("Choose a name to begin.")),19,Muted,456));
   if(Tutorial && Rows>Delivered)
   {

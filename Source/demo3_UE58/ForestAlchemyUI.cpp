@@ -226,4 +226,16 @@ FReply UForestBrewWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEv
  {if(!E.IsRepeat())Owner->OpenMajorGuide(false);return FReply::Handled();}
  if(E.GetKey()==EKeys::Escape && !bEndingPreview && Owner.IsValid() && Owner->IsCampaignCompleted() && !Owner->PendingResult())
  {if(!E.IsRepeat()){if(bEndingHistory){bEndingHistory=false;Refresh();}else UForestFrontEnd::Open(this);}return FReply::Handled();}
- if(E.GetKey()==EKeys::Escape){if(Owner.IsValid() && !Owner->PendingResult())Owner->CloseWorkbench();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}
+ if(E.GetKey()==EKeys::Escape)
+ {
+  if(!E.IsRepeat() && Owner.IsValid())
+  {
+   auto* System=Owner.Get();
+   if(const auto* Receipt=System->PendingResult();Receipt && !System->IsDayResolved(Receipt->Day) && !System->bNarrativePending)
+    System->FinishResult();
+   if(!System->PendingResult() && System->IsWorkbenchOpen())System->CloseWorkbench();
+  }
+  return FReply::Handled();
+ }
+ return Super::NativeOnPreviewKeyDown(G,E);
+}

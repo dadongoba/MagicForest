@@ -2,6 +2,14 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-29-11 封瓶后的交付进度页
+
+基于 4297572，前置批次 2026-12-29-10 已推至 main。详见[合并与验收说明](Docs/Workbench-20261229.md)。
+
+- 修改 Source/demo3_UE58 下的 ForestAlchemy.cpp、ForestAlchemyUI.cpp 和 ForestWorkbenchUI.cpp，新增 ForestDeliveryProgress.h、ForestDeliveryVial.h。封瓶后显示收件人、已交与剩余药瓶，封存结束后可点选下一位已接委托人。未接委托只提示找谁，已断线者不计入。最后一份沿用每日结算，配方、评价和换日规则不变。
+- 新增 Tools/Tests/ForestDeliveryProgressTests.cpp，更新 Docs/Workbench-20261229.md 和 CHANGELOG.md。按原路径合入本批五份源码并重新编译，依赖上批已有的合成台底图、角色立绘和字体，无新增美术、配置或删除操作。
+- Mac arm64 Development 编译链接通过，确认产物包含进度控件。离线通过三天 144 种交付状态、首夜教学、九份委托、材料与合成等回归检查。未打开 UE 编辑器或游戏，未在 Windows 实机验收。提交时待上传。
+
 ## 2026-12-29-10 合成台两页统一样式、首夜教学与中途封瓶
 
 基于 d265177，前置批次 2026-12-29-09 已推至 main。详见[合并与验收说明](Docs/Workbench-20261229.md)。

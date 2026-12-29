@@ -647,7 +647,7 @@ void UForestAlchemy::FinishResult()
   if(!Persist()){Save->PendingResultId=OldId;Status=TEXT("结算归档失败，请重试。不会重复扣料。");RefreshUI();return;}
   CommissionId=0;Status.Reset();
   if(CanStartBrewing() && IsWorkbenchOpen())RefreshUI();
-  else {CloseWorkbench();Tell(ForestLanguage::Pick(TEXT("药已封好。按 K 查看委托手札。"),TEXT("Potion sealed. Press K to check your journal.")));}
+  else CloseWorkbench();
   return;
  }
  Save->PendingAdvanceFromDay=ReceiptDay;
