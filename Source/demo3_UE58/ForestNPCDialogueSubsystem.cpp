@@ -499,7 +499,19 @@ void UForestNPCDialogueSubsystem::RequestAcceptanceCheck(UForestDialogueRequestC
   for(const auto& Layer:Profile.Layers)if(Layer.FamiliarityLevel>Context->Familiarity)
   {auto O=MakeShared<FJsonObject>();O->SetNumberField(TEXT("layer"),Layer.FamiliarityLevel);O->SetStringField(TEXT("topic"),Layer.Summary);TArray<TSharedPtr<FJsonValue>> Hints;for(const auto& K:Layer.TriggerKeywords)Hints.Add(MakeShared<FJsonValueString>(K));O->SetArrayField(TEXT("topic_hints_not_literal_triggers"),Hints);Unlocks.Add(MakeShared<FJsonValueObject>(O));}
   Data->SetArrayField(TEXT("unlock_topics"),Unlocks);
+  Data->SetStringField(TEXT("speaker_daily"),Profile.DailyState);
  }
+ TArray<TSharedPtr<FJsonValue>> Heard;
+ for(const FName Id:Row(Context->NpcId).DeliveredPersonaFacts)Heard.Add(MakeShared<FJsonValueString>(Id.ToString()));
+ Data->SetArrayField(TEXT("already_delivered_persona_fact_ids"),Heard);
+ auto TopicsById=MakeShared<FJsonObject>();
+ const auto& Spoken=Row(Context->NpcId).DeliveredPersonaFacts;
+ for(const auto& Fact:AlchemyDialogueKnowledge::Facts(C,Context->Familiarity))
+ {
+  if(Fact.bCharacter && Fact.MinimumLayer==Context->Familiarity && !Fact.FollowUp.IsEmpty() && Spoken.Contains(Fact.Id))
+   TopicsById->SetStringField(Fact.Id.ToString(),Fact.FollowUp);
+ }
+ Data->SetObjectField(TEXT("follow_up_topics"),TopicsById);
  TArray<TSharedPtr<FJsonValue>> Known;for(const auto& Id:Row(Context->NpcId).DeliveredTaskFacts)Known.Add(MakeShared<FJsonValueString>(Id.ToString()));Data->SetArrayField(TEXT("already_delivered_fact_ids"),Known);
  TArray<TSharedPtr<FJsonValue>> Evidence;
  for(int32 I=0;I<Context->Evidence.Num();++I){auto M=MakeShared<FJsonObject>();M->SetNumberField(TEXT("index"),I);M->SetStringField(TEXT("role"),Context->Evidence[I].Role);M->SetStringField(TEXT("content"),Context->Evidence[I].Content);Evidence.Add(MakeShared<FJsonValueObject>(M));}
@@ -514,14 +526,17 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
  FAlchemyCommissionDefinition C;if(!G || !AI || (!Context->bLineDisconnected && !G->GetCommission(Context->CommissionId,C))){HandleResponse(Context,false,TEXT("dialogue_service_missing"));return;}
  TArray<FName> Known=Row(Context->NpcId).DeliveredTaskFacts;for(const auto& Id:Row(Context->NpcId).DeliveredPersonaFacts)Known.AddUnique(Id);
  Context->AllowedFacts=Context->bLineDisconnected?TArray<FName>():AlchemyDialogueKnowledge::AllowedFacts(C,Context->Familiarity,Context->SelectedFacts,Known);
+ const bool PersonalOnly=!Context->bLineDisconnected && !Context->bPresentation && Context->AcceptanceNotice.IsEmpty()
+  && (Context->Intent==TEXT("smalltalk") || Context->Intent==TEXT("backstory"));
+ if(PersonalOnly)Context->AllowedFacts.RemoveAll([](FName Id){return !Id.ToString().StartsWith(TEXT("person."));});
  for(const auto Id:Context->OutcomeFactIds)Context->AllowedFacts.AddUnique(Id);
- FString Prompt=G->BuildPersonaSystemPrompt(Context->NpcId,Context->Familiarity,Context->CommissionId,Context->MemoryView,{});
- if(!Context->bLineDisconnected)Prompt+=AlchemyDialogueKnowledge::FactGuidance(C,Context->Familiarity,Context->AllowedFacts,Known);
+ FString Prompt=G->BuildPersonaSystemPrompt(Context->NpcId,Context->Familiarity,PersonalOnly?INDEX_NONE:Context->CommissionId,Context->MemoryView,{});
+ if(!Context->bLineDisconnected)Prompt+=AlchemyDialogueKnowledge::FactGuidance(C,Context->Familiarity,Context->AllowedFacts,Known,PersonalOnly);
  Prompt+=TEXT("\n【已发生的任务事实与当前委托线约束，优先于旧聊天】\n")+Context->OutcomeContext;
  Prompt+=DialogueCompactMemoryRuntime::ContextRules();
- if(!Context->bLineDisconnected)
+ if(!PersonalOnly && !Context->bLineDisconnected)
   Prompt+=TEXT("\n只有对方主动问怎么记或查委托，才说明应下后按 K 翻手札，随后谈到的要点也会补进去。问怎么判断分量时，可以建议按 J 翻元素图鉴，把听到的效果和书里的描述对照。用自己的口气答，别把这些说明当成新线索。\n");
- if(Context->Day==1 && Context->NpcId==TEXT("fawnia") && !Context->bPresentation && !Context->bLineDisconnected)
+ if(!PersonalOnly && Context->Day==1 && Context->NpcId==TEXT("fawnia") && !Context->bPresentation && !Context->bLineDisconnected)
  {
   Prompt+=TEXT("\n【初次带路】你是送信的 Fawnia。对方刚住进小屋。用对方的语言，像带一位新邻居上手一样交谈。只回答她眼下问的事，必要时顺带给一个能马上做的动作。不要逐条念教程，不重复开场，不打断闲聊。")
    TEXT("问你的船怎么了，按本轮获准的委托线索描述小船、帆和所需的风，让她自己对照魔法书，绝不说目标数字。问怎样帮忙，先说可以在交谈中答应帮忙，只有登记成功才说已接下。")
@@ -534,7 +549,9 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
  Authority->SetStringField(TEXT("visibility"),TEXT("internal_only"));
  if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>())Authority->SetStringField(TEXT("commission_state"),Context->bLineDisconnected?TEXT("disconnected"):A->IsCommissionResolved(Context->CommissionId)?TEXT("resolved"):A->IsCommissionAccepted(Context->CommissionId)?TEXT("accepted"):TEXT("not_accepted"));
  Authority->SetStringField(TEXT("action_receipt"),Context->AcceptanceNotice.IsEmpty()?TEXT("none"):Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?TEXT("accepted_saved"):TEXT("not_saved"));
- Prompt+=AlchemyDialogueKnowledge::StateRules()+ForestDialogue::Json(Authority);
+ if(!PersonalOnly)Prompt+=AlchemyDialogueKnowledge::StateRules();
+ else Prompt+=TEXT("\n【本轮状态，仅供核对，不复述】\n");
+ Prompt+=ForestDialogue::Json(Authority);
  Prompt+=TEXT("\n【已发生任务的回复核验】不能否认、遗忘或改写任务历史。未断线时，即使抱怨也不得永久拒绝当日新委托。断线时不得提出、暗示或接受新委托，不得安排再调一瓶恢复关系；玩家愿意帮忙也不能改变状态。历史事实只谈结果和具体作用，不报数字配方，不透露未解锁身份。只在问题相关时提及历史，不每句机械重复指责。\n");
  TArray<FDialogueMessage> Messages;Messages.Add(ForestDialogue::Message(TEXT("system"),Prompt));
  for(int32 I=FMath::Max(0,Context->Evidence.Num()-8);I<Context->Evidence.Num();++I)Messages.Add(Context->Evidence[I]);
@@ -596,13 +613,18 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
    Offer>=0 && Accept>=0 && Offer<Context->Evidence.Num() && Accept<Context->Evidence.Num() && Offer==FMath::FloorToDouble(Offer) && Accept==FMath::FloorToDouble(Accept) &&
    Decision->TryGetStringField(TEXT("offer_quote"),OfferQuote) && Decision->TryGetStringField(TEXT("accept_quote"),AcceptQuote);
   FString Intent;TArray<FName> Selected;bool PlanValid=false;
+  int32 SpokenLeadLayer=0;
   const TArray<TSharedPtr<FJsonValue>>* Ids=nullptr;
   if(Decision && Decision->TryGetStringField(TEXT("intent"),Intent) && Decision->TryGetArrayField(TEXT("fact_ids"),Ids))
   {
+   FString FollowUpId;
+   Decision->TryGetStringField(TEXT("followup_fact_id"),FollowUpId);
    const TArray<FString> Intents={TEXT("task_question"),TEXT("smalltalk"),TEXT("backstory"),TEXT("guess_formula"),TEXT("accept"),TEXT("reject"),TEXT("show_item"),TEXT("other")};PlanValid=Intents.Contains(Intent);
    FAlchemyCommissionDefinition C;auto* G=GetGameInstance()->GetSubsystem<UAlchemyGameplaySubsystem>();TArray<FName> CatalogIds,Effects,Bindings;
    if(G->GetCommission(Context->CommissionId,C))for(const auto& F:AlchemyDialogueKnowledge::Facts(C,Context->Familiarity))if(F.Topic!=TEXT("constraint"))
    {
+    if(F.bCharacter && !F.FollowUp.IsEmpty() && F.Id.ToString()==FollowUpId && R.DeliveredPersonaFacts.Contains(F.Id))
+     SpokenLeadLayer=F.MinimumLayer;
     CatalogIds.Add(F.Id);
     for(const TCHAR* Element:{TEXT("fire"),TEXT("wind"),TEXT("water")})if(F.Id.ToString().StartsWith(FString(TEXT("task."))+Element+TEXT(".effect.")))
     {Effects.Add(F.Id);Bindings.Add(FName(*(FString(TEXT("task."))+Element+TEXT(".a"))));}
@@ -631,13 +653,16 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
    Decision->TryGetNumberField(TEXT("requested_layer"),Requested);Decision->TryGetBoolField(TEXT("has_unlock_evidence"),Personal);Decision->TryGetStringField(TEXT("layer_evidence"),Proof);
    for(int32 I=Context->Evidence.Num()-1;I>=0;--I)if(Context->Evidence[I].Role==TEXT("user")){Latest=Context->Evidence[I].Content;break;}
    const bool Evidence=!Proof.TrimStartAndEnd().IsEmpty() && Latest.Contains(Proof) && Requested==FMath::FloorToDouble(Requested);
-   if(AlchemyDialogueTurnPolicy::MayPromote(Context->Familiarity,static_cast<int32>(Requested),Evidence,Personal,Context->bPresentation))
+   const int32 Planned=Evidence && Requested>=1 && Requested<=3 ? static_cast<int32>(Requested) : Context->Familiarity;
+   const int32 Next=AlchemyDialogueTurnPolicy::FollowUpLayer(Context->Familiarity,Planned,SpokenLeadLayer,
+    SpokenLeadLayer>0,Intent==TEXT("backstory"),Evidence && Personal,Context->bPresentation);
+   if(AlchemyDialogueTurnPolicy::MayPromote(Context->Familiarity,Next,Evidence,Personal,Context->bPresentation))
    {
     auto* Memory=GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>();int64 Flags=0;for(const auto& S:Memory->GetLedgerSnapshot().NpcStates)if(S.NpcId==Context->NpcId)Flags=S.KnownSecretFlags;
-    FString Error;if(Memory->SetAuthoritativeNpcProgress(Context->NpcId,static_cast<int32>(Requested),Flags,Context->Day,true,Error))Context->Familiarity=static_cast<int32>(Requested);
+    FString Error;if(Memory->SetAuthoritativeNpcProgress(Context->NpcId,Next,Flags,Context->Day,true,Error))Context->Familiarity=Next;
    }
   }
-  if(!Context->bAllowAcceptance){Valid=false;Accepted=false;}
+  if(!Context->bAllowAcceptance || Context->Intent==TEXT("smalltalk") || Context->Intent==TEXT("backstory")){Valid=false;Accepted=false;}
   // Preserve an evidenced offer independently of agreement. Extended questioning
   // must not erase the commission merely because it left the recent-turn window.
   double OfferOnly=-1;FString QuoteOnly;

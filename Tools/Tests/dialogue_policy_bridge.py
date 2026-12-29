@@ -80,6 +80,7 @@ int main(int argc,char** argv){
  if(mode=="commit"){auto allowed=ids(arg(2)),delivered=ids(arg(3)),known=ids(arg(4));AlchemyDialogueTurnPolicy::CommitDelivered(allowed,delivered,known,std::stoi(argv[5]));std::cout<<array(known);return 0;}
  if(mode=="budget"){std::cout<<(AlchemyDialogueTurnPolicy::WithinNewFactBudget(ids(arg(2)),ids(arg(3)),std::stoi(argv[4]))?"true":"false");return 0;}
  if(mode=="bindings"){std::cout<<(AlchemyDialogueTurnPolicy::ValidateBindings(ids(arg(2)),ids(arg(3)),sequence(arg(4)),sequence(arg(5)))?"true":"false");return 0;}
+ if(mode=="followup"){std::cout<<AlchemyDialogueTurnPolicy::FollowUpLayer(std::stoi(argv[2]),std::stoi(argv[3]),std::stoi(argv[4]),std::stoi(argv[5]),std::stoi(argv[6]),std::stoi(argv[7]),std::stoi(argv[8]));return 0;}
  if(mode=="promote"){std::cout<<(AlchemyDialogueTurnPolicy::MayPromote(std::stoi(argv[2]),std::stoi(argv[3]),std::stoi(argv[4]),std::stoi(argv[5]),std::stoi(argv[6]))?"true":"false");return 0;}
  if(mode=="fresh"){std::cout<<(AlchemyDialogueTurnPolicy::IsFresh(std::stoi(argv[2]),std::stoi(argv[3]),std::stoi(argv[4]),std::stoi(argv[5]),std::stoi(argv[6]),std::stoi(argv[7]))?"true":"false");return 0;}
  if(mode=="accept"){std::cout<<(ForestCommissionAcceptance::EvidenceIsValid(std::stoi(argv[2]),std::stoi(argv[3]),std::stoi(argv[4]),std::stoi(argv[5]),std::stoi(argv[6]),std::stoi(argv[7]),std::stoi(argv[8]),std::stoi(argv[9]))?"true":"false");return 0;}

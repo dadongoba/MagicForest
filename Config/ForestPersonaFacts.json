@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "source": "user-approved-personas-2026-11-03",
+  "version": 2,
+  "source": "MagicForest character cards 2026-12-29",
   "entries": [
     {
       "persona": "blacksmith",
@@ -8,23 +8,119 @@
         {
           "id": "person.former_work",
           "topic": "backstory",
-          "text": "过去做过拆除。",
+          "text": "以前做过拆除。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "过去拆什么、给谁拆、为什么改行"
+        },
+        {
+          "id": "person.arrival",
+          "topic": "backstory",
+          "text": "Natta 在林子外的镇上长大。刚来森林时，夜里没有邻家卷铁门的响声，她倒睡不踏实，老觉得还有谁没收摊。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "从哪儿来、镇上做什么、为什么搬来"
+        },
+        {
+          "id": "person.woods",
+          "topic": "backstory",
+          "text": "我从镇上刚来的时候就喜欢这里的潮木头味。讨厌的是工具生锈，那时我把锉刀裹在自己唯一的干衬衣里，人倒穿了湿的。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "初来时的日子、以前的手艺或铁锈味"
+        },
+        {
+          "id": "person.school",
+          "topic": "backstory",
+          "text": "读书时我最喜欢物理课。物理老师让大家用一张纸架桥，我把纸折成一道道褶，桥上托住了他的铁饭盒。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "老师、后来还有没有来往、跟谁学的手艺"
+        },
+        {
+          "id": "person.lunch",
+          "topic": "backstory",
+          "text": "那天我舍不得拆纸桥，央求物理老师等隔壁班来看完再拿走饭盒。他饿得等不及，就着纸桥打开饭盒吃了午饭。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "她和这位老师后来怎么样了"
+        },
+        {
+          "id": "person.mother",
+          "topic": "backstory",
+          "text": "她母亲让她把漏底的汤锅扔掉。她补了三回，最后母亲亲自在锅底多凿了几个孔，拿去种葱。",
+          "minimum_layer": 1,
+          "kind": "fact"
+        },
+        {
+          "id": "person.useful",
+          "topic": "backstory",
+          "text": "她现在修东西会先问主人还想不想用。她照样舍不得好铁，听见人家说不要了还是会心疼。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "为什么这么在意主人愿不愿意、以前做主的经历"
+        },
+        {
+          "id": "person.duck",
+          "topic": "backstory",
+          "text": "歇工时爱拿碎铁皮敲小动物。她做过一只站不稳的鸡，索性把脚掌敲宽，认作鸭子。有人夸鸭子像，她受了。",
+          "minimum_layer": 1,
+          "kind": "fact"
+        },
+        {
+          "id": "person.taste",
+          "topic": "backstory",
+          "text": "喜欢面包两头那层厚硬的焦壳，心情差就想嚼点响的。受不了别人站在背后替她数还要敲几下。",
           "minimum_layer": 1,
           "kind": "fact"
         },
         {
           "id": "person.inhabited_houses",
           "topic": "backstory",
-          "text": "以前在人们生活过的住处拆装置与旧物。",
+          "text": "那份拆除工作是在有人居住的屋子里拆装置和旧物，屋里还有人正常过日子。",
           "minimum_layer": 2,
-          "kind": "fact"
+          "kind": "fact",
+          "follow_up": "屋主是否同意、为什么去、她动过什么、后来呢"
         },
         {
           "id": "person.house_smell",
           "topic": "backstory",
           "text": "那些屋子里有炉火与铁锈味。",
           "minimum_layer": 2,
-          "kind": "fact"
+          "kind": "fact",
+          "follow_up": "那股味道让她想起谁、那些人后来怎样"
+        },
+        {
+          "id": "person.visits",
+          "topic": "backstory",
+          "text": "上学时她和同学常去物理老师家做功课。冬天老师把橘子皮搁在铸铁炉上烤，屋里有炭火、铁锈和橘皮味。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "老师的炉子、后来再去、老师的下落"
+        },
+        {
+          "id": "person.return",
+          "topic": "backstory",
+          "text": "毕业后她又去过老师家。那回提着拆东西的工具箱，老师照旧把靠近炉子的椅子让给她，她一直没坐。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "为何带工具、拆了什么、为什么没坐、接下来怎样"
+        },
+        {
+          "id": "person.crew",
+          "topic": "backstory",
+          "text": "和她一组的伙伴比谁拆得快。她总抢最难的那一件，在当时，被人夸手快是她最得意的事。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "为何要拆、当时怎么想、有没有后悔"
+        },
+        {
+          "id": "person.moving",
+          "topic": "backstory",
+          "text": "她以前在镇上最爱拎着工具箱出门，后来却想找个地方，等人自己带着要修的东西来敲门。她选了森林。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "当年为什么上门、为何改主意、出了什么事"
         },
         {
           "id": "person.office",
@@ -60,6 +156,27 @@
           "text": "有人被带走时，自己当时还认为事情做对了。",
           "minimum_layer": 3,
           "kind": "fact"
+        },
+        {
+          "id": "person.teacher",
+          "topic": "backstory",
+          "text": "那回去老师家是执行清理。她亲手拆了列在单子上的装置，老师也被带走了。炉子是她记得的气味来源，被拆的是装置。",
+          "minimum_layer": 3,
+          "kind": "fact"
+        },
+        {
+          "id": "person.chair",
+          "topic": "backstory",
+          "text": "她当年不肯坐，是怕跟熟人亲近显得自己徇私。现在最难堪的是，当时她竟觉得这很公正。她不知道老师和其他人后来的去向。",
+          "minimum_layer": 3,
+          "kind": "fact"
+        },
+        {
+          "id": "person.repair",
+          "topic": "backstory",
+          "text": "她离开镇子时仍会不由自主先去找一件东西从哪儿拆最快。现在即便只是替人换个把手，她也等对方自己说要留下什么。",
+          "minimum_layer": 3,
+          "kind": "fact"
         }
       ]
     },
@@ -69,23 +186,119 @@
         {
           "id": "person.route",
           "topic": "backstory",
-          "text": "在森林跑腿，记路好。",
+          "text": "在森林送信、跑腿，记路好。",
           "minimum_layer": 1,
           "kind": "fact"
+        },
+        {
+          "id": "person.arrival",
+          "topic": "backstory",
+          "text": "我在森林外的城里长大。刚来森林时，我绕回同一棵分叉的树三次，最后那次才对它说了声借过。如今我靠记树长得像谁来认路。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "从哪儿来、以前做什么、为什么离开"
+        },
+        {
+          "id": "person.woods",
+          "topic": "backstory",
+          "text": "来森林以前，我跟那个常换班的朋友会隔着墙互相敲着打招呼。如今最喜欢雨刚停那一会儿，叶尖上掉一滴，隔好远又答一滴，听着很像。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "那位朋友是谁、在哪儿换班、从前听到的声音"
+        },
+        {
+          "id": "person.sister",
+          "topic": "backstory",
+          "text": "妹妹小时候总缠着 Fawnia 讲路上见过什么。她把故事讲岔了，妹妹只要问当时走到哪儿了，她就能接着往下讲。",
+          "minimum_layer": 1,
+          "kind": "fact"
+        },
+        {
+          "id": "person.habit",
+          "topic": "backstory",
+          "text": "她会忘记自己出门想买什么。有一回妹妹让她带盐，她记得绕路去看一窝刚睁眼的小猫，回家两手空空，还兴冲冲地叫妹妹也去看。",
+          "minimum_layer": 1,
+          "kind": "fact"
+        },
+        {
+          "id": "person.friend",
+          "topic": "backstory",
+          "text": "我从前有个常跟我换班的朋友。她和我比赛压低嗓子学旁人讲话，谁先笑谁买早饭。我老输，她笑之前会清两下嗓子，装得特别正经。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "谁跟她换班、做什么工作、还认得那个声音吗"
+        },
+        {
+          "id": "person.breakfast",
+          "topic": "backstory",
+          "text": "她爱吃边走边掉芝麻的热饼。她说自己心甘情愿输掉早饭钱，反正买的人能挑最焦最香的那张。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "跟谁吃早饭、后来还一起吗"
+        },
+        {
+          "id": "person.message",
+          "topic": "backstory",
+          "text": "替人传话时她有时顺嘴把催人快来换成大家都在等你。碰上要紧的话，她宁肯多问一遍，让托话的人自己定怎么说。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "为什么在意原话、以前也替人传话吗"
+        },
+        {
+          "id": "person.privacy",
+          "topic": "backstory",
+          "text": "她爱听别人亲口讲自己的事。别人突然压低嗓子，她会担心自己是不是该走远点。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "为何怕听见、以前听见过什么"
         },
         {
           "id": "person.official_lines",
           "topic": "backstory",
           "text": "以前接过官线，声音经铜线传到耳边。",
           "minimum_layer": 2,
-          "kind": "fact"
+          "kind": "fact",
+          "follow_up": "谁在听、除了接线还做什么、后来怎样"
         },
         {
           "id": "person.records",
           "topic": "backstory",
           "text": "会整理记录、留记号。",
           "minimum_layer": 2,
-          "kind": "fact"
+          "kind": "fact",
+          "follow_up": "记了什么、交给谁、会有什么后果"
+        },
+        {
+          "id": "person.desk",
+          "topic": "backstory",
+          "text": "跟她赌早饭的朋友是接线室坐在她旁边的同事。偶尔轮到那人输，那人会把热饼放在她手肘旁，腾出她两只手去接线。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "同事后来呢、还一起吃早饭吗、又听见过她吗"
+        },
+        {
+          "id": "person.recognition",
+          "topic": "backstory",
+          "text": "有回她值班，铜线那头的人还没开口，才清了两下嗓子，她就听出了是那位同事。她没有出声打招呼。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "为什么不打招呼、听见什么、她做了什么、之后呢"
+        },
+        {
+          "id": "person.pause",
+          "topic": "backstory",
+          "text": "以前她能把很长的谈话缩到小小一格纸上。谁在哭、谁是在开玩笑，纸上常常看不出来。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "这样记会怎样、谁会看、她后悔吗"
+        },
+        {
+          "id": "person.moving",
+          "topic": "backstory",
+          "text": "城里接线时，她得把听见的话记下来。来森林送信，最叫她松口气的一件事是信封已经封好了。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "听到过什么、记录交到哪里、为何松口气、为什么离开"
         },
         {
           "id": "person.surveillance",
@@ -109,9 +322,23 @@
           "kind": "fact"
         },
         {
+          "id": "person.call",
+          "topic": "backstory",
+          "text": "她认出了那位同事，仍亲手标记了这通电话并交了记录。第二天同事被带走。遭到标记的人还有别人。她并不知道他们后来的去向。",
+          "minimum_layer": 3,
+          "kind": "fact"
+        },
+        {
           "id": "person.slept",
           "topic": "backstory",
           "text": "知道有人被带走后，当晚却睡得很好。",
+          "minimum_layer": 3,
+          "kind": "fact"
+        },
+        {
+          "id": "person.leaving",
+          "topic": "backstory",
+          "text": "知道同事被带走的那晚她照常睡得很沉。发现自己已经习惯做这种事，她害怕了，后来离开了总局。她盼着两个人说话时，真的只有那两个人听见。",
           "minimum_layer": 3,
           "kind": "fact"
         }
@@ -125,21 +352,126 @@
           "topic": "backstory",
           "text": "在森林替人写信，私下也写。",
           "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "自己写什么、以前靠什么谋生、为什么代笔"
+        },
+        {
+          "id": "person.arrival",
+          "topic": "backstory",
+          "text": "Morganna 从森林外的一座城里来。刚来时一到傍晚就想听楼下有人吵架。她以前住在楼上，听得入迷，常常忘了自己还在生气。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "城里过的什么日子、曾和谁住、为什么搬走"
+        },
+        {
+          "id": "person.woods",
+          "topic": "backstory",
+          "text": "我喜欢林子里落过雨的叶子。站在树下等人，雨停了还可以说，你听，分明还在下。从前在城里，只有一位读过我稿子的姑娘嫌我笔下的雨停得太早。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "那个人是谁、从前写了什么、为什么雨要下久点"
+        },
+        {
+          "id": "person.reader",
+          "topic": "backstory",
+          "text": "以前有个姑娘叫薇拉（Vera），是她每篇新稿的头一个读者。薇拉读到难为情的地方就端杯子，杯子空了还要抿一口。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "薇拉是谁、两人的感情、读过什么、后来怎么样"
+        },
+        {
+          "id": "person.tea",
+          "topic": "backstory",
+          "text": "Morganna 有一回故意把写得最亲热的两段挨在一起。薇拉连喝了三杯茶，她把那两段都留下了。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "写的是什么、为什么这么在乎她、还在一起吗"
+        },
+        {
+          "id": "person.aunt",
+          "topic": "backstory",
+          "text": "小时候姨妈口述家信，嘴上说随便写两句，等她真放下笔，又跟着她走到门口，一路补了大半页。她至今喜欢读信末的附言。",
+          "minimum_layer": 1,
           "kind": "fact"
+        },
+        {
+          "id": "person.letter",
+          "topic": "backstory",
+          "text": "她替人写过一封求爱信，来人删掉她写的全部漂亮话，只留下开头一句问对方星期天有没有空。她后来觉得那句确实最动人。",
+          "minimum_layer": 1,
+          "kind": "fact"
+        },
+        {
+          "id": "person.private",
+          "topic": "backstory",
+          "text": "独处时偶尔抽烟，随身的小本子记的是听来很动人的寻常话。她想留下几句能署自己名字的字。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "自己的署名、写过哪些作品、为什么只写给自己"
+        },
+        {
+          "id": "person.rain_window",
+          "topic": "backstory",
+          "text": "她偏爱下雨，尤其喜欢两人站在一小片干地上，明明挤得很，又都不肯先走。",
+          "minimum_layer": 1,
+          "kind": "fact",
+          "follow_up": "为何喜欢雨、写过这样的场面吗、想到谁"
         },
         {
           "id": "person.published",
           "topic": "backstory",
           "text": "出版过三本书。",
           "minimum_layer": 2,
-          "kind": "fact"
+          "kind": "fact",
+          "follow_up": "书还能读吗、为什么不再出版、书的下落"
+        },
+        {
+          "id": "person.partner",
+          "topic": "backstory",
+          "text": "薇拉是她的前女友，也是那个先看稿的姑娘。两人曾把写字桌抵着窗台摆，写完一页她就从桌上推过去。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "书和薇拉后来怎样、现在能不能读那些书、还有联系吗"
         },
         {
           "id": "person.rain",
           "topic": "backstory",
           "text": "记得第二本里写的雨。",
           "minimum_layer": 2,
-          "kind": "fact"
+          "kind": "fact",
+          "follow_up": "现在还有那本书吗、往后她的作品怎样了"
+        },
+        {
+          "id": "person.revision",
+          "topic": "backstory",
+          "text": "第二本书里，两个姑娘在屋檐下躲雨。薇拉嫌雨停得早，那两个姑娘就没借口再站一会儿了。Morganna 让那场雨多下了两页。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "现在能看到这两页吗、稿子和书去了哪里、薇拉还留着吗"
+        },
+        {
+          "id": "person.parting",
+          "topic": "backstory",
+          "text": "第二本书出版后两人分开了。她总把约会变成读稿，连答应不谈写作的晚上也带上了新稿。薇拉先提分手。她承认自己当时更急着知道结尾好不好。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "之后还写吗、薇拉还留着书吗、现在有什么遗憾"
+        },
+        {
+          "id": "person.typesetter",
+          "topic": "backstory",
+          "text": "第三本书的排字工发现她把同一句话排了两遍，特地跑来问她该删哪一句。她这才发现，自己也有舍不得让故事结束的时候。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "第三本之后、现在为什么不写了、后来呢"
+        },
+        {
+          "id": "person.moving",
+          "topic": "backstory",
+          "text": "离城前她靠写自己的故事过日子。如今在森林替别人写信，有时写到最后，笔尖已经习惯往自己名字的第一个字母上拐。",
+          "minimum_layer": 2,
+          "kind": "fact",
+          "follow_up": "为何离城、为什么不署名、自己的作品去了哪儿"
         },
         {
           "id": "person.banned",
@@ -158,7 +490,7 @@
         {
           "id": "person.stop_writing",
           "topic": "backstory",
-          "text": "被告知你以后不用写了。",
+          "text": "在再教育面谈时，审查员告诉她以后不用写了。",
           "minimum_layer": 3,
           "kind": "fact"
         },
@@ -166,6 +498,13 @@
           "id": "person.escaped",
           "topic": "backstory",
           "text": "当晚逃走，一本样书都没带出来。",
+          "minimum_layer": 3,
+          "kind": "fact"
+        },
+        {
+          "id": "person.copy",
+          "topic": "backstory",
+          "text": "分手在禁书之前。薇拉曾有一本题了赠言的第二本书，Morganna 离开后没敢去信询问。她想重读那两页，也怕一封信把薇拉和作者重新连起来。她不知道那本书是否还在。",
           "minimum_layer": 3,
           "kind": "fact"
         }

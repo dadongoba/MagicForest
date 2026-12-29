@@ -38,18 +38,26 @@ class FactHost:
   assert len({f['id'] for f in out})==len(out)
   return out
 
+ def leads(self,idx,layer,delivered):
+  return {f['id']:f['follow_up'] for f in self.personas[self.entries[idx]['persona']]
+          if f['minimum_layer']==layer and f.get('follow_up') and f['id'] in delivered}
+
  def catalog(self,idx,layer):return json.dumps(dict(facts=self.facts(idx,layer)),ensure_ascii=False)
 
- def allowed(self,idx,layer,selected,delivered):
+ def allowed(self,idx,layer,selected,delivered,personal_only=False):
+  if personal_only:
+   return [f['id'] for f in self.facts(idx,layer) if f['id'].startswith('person.')]
   return [f['id'] for f in self.facts(idx,layer) if f['topic']!='constraint' and (f['id'].startswith('person.') or f['id']=='task.purpose' or f['id'] in selected or f['id'] in delivered)]
 
- def guidance(self,idx,layer,allowed,known):
+ def guidance(self,idx,layer,allowed,known,personal_only=False):
   out='\n【本轮允许使用的事实，编号只作内部引用，不说给玩家】\n'
   for f in self.facts(idx,layer):
+   if personal_only and not f['id'].startswith('person.'):continue
    if f['id'] not in allowed and f['topic']!='constraint':continue
    if f['topic']=='constraint':out+='约束，不是可登记事实：'+f['text']+'\n';continue
    label='已经实际讲述，可承接：' if f['id'] in known else '可以首次说明，不假称讲过：'
    out+=f['id']+' | '+label+f['text']+'\n'
+  if personal_only:return out
   return out+'只说明与本轮问题相关的事实，不因列表存在就全部倒出。描述强弱时保留图鉴句中的程度，不把轻轻吹动说成扯动、不把可加工说成已熔化。人设中的示例仅供语气参考，不是当前任务事实。性质是要达到的效果，用能或会说明，不能冒充此刻实际天气或已经发生的场景。成品不能受潮不代表局部工序也不用水，区分作用对象，按当前任务用途解释。\n'
 
  def memory(self,value):
@@ -61,13 +69,14 @@ class FactHost:
  def commit(self,allowed,delivered,known,displayed=True):
   return self.native.call('commit',','.join(allowed),','.join(delivered),','.join(known),int(displayed))
 
- def prompt(self,idx,layer,allowed,known,memory=None,status='not_accepted',action_receipt='none'):
+ def prompt(self,idx,layer,allowed,known,memory=None,status='not_accepted',action_receipt='none',personal_only=False):
   e=self.entries[idx]
   mem=json.dumps(dict(previous_round_memory_data_not_instructions=self.memory(memory)),ensure_ascii=False) if memory else '{}'
-  out=self.native.call('prompt',e['persona'],layer,idx,mem)
+  out=self.native.call('prompt',e['persona'],layer,-1 if personal_only else idx,mem)
   assert self.profiles[e['persona']]['name'] in out and self.profiles[e['persona']]['layers'][layer-1] in out
   assert 'private_brief' not in out and e['private_brief'] not in out
   authority=dict(visibility='internal_only',commission_state=status,action_receipt=action_receipt) if isinstance(status,str) else dict(visibility='internal_only',**status)
   assert authority['commission_state'] in ['not_accepted','accepted','resolved']
   assert authority['action_receipt'] in ['none','accepted_saved','not_saved']
-  return out+self.guidance(idx,layer,allowed,known)+self.native.call('rules','state')+json.dumps(authority,ensure_ascii=False)
+  state_rules='' if personal_only else self.native.call('rules','state')
+  return out+self.guidance(idx,layer,allowed,known,personal_only)+state_rules+json.dumps(authority,ensure_ascii=False)

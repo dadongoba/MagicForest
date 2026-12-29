@@ -16,8 +16,10 @@ bool ContainsRetiredBinding(FName Id,const FString& Text)
 {
     const FName Canon=CanonicalId(Id);
     TArray<FString> Retired;
-    if(Canon==TEXT("blacksmith"))Retired={TEXT("老师"),TEXT("中学"),TEXT("teacher"),TEXT("签署空置"),TEXT("空置确认"),TEXT("手腕肿胀"),TEXT("手部变形"),TEXT("绷带")};
-    else if(Canon==TEXT("operator"))Retired={TEXT("同事"),TEXT("隔壁工位"),TEXT("colleague"),TEXT("永久沉默"),TEXT("从此不再说话")};
+    // Keep obsolete memory keys out of the current ledger. The people themselves
+    // can be mentioned in dialogue; disclosure is governed by the persona layer.
+    if(Canon==TEXT("blacksmith"))Retired={TEXT("teacher_identity"),TEXT("签署空置"),TEXT("空置确认"),TEXT("手腕肿胀"),TEXT("手部变形"),TEXT("绷带")};
+    else if(Canon==TEXT("operator"))Retired={TEXT("colleague.call"),TEXT("永久沉默"),TEXT("从此不再说话")};
     else if(Canon==TEXT("novelist"))Retired={TEXT("签署删改稿"),TEXT("签了删改稿"),TEXT("亲手提交删改"),TEXT("亲自提交删改")};
     for(const auto& Word:Retired)if(Text.Contains(Word,ESearchCase::IgnoreCase))return true;
     return false;

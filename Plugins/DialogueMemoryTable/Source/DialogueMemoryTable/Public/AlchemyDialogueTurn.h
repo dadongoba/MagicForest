@@ -39,4 +39,6 @@ struct FAlchemyDialogueFact
  FString Text;
  int32 MinimumLayer=1;
  bool bCharacter=false;
+ // Authored conversational connections, visible to the planner only.
+ FString FollowUp;
 };

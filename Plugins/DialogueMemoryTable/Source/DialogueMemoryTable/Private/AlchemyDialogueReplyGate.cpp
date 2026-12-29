@@ -112,6 +112,14 @@ void UAlchemyDialogueReplyGate::Completed(bool Success,const FString& Text)
   {LastReviewCode=TEXT("invalid_claims");LastReviewReason=TEXT("仅使用允许的事实编号并输出spoken_text与claimed_fact_ids。");Reject();return;}
  }
  const FString Safe=AlchemyPersonaPolicy::CleanReply(PersonaId,Candidate);
+ // Removing inline emphasis or parenthetical prose can leave a broken
+ // sentence. Ask for a plain spoken line instead of displaying the cut.
+ if(bStructured && Safe!=Candidate.TrimStartAndEnd())
+ {
+  LastReviewCode=TEXT("incomplete_speech");
+  LastReviewReason=TEXT("把想说的话写成完整短句。不要用星号、括号或舞台说明包住台词。");
+  LastReviewSpan=TEXT("");Reject();return;
+ }
  if(bEnglish && !DialogueOutputLanguage::IsEnglishProse(Safe)){LastReviewCode=TEXT("wrong_output_language");LastReviewReason=TEXT("Write spoken_text entirely in English while preserving the same permitted meaning.");Reject();return;}
  if(!AlchemyDialogueKnowledge::IsSafeReply(Safe))
  {LastReviewCode=TEXT("numeric_disclosure");LastReviewReason=TEXT("去掉明确配方数字或系统字段，只讲性质和作用。");LastReviewSpan=Safe;Reject();return;}

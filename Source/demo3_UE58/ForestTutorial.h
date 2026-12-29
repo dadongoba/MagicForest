@@ -32,6 +32,7 @@ class DEMO3_UE58_API UForestTutorial : public UWorldSubsystem,public FTickableGa
  GENERATED_BODY()
 public:
  static bool Blocking(const UObject* Context);
+ bool CabinEntrance(const FVector& Inside,FVector& Threshold,FVector& Outside) const;
  bool HasFieldNote() const { return Widget && !Current.IsNone(); }
  ForestOpening::EShortcuts OpeningKeys() const {return Presentation.Keys;}
  virtual void Tick(float) override;

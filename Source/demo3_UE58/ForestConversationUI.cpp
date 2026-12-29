@@ -121,7 +121,7 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::BuildDialogueLayer()
      +SVerticalBox::Slot().AutoHeight().Padding(0,14,0,20)[Rule()]
      +SVerticalBox::Slot().FillHeight(1)
       [SAssignNew(HistoryScroll,SScrollBox)
-       +SScrollBox::Slot()[SAssignNew(HistoryText,STextBlock).Font(Font(21)).ColorAndOpacity(Ivory).AutoWrapText(true)]
+       +SScrollBox::Slot()[SAssignNew(HistoryText,STextBlock).Font(Font(21)).ColorAndOpacity(Ivory).AutoWrapText(true).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)]
        +SScrollBox::Slot()[SAssignNew(HistoryLines,SVerticalBox)]]
      +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0,12,0,0)
       [SNew(SButton).ButtonStyle(&Link()).ContentPadding(FMargin(8,5))
@@ -133,9 +133,28 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::BuildDialogueLayer()
    [SAssignNew(Speaker,STextBlock).Font(Font(37)).ColorAndOpacity(Gold)]
   +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(16,0)
    [SAssignNew(Occupation,STextBlock).Font(Font(20)).ColorAndOpacity(Soft)]
-  +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Rule()]
-  +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(14,0,0,0)
-   [SAssignNew(TopicHeading,STextBlock).Font(Font(19)).ColorAndOpacity(Gold)];
+  +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
+   [SNew(SOverlay)
+    +SOverlay::Slot().VAlign(VAlign_Center)
+     [SNew(SBox).Visibility_Lambda([this](){
+       return TopicHeading && !TopicHeading->GetText().IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible;
+      })[Rule()]]
+    +SOverlay::Slot().HAlign(HAlign_Right)
+     [Fit(SAssignNew(TopicHeading,STextBlock).Font(Font(19)).ColorAndOpacity(Gold))]]
+  +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+   [SNew(SButton).Tag(TEXT("NpcReadMore")).ButtonStyle(&Link()).ContentPadding(FMargin(8,4))
+    .Cursor(EMouseCursor::Hand).IsFocusable(false)
+    .Visibility_Lambda([this](){
+     if(!Scroll || Scroll->GetCachedGeometry().GetLocalSize().Y<=0)return EVisibility::Collapsed;
+     return ForestFieldLayout::MoreText(Scroll->GetScrollOffset(),Scroll->GetScrollOffsetOfEnd())
+      ?EVisibility::Visible:EVisibility::Collapsed;
+    })
+    .OnClicked_Lambda([this](){
+     if(Scroll)Scroll->SetScrollOffset(ForestFieldLayout::ReadOn(Scroll->GetScrollOffset(),
+      Scroll->GetScrollOffsetOfEnd(),Scroll->GetCachedGeometry().GetLocalSize().Y));
+     return FReply::Handled();
+    })
+    [Type(18,Gold,Pick(TEXT("继续读 ↓"),TEXT("Read on ↓")))]];
 
  static_assert(UE_ARRAY_COUNT(TopicLabels)==ForestMessenger::TopicCount);
  SAssignNew(TopicList,SVerticalBox).Tag(TEXT("NpcLessonChoices")).Visibility(EVisibility::Collapsed);
@@ -160,12 +179,12 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::BuildDialogueLayer()
    const bool Reply=LessonButton && LessonButton->GetVisibility()==EVisibility::Visible;
    return ForestFieldLayout::DialogueProse(Reading,Topics,Reply);
   })
-  [SAssignNew(Scroll,SScrollBox)
-   +SScrollBox::Slot()[SAssignNew(LessonLeadIn,STextBlock).Font(Font(21)).ColorAndOpacity(Soft).AutoWrapText(true).Margin(FMargin(0,0,0,5))]
+  [SAssignNew(Scroll,SScrollBox).AllowOverscroll(EAllowOverscroll::No)
+   +SScrollBox::Slot()[SAssignNew(LessonLeadIn,STextBlock).Font(Font(21)).ColorAndOpacity(Soft).AutoWrapText(true).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).Margin(FMargin(0,0,0,5))]
    +SScrollBox::Slot()[SAssignNew(Message,STextBlock).Tag(TEXT("NpcCurrentLine")).Font(Font(25)).ColorAndOpacity(Ivory)
-    .LineHeightPercentage(1.12f).ApplyLineHeightToBottomLine(false).AutoWrapText(true)]
-   +SScrollBox::Slot()[SAssignNew(LessonHint,STextBlock).Font(Font(20)).ColorAndOpacity(Soft).AutoWrapText(true).Margin(FMargin(0,5,0,0))]
-   +SScrollBox::Slot()[SAssignNew(DialogueNote,STextBlock).Font(Font(18)).ColorAndOpacity(Gold).AutoWrapText(true).Margin(FMargin(0,7,0,0))]];
+    .LineHeightPercentage(1.12f).ApplyLineHeightToBottomLine(false).AutoWrapText(true).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)]
+   +SScrollBox::Slot()[SAssignNew(LessonHint,STextBlock).Font(Font(20)).ColorAndOpacity(Soft).AutoWrapText(true).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).Margin(FMargin(0,5,0,0))]
+   +SScrollBox::Slot()[SAssignNew(DialogueNote,STextBlock).Font(Font(18)).ColorAndOpacity(Gold).AutoWrapText(true).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).Margin(FMargin(0,7,0,0))]];
 
  const auto DarkInk=Color(TEXT("102924"));
  static const FSlateRoundedBoxBrush EnterFrame(FLinearColor::Transparent,3.f,Color(TEXT("554423B3")),1.f);
@@ -218,7 +237,7 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::BuildDialogueLayer()
      +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
       [SAssignNew(LessonAction,STextBlock).Font(Font(18)).ColorAndOpacity(Gold)]
      +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(16,0)
-      [SAssignNew(LessonText,STextBlock).AutoWrapText(true).Justification(ETextJustify::Left)
+      [SAssignNew(LessonText,STextBlock).AutoWrapText(true).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).Justification(ETextJustify::Left)
        .ApplyLineHeightToBottomLine(false).Font(Font(22)).ColorAndOpacity(Ivory)]
      +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Key(TEXT("Enter"))]]]
   +SVerticalBox::Slot().AutoHeight()[InputRow.ToSharedRef()]
@@ -267,7 +286,7 @@ void UForestNPCInteractionWidget::ShowHistory(const FString& Name,const FString&
   const FString Label=Line.Role==TEXT("user")?ForestLanguage::Pick(TEXT("你"),TEXT("You")):Name;
   HistoryLines->AddSlot().AutoHeight().Padding(0,0,12,3)[Type(18,Gold,Label)];
   HistoryLines->AddSlot().AutoHeight().Padding(0,0,12,18)
-   [SNew(STextBlock).Font(Font(21)).ColorAndOpacity(Ivory).Text(FText::FromString(Line.Content)).AutoWrapText(true)];
+   [SNew(STextBlock).Font(Font(21)).ColorAndOpacity(Ivory).Text(FText::FromString(Line.Content)).AutoWrapText(true).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)];
  }
  if(Opening)HistoryScroll->ScrollToEnd();
 }

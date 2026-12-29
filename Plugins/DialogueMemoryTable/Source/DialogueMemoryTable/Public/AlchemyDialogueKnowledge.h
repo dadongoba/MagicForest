@@ -25,7 +25,7 @@ namespace AlchemyDialogueKnowledge
  DIALOGUEMEMORYTABLE_API TArray<FAlchemyDialogueFact> Facts(const FAlchemyCommissionDefinition& Commission,int32 Layer);
  DIALOGUEMEMORYTABLE_API FString Catalog(const FAlchemyCommissionDefinition& Commission,int32 Layer);
  DIALOGUEMEMORYTABLE_API TArray<FName> AllowedFacts(const FAlchemyCommissionDefinition& Commission,int32 Layer,const TArray<FName>& Selected,const TArray<FName>& Delivered);
- DIALOGUEMEMORYTABLE_API FString FactGuidance(const FAlchemyCommissionDefinition& Commission,int32 Layer,const TArray<FName>& Allowed,const TArray<FName>& Delivered);
+ DIALOGUEMEMORYTABLE_API FString FactGuidance(const FAlchemyCommissionDefinition& Commission,int32 Layer,const TArray<FName>& Allowed,const TArray<FName>& Delivered,bool PersonalOnly=false);
  DIALOGUEMEMORYTABLE_API FString FactText(const FAlchemyCommissionDefinition& Commission,int32 Layer,FName Id);
  DIALOGUEMEMORYTABLE_API FString AnalysisRules();
  DIALOGUEMEMORYTABLE_API FString ReviewRules();

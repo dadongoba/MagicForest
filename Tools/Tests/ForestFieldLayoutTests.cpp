@@ -25,6 +25,19 @@ int main()
    const float Controls=(Topics?3*(48+6)+32:0) + (Reply?(Topics?60:120):(Topics?0:54));
    const float Fixed=(M.Height<745?46+18:76+34)+54+16+60;
    assert(Prose>=90 && Prose<=M.Response);
+   assert(!MoreText(0,0) && ReadOn(0,0,Prose)==0);
+   for(float Content:{80.f,320.f,1200.f,4000.f})
+   {
+    const float End=std::max(0.f,Content-Prose);
+    float Offset=0;
+    for(int i=0;i<100 && MoreText(Offset,End);++i)
+    {
+     const float Next=ReadOn(Offset,End,Prose);
+     assert(Next>Offset && Next<Offset+Prose && Next<=End);
+     Offset=Next;
+    }
+    assert(!MoreText(Offset,End) && Offset+Prose>=Content-1.f);
+   }
    assert(Fixed+Prose+Controls<=M.Height);
   }
   if(M.FullHistory)assert(M.History==M.Width);

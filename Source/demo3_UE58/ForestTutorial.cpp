@@ -14,6 +14,7 @@
 #include "ForestIsometricPlayer.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Level.h"
@@ -126,6 +127,30 @@ bool UForestTutorial::Blocking(const UObject* Context)
 {
  const auto* S=Context&&Context->GetWorld()?Context->GetWorld()->GetSubsystem<UForestTutorial>():nullptr;
  return S && S->HasFieldNote() && S->Widget->GetVisibility()==ESlateVisibility::Visible;
+}
+bool UForestTutorial::CabinEntrance(const FVector& Inside,FVector& Threshold,FVector& Outside) const
+{
+ // Use the closed leaf, not the hinge pivot or a map-specific world coordinate.
+ const auto* Door=Cast<AStaticMeshActor>(CabinDoor.Get());
+ const auto* Mesh=Door?Door->GetStaticMeshComponent():nullptr;
+ if(!Mesh)return false;
+ FVector Min,Max;
+ Mesh->GetLocalBounds(Min,Max);
+ const FVector Size=Max-Min;
+ const auto& Transform=Mesh->GetComponentTransform();
+ FVector Across=FVector::ZeroVector;
+ for(const FVector Axis:{FVector(Size.X,0,0),FVector(0,Size.Y,0),FVector(0,0,Size.Z)})
+ {
+  const FVector Edge=Transform.TransformVector(Axis);
+  if(Edge.SizeSquared2D()>Across.SizeSquared2D())Across=Edge;
+ }
+ Threshold=Mesh->Bounds.Origin;
+ Threshold.Z-=Mesh->Bounds.BoxExtent.Z;
+ Outside=FVector::CrossProduct(Across,FVector::UpVector).GetSafeNormal2D();
+ const double Side=FVector::DotProduct(Threshold-Inside,Outside);
+ if(FMath::Abs(Side)<30.)return false;
+ if(Side<0.)Outside=-Outside;
+ return true;
 }
 void UForestTutorial::UpdateCabinDoor(const UForestAlchemy& Alchemy)
 {

@@ -28,6 +28,13 @@ namespace ForestFieldLayout
   M.FieldWidth=std::min(404.f,M.Width*.41f);
   return M;
  }
+ // Use the measured viewport, keeping one overlapping line for the reader.
+ inline bool MoreText(float Offset,float End){return End-Offset>1.f;}
+ inline float ReadOn(float Offset,float End,float Visible)
+ {
+  if(Visible<=0.f || !MoreText(Offset,End))return Offset;
+  return std::min(End,Offset+std::max(Visible*.5f,Visible-44.f));
+ }
  // Pinned actions reserve their own space below the scrollable message.
  // On a completed tutorial menu, all three review choices and Continue coexist.
  inline float DialogueProse(const FMetrics& M,bool Topics,bool Reply)

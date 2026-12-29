@@ -115,7 +115,7 @@ private:
  TWeakObjectPtr<ACharacter> TutorialMessenger;
  UPROPERTY(Transient) TObjectPtr<UForestNPCInteractionWidget> Widget;
  UPROPERTY(Transient) TObjectPtr<UForestNPCDialogueSubsystem> Dialogue;
- bool bLockedMovement=false,bPreviousMouse=false,bSuppressInteractUntilRelease=false,bInputBound=false,bTutorialSearchIssued=false;
+ bool bLockedMovement=false,bPreviousMouse=false,bSuppressInteractUntilRelease=false,bInputBound=false;
  enum class EFinderStage:uint8 {Closed,Selecting,Confirming,Travelling};
  EFinderStage FinderStage=EFinderStage::Closed;
  FName PendingFinderPersona;
@@ -130,7 +130,7 @@ private:
  bool bFinderPreviousMouse=false;
  double FinderNextMove=0,FinderNoticeUntil=0;
  int64 NextTravelNarrativeRequestId=1,ActiveTravelNarrativeRequestId=0;
- double TutorialSearchAfter=0;
+ double NextDoorCheck=0;
  bool CanReach(ACharacter* Character) const;
  FString CharacterName(const ACharacter* Character) const;
  FName PersonaId(const ACharacter* Character) const;

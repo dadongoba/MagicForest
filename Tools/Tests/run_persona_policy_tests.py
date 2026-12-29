@@ -102,11 +102,19 @@ int main(){
   assert(!ContainsRetiredBinding(p.PersonaId,p.SecretPast));
   for(int i=0;i<3;++i){
    assert(p.Layers[i].FamiliarityLevel==i+1);
-   assert(!p.Layers[i].Prompt.Contains(TEXT("我的老师")));
-   assert(!p.Layers[i].Prompt.Contains(TEXT("标记了一个同事")));
    assert(!p.Layers[i].Prompt.Contains(TEXT("说话极少、极静")));
   }
  }
+ // First contact can introduce a person, but cannot disclose the consequences.
+ for(const auto& p:{B,O,N})for(const auto& text:{p.VoiceTone,p.DailyState,p.Layers[0].Summary,p.Layers[0].Prompt})
+  for(const auto* hidden:{TEXT("安置办"),TEXT("清理运动"),TEXT("带走"),TEXT("总局"),TEXT("监听"),TEXT("接线室"),
+                          TEXT("前女友"),TEXT("禁书"),TEXT("被禁"),TEXT("作者身份不当"),TEXT("再教育")})
+   assert(!text.Contains(hidden));
+ assert(B.Layers[0].Prompt.Contains(TEXT("老师")) && B.SecretPast.Contains(TEXT("物理老师")));
+ assert(B.SecretPast.Contains(TEXT("老师和其他人")));
+ assert(O.Layers[0].Prompt.Contains(TEXT("朋友")) && O.SecretPast.Contains(TEXT("同事")));
+ assert(O.SecretPast.Contains(TEXT("另有人")));
+ assert(N.Layers[0].Prompt.Contains(TEXT("薇拉")) && N.Layers[1].Prompt.Contains(TEXT("前女友")));
  assert(B.VoiceTone.Contains(TEXT("脾气不好")));
  assert(B.Layers[0].Prompt.Contains(TEXT("评价"))||B.Layers[0].Prompt.Contains(TEXT("泛泛")));
  assert(B.Layers[2].Prompt.Contains(TEXT("当时还认为事情做对了")));
@@ -116,16 +124,35 @@ int main(){
  assert(N.VoiceTone.Contains(TEXT("轻浮多情")) && N.Layers[0].Prompt.Contains(TEXT("暧昧")));
  assert(N.SecretPast.Contains(TEXT("一本样书都没带出来")));
  assert(N.Layers[2].Prompt.Contains(TEXT("作者身份不当")));
- assert(ContainsRetiredBinding(TEXT("natta"),TEXT("她拆过老师家的炉子")));
+ // Ordinary relationships can survive memory selection without unlocking a layer.
+ for(const auto* text:{TEXT("中学时的物理老师"),TEXT("My physics teacher taught me that."),TEXT("她谈到我的老师。")}){
+  assert(ContextText(TEXT("natta"),text)==text);
+  assert(!ContainsRetiredBinding(TEXT("blacksmith"),text));
+  assert(!ContainsRetiredWorldBinding(text));
+ }
+ for(const auto* text:{TEXT("不止隔壁工位的同事，还有其他人。"),TEXT("I remember my colleague."),TEXT("My colleague called.")}){
+  assert(ContextText(TEXT("fawnia"),text)==text);
+  assert(!ContainsRetiredBinding(TEXT("operator"),text));
+  assert(!ContainsRetiredWorldBinding(text));
+ }
+ // Legacy keys in serialized memory rows and withdrawn claims remain blocked.
+ assert(ContextText(TEXT("natta"),TEXT("{\"loop_key\":\"blacksmith.teacher_identity\"}")).IsEmpty());
  assert(ContainsRetiredBinding(TEXT("blacksmith"),TEXT("blacksmith.TEACHER_IDENTITY")));
- assert(ContainsRetiredBinding(TEXT("fawnia"),TEXT("标记同事后被带走")));
+ assert(ContextText(TEXT("fawnia"),TEXT("{\"fact_key\":\"operator.COLLEAGUE.CALL\"}")).IsEmpty());
  assert(ContainsRetiredBinding(TEXT("operator"),TEXT("colleague.call")));
+ for(const auto* text:{TEXT("老师家的空置确认"),TEXT("签署空置证明"),TEXT("手腕肿胀"),TEXT("手部变形"),TEXT("绷带")}){
+  assert(ContextText(TEXT("natta"),text).IsEmpty());
+  assert(ContainsRetiredWorldBinding(text));
+ }
+ assert(ContainsRetiredBinding(TEXT("operator"),TEXT("同事走后从此不再说话")));
+ assert(ContainsRetiredBinding(TEXT("fawnia"),TEXT("永久沉默")));
+ assert(ContainsRetiredBinding(TEXT("forest_witch"),TEXT("亲手提交删改稿")));
+ assert(ContainsRetiredBinding(TEXT("novelist"),TEXT("签署删改稿")));
  assert(!ContainsRetiredBinding(TEXT("operator"),TEXT("标记人们谈话，有人被带走")));
  assert(!ContainsRetiredBinding(TEXT("novelist"),TEXT("审查员说你以后不用写了")));
- assert(ContextText(TEXT("natta"),TEXT("老师的炉子")).IsEmpty());
  assert(ContextText(TEXT("natta"),TEXT("玩家已经接下委托"))==TEXT("玩家已经接下委托"));
  assert(ContainsRetiredWorldBinding(TEXT("blacksmith.teacher_identity")));
- assert(ContainsRetiredWorldBinding(TEXT("接线员的同事")));
+ assert(ContainsRetiredWorldBinding(TEXT("operator.colleague.call")));
  assert(!ContainsRetiredWorldBinding(TEXT("北边区域关闭，玩家完成委托")));
  assert(CleanReply(TEXT("natta"),TEXT("（皱眉）先讲用途。[看了一眼]"))==TEXT("先讲用途。"));
  assert(CleanReply(TEXT("fawnia"),TEXT("*挥手*诶，你说。"))==TEXT("诶，你说。"));

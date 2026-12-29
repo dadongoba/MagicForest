@@ -27,6 +27,8 @@ public:
  UFUNCTION(BlueprintCallable,Category="NPC Interaction") bool BeginPlayerApproach(AActor* PlayerActor);
  UFUNCTION(BlueprintCallable,Category="NPC Interaction") void CancelPlayerApproach();
  UFUNCTION(BlueprintPure,Category="NPC Interaction") bool IsApproachingPlayer() const{return bApproachingPlayer;}
+ bool WaitOutsideCabin(const FVector& Threshold,const FVector& Outside);
+ bool IsWaitingOutsideCabin() const{return bWaitingOutside;}
  void DrawRoadDebug() const;
  void SetCommissionWorkState(int32 State);
 protected:
@@ -44,13 +46,14 @@ private:
  double ProgressTime=0,NextDecision=0,RecoveryUntil=0,NextHistorySample=0;
  int32 CompletedWalks=0,RouteFailures=0;
  int32 CommissionWorkState=0;
- bool bSuppressCompletion=false,bInteracting=false,bApproachingPlayer=false;
+ bool bSuppressCompletion=false,bInteracting=false,bApproachingPlayer=false,bWaitingOutside=false;
+ FVector CabinThreshold=FVector::ZeroVector;
  FString StatusNote;
  void StartRoaming();
  void HandleRouteFailure(const FString& Reason);
  void CompleteWalk();
  void DisableLegacyWanderTimer();
- bool ResolvePoint(const FVector& Desired,FVector& OutPoint,float& OutLength) const;
+ bool ResolvePoint(const FVector& Desired,FVector& OutPoint,float& OutLength,bool bForDoor=false) const;
  bool IsRecentlyUsed(const FVector& Point) const;
  void UpdatePlayerApproach(double Now);
 };

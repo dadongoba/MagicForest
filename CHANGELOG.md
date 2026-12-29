@@ -2,6 +2,15 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-30-01 从森林日常追问人物过去、首日迎接与长对话阅读
+
+基于 68702ca，前置批次 2026-12-29-11 已推至 main。详见[三位居民的经历与验收说明](Docs/ForestResidents-20261230.md)。
+
+- 修改 Config/ForestPersonaFacts.json，三位居民共 65 条事实。第一层各有九条，允许从初到森林的日常追问过去。修改 Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private 下的 AlchemyPersonaProfiles.inl、AlchemyPersonaPolicy.cpp、AlchemyGameplaySubsystem.cpp、AlchemyDialogueKnowledge.cpp、AlchemyDialogueReplyGate.cpp 和 Public 下的 AlchemyDialogueKnowledge.h、AlchemyDialogueTurn.h、AlchemyDialogueTurnPolicy.h。恢复老师和同事的日常记忆，分开闲谈与任务，保留真实披露和接取校验。
+- 修改 Source/demo3_UE58 下的 ForestNPCDialogueSubsystem.cpp、ForestConversationUI.cpp、ForestFieldLayout.h、ForestNPCInteraction.h/.cpp、ForestRoadAIController.h/.cpp、ForestTutorial.h/.cpp，新增 ForestTutorialApproach.h。首日提前去门外等候，长回复显示继续阅读入口，保留阅读位置。
+- Tools/Tests 新增 run_personal_turn_tests.py、ForestTutorialApproachTests.cpp，修改 ForestFieldLayoutTests.cpp、dialogue_fact_host.py、dialogue_policy_bridge.py、run_npc_remote_dialogue_checks.py、run_persona_policy_tests.py。新增 Docs/ForestResidents-20261230.md，修改 CHANGELOG.md。源码和 JSON 按原路径合并后重新编译，未更改关卡、资源、委托数值或存档格式，无删除及迁移操作。
+- Mac arm64 Development 编译链接通过。离线通过六组人物追问、九份委托、精简记忆、取消请求、迎接、开局引导、480 组对话布局及 144 种交付状态。DeepSeek 最后一轮中文 35 轮、英文 21 轮，通过本批测试且无兜底。验证的是接口和规则，未在云电脑或 Windows 运行游戏。提交时待上传。
+
 ## 2026-12-29-11 封瓶后的交付进度页
 
 基于 4297572，前置批次 2026-12-29-10 已推至 main。详见[合并与验收说明](Docs/Workbench-20261229.md)。

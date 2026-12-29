@@ -1,6 +1,7 @@
 #include "ForestRoadAIController.h"
 #include "ForestCrouchNavigation.h"
 #include "ForestNPCInteraction.h"
+#include "ForestTutorialApproach.h"
 #include "ForestNPCPerformance.h"
 #include "Kismet/GameplayStatics.h"
 #include "Components/CapsuleComponent.h"
@@ -56,16 +57,17 @@ void AForestRoadAIController::DisableLegacyWanderTimer()
 }
 void AForestRoadAIController::RebuildRoadNetwork()
 {RoadPoints.Reset();for(TActorIterator<AForestRoadPreference> It(GetWorld());It;++It)if(!It->ActorHasTag(TEXT("NPC_RuntimeAvoid")))RoadPoints.Add(It->GetActorLocation()-FVector(0,0,70));}
-bool AForestRoadAIController::ResolvePoint(const FVector& Desired,FVector& OutPoint,float& OutLength) const
+bool AForestRoadAIController::ResolvePoint(const FVector& Desired,FVector& OutPoint,float& OutLength,bool bForDoor) const
 {
  auto* Nav=FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());if(!Nav || !GetPawn())return false;
  const auto* Data=Nav->GetNavDataForProps(GetNavAgentPropertiesRef(),GetPawn()->GetActorLocation());if(!Data)return false;
  const auto Filter=UNavigationQueryFilter::GetQueryFilter(*Data,this,DefaultNavigationFilterClass);
- FNavLocation Projected;if(!Nav->ProjectPointToNavigation(Desired,Projected,FVector(140,140,100),Data,Filter))return false;
+ const FVector Extent=bForDoor?FVector(50,50,180):FVector(140,140,100);
+ FNavLocation Projected;if(!Nav->ProjectPointToNavigation(Desired,Projected,Extent,Data,Filter))return false;
  FPathFindingQuery Query(this,*Data,GetPawn()->GetNavAgentLocation(),Projected.Location,Filter);Query.SetAllowPartialPaths(false);
  const auto Result=Nav->FindPathSync(GetNavAgentPropertiesRef(),Query);
  if(!Result.IsSuccessful() || !Result.Path.IsValid() || Result.Path->IsPartial())return false;
- OutPoint=Projected.Location;OutLength=Result.Path->GetLength();return OutLength>250;
+ OutPoint=Projected.Location;OutLength=Result.Path->GetLength();return bForDoor || OutLength>250;
 }
 bool AForestRoadAIController::IsRecentlyUsed(const FVector& Point) const
 {
@@ -122,18 +124,60 @@ void AForestRoadAIController::CompleteWalk()
 void AForestRoadAIController::OnMoveCompleted(FAIRequestID ID,const FPathFollowingResult& Result)
 {
  Super::OnMoveCompleted(ID,Result);if(bSuppressCompletion || bInteracting || !Request.IsValid() || ID!=Request)return;
+ if(bWaitingOutside)
+ {
+  Request=FAIRequestID::InvalidRequest;
+  if(!Result.IsSuccess()){bWaitingOutside=false;NextDecision=GetWorld()->GetTimeSeconds()+1.;}
+  return;
+ }
  if(bApproachingPlayer){Request=FAIRequestID::InvalidRequest;NextDecision=GetWorld()->GetTimeSeconds()+(Result.IsSuccess()?0.1:0.6);StatusNote=Result.IsSuccess()?TEXT("Reached player"):TEXT("Finding another path to player");return;}
  if(Result.IsSuccess())CompleteWalk();else HandleRouteFailure(TEXT("Path following failed"));
+}
+bool AForestRoadAIController::WaitOutsideCabin(const FVector& Threshold,const FVector& Outside)
+{
+ APawn* PawnActor=GetPawn();
+ if(!PawnActor || bInteracting || bApproachingPlayer || bWaitingOutside)return false;
+ if(const auto* C=PawnActor->FindComponentByClass<UForestAutoCrouchComponent>();C && C->IsInPassage())return false;
+ const FVector Across=FVector::CrossProduct(FVector::UpVector,Outside);
+ const FVector Eye(0,0,120);
+ FCollisionQueryParams Query(SCENE_QUERY_STAT(ForestDoorSight),false,PawnActor);
+ for(double Depth:{180.,290.,430.})for(double Side:{135.,-135.})
+ {
+  FVector Goal;float Length=0;
+  if(!ResolvePoint(Threshold+Outside*Depth+Across*Side,Goal,Length,true))continue;
+  const FVector Offset=Goal-Threshold;
+  if(!ForestTutorialApproach::SafeLanding(FVector::DotProduct(Offset,Outside),FVector::DotProduct(Offset,Across),Offset.Z))continue;
+  if(GetWorld()->LineTraceTestByChannel(Threshold+Outside*60.+Eye,Goal+Eye,ECC_Camera,Query))continue;
+  // Keep the normal collision, road filter and full path requirements. Do
+  // not mark a failed doorway as an obstacle for the other two residents.
+  bSuppressCompletion=true;StopMovement();bSuppressCompletion=false;
+  Request=FAIRequestID::InvalidRequest;RecoveryUntil=0;
+  FAIMoveRequest Move;Move.SetGoalLocation(Goal);Move.SetAcceptanceRadius(25);
+  Move.SetReachTestIncludesAgentRadius(false);Move.SetReachTestIncludesGoalRadius(false);
+  Move.SetAllowPartialPath(false);Move.SetNavigationFilter(DefaultNavigationFilterClass);Move.SetUsePathfinding(true);
+  const auto Result=MoveTo(Move);
+  if(Result.Code==EPathFollowingRequestResult::Failed)continue;
+  if(Result.Code==EPathFollowingRequestResult::RequestSuccessful)Request=Result.MoveId;
+  bWaitingOutside=true;CabinThreshold=Threshold;ApproachPoint=Goal;
+  ProgressLocation=PawnActor->GetActorLocation();ProgressTime=GetWorld()->GetTimeSeconds();
+  StatusNote=TEXT("Meeting player outside cabin");
+  UE_LOG(LogForestRoadAI,Log,TEXT("%s: approaching cabin entrance, path %.0fcm"),*GetNameSafe(PawnActor),Length);
+  return true;
+ }
+ return false;
 }
 bool AForestRoadAIController::BeginPlayerApproach(AActor* PlayerActor)
 {
  if(!PlayerActor || !GetPawn() || bInteracting)return false;
+ if(const auto* C=GetPawn()->FindComponentByClass<UForestAutoCrouchComponent>();C && C->IsInPassage())return false;
+ bWaitingOutside=false;
  bSuppressCompletion=true;StopMovement();bSuppressCompletion=false;Request=FAIRequestID::InvalidRequest;
  ApproachTarget=PlayerActor;bApproachingPlayer=true;RecoveryUntil=0;NextDecision=0;StatusNote=TEXT("Looking for player");return true;
 }
 void AForestRoadAIController::CancelPlayerApproach()
 {
- if(!bApproachingPlayer)return;
+ if(!bApproachingPlayer && !bWaitingOutside)return;
+ bWaitingOutside=false;
  bSuppressCompletion=true;StopMovement();bSuppressCompletion=false;Request=FAIRequestID::InvalidRequest;
  bApproachingPlayer=false;ApproachTarget.Reset();NextDecision=GetWorld()?GetWorld()->GetTimeSeconds()+0.3:0;StatusNote=TEXT("Resume road roaming");
 }
@@ -175,13 +219,25 @@ void AForestRoadAIController::SetCommissionWorkState(int32 State)
 {
  State=FMath::Clamp(State,0,3);if(State==CommissionWorkState)return;
  if(const auto* C=GetPawn()?GetPawn()->FindComponentByClass<UForestAutoCrouchComponent>():nullptr;C && C->IsInPassage())return;CommissionWorkState=State;
- if(!bInteracting && !bApproachingPlayer){bSuppressCompletion=true;StopMovement();bSuppressCompletion=false;Request=FAIRequestID::InvalidRequest;RecoveryUntil=0;NextDecision=GetWorld()->GetTimeSeconds()+(State==1?12:0.3);}
+ if(!bInteracting && !bApproachingPlayer && !bWaitingOutside){bSuppressCompletion=true;StopMovement();bSuppressCompletion=false;Request=FAIRequestID::InvalidRequest;RecoveryUntil=0;NextDecision=GetWorld()->GetTimeSeconds()+(State==1?12:0.3);}
 }
 void AForestRoadAIController::Tick(float DT)
 {
  Super::Tick(DT);DisableLegacyWanderTimer();if(!GetPawn())return;const double Now=GetWorld()->GetTimeSeconds();
  if(bInteracting){if(!InteractionPartner.IsValid()){EndInteraction();return;}const FRotator Facing=(InteractionPartner->GetActorLocation()-GetPawn()->GetActorLocation()).GetSafeNormal2D().Rotation();GetPawn()->SetActorRotation(FMath::RInterpTo(GetPawn()->GetActorRotation(),Facing,DT,5));return;}
  if(bApproachingPlayer){UpdatePlayerApproach(Now);return;}
+ if(bWaitingOutside)
+ {
+  const FVector Here=GetPawn()->GetActorLocation();
+  const auto* C=GetPawn()->FindComponentByClass<UForestAutoCrouchComponent>();
+  if(Request.IsValid())
+  {
+   if((C && C->IsInPassage()) || FVector::Dist2D(ProgressLocation,Here)>25){ProgressLocation=Here;ProgressTime=Now;}
+   else if(Now-ProgressTime>StuckTimeout)CancelPlayerApproach();
+  }
+  else GetPawn()->SetActorRotation(FMath::RInterpTo(GetPawn()->GetActorRotation(),(CabinThreshold-Here).GetSafeNormal2D().Rotation(),DT,5));
+  return;
+ }
  if(Now>=NextHistorySample){const FVector P=GetPawn()->GetActorLocation();if(MovementHistory.IsEmpty() || FVector::Dist2D(P,MovementHistory.Last())>50){MovementHistory.Add(P);if(MovementHistory.Num()>12)MovementHistory.RemoveAt(0);}NextHistorySample=Now+0.5;}
  if(auto* C=GetPawn()->FindComponentByClass<UForestAutoCrouchComponent>();C && C->IsInPassage()){ProgressTime=Now;ProgressLocation=GetPawn()->GetActorLocation();return;}
  if(Now<RecoveryUntil){StatusNote=TEXT("Backing away from obstruction");GetPawn()->AddMovementInput((RecoveryPoint-GetPawn()->GetActorLocation()).GetSafeNormal2D());if(FVector::Dist2D(RecoveryPoint,GetPawn()->GetActorLocation())<60)RecoveryUntil=0;return;}

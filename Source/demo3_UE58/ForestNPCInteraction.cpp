@@ -2,6 +2,7 @@
 #include "ForestFrontEnd.h"
 #include "ForestLanguage.h"
 #include "ForestTutorial.h"
+#include "ForestTutorialApproach.h"
 #include "ForestOpeningPolicy.h"
 #include "ForestFieldStyle.h"
 #include "Widgets/Layout/SDPIScaler.h"
@@ -319,7 +320,8 @@ void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FSt
  const bool Menu=Dialogue && Dialogue->ShowsMessengerTopics();
  const FString Heading=Dialogue?Dialogue->MessengerHeading():FString();
  const FName Persona=ForestNPCPortraits::CanonicalId(FName(*Name));
- if(Persona!=SpeakingPersona)Input->SetText(FText::GetEmpty());
+ const bool ChangedSpeaker=Persona!=SpeakingPersona;
+ if(ChangedSpeaker)Input->SetText(FText::GetEmpty());
  SpeakingPersona=Persona;
  Speaker->SetText(FText::FromString(Name));
  Occupation->SetText(FText::FromString(Persona==TEXT("operator")?ForestLanguage::Pick(TEXT("传信人"),TEXT("Messenger")):
@@ -329,10 +331,15 @@ void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FSt
  TopicList->SetVisibility(Menu?EVisibility::Visible:EVisibility::Collapsed);
  if(Menu)for(int32 I=0;I<ForestMessenger::TopicCount;++I)
   TopicLabels[I]->SetText(FText::FromString(Dialogue->MessengerTopicLabel(I)));
- auto ShowText=[](const TSharedPtr<STextBlock>& Field,const FString& Line)
+ bool ResetReading=ChangedSpeaker;
+ auto ShowText=[&ResetReading](const TSharedPtr<STextBlock>& Field,const FString& Line)
  {
   const FString Trimmed=Line.TrimStartAndEnd();
-  Field->SetText(FText::FromString(Trimmed));
+  if(Field->GetText().ToString()!=Trimmed)
+  {
+   ResetReading=true;
+   Field->SetText(FText::FromString(Trimmed));
+  }
   Field->SetVisibility(Trimmed.IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible);
  };
  ShowText(LessonLeadIn,Dialogue?Dialogue->MessengerLeadIn():FString());
@@ -341,6 +348,7 @@ void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FSt
  FString TaskHint;if(Dialogue)if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>())TaskHint=A->TaskStatusForNpc(Dialogue->GetActiveNpcId());
  const bool Routine=Status==TEXT("可以交谈") || Status==TEXT("输入内容，按 Enter 发送") || Status==TEXT("Enter 发送 · Esc 结束") || Status.StartsWith(TEXT("Fawnia 找到了你"));
  const FString Note=Routine?TaskHint:Waiting?ForestLanguage::Pick(TEXT("……"),TEXT("…")):ForestLanguage::Display(Status);
+ const bool NewSpeech=ResetReading;
  ShowText(DialogueNote,Note);
  const FString Question=Dialogue?Dialogue->MessengerQuestion().TrimStartAndEnd():FString();
  const bool Guided=Menu || !Question.IsEmpty();
@@ -353,7 +361,8 @@ void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FSt
  Input->SetHintText(FText::FromString(Waiting?
   ForestLanguage::Pick(TEXT("等待回应中…"),TEXT("Waiting for a reply…")):
   ForestLanguage::Pick(TEXT("在这里输入你想说的话…"),TEXT("Type your reply here…"))));
- Input->SetEnabled(!Waiting && !Guided);Send->SetEnabled(!Waiting && !Guided);Scroll->ScrollToStart();
+ Input->SetEnabled(!Waiting && !Guided);Send->SetEnabled(!Waiting && !Guided);
+ if(NewSpeech)Scroll->ScrollToStart();
 }
 void UForestNPCInteractionWidget::ShowFinderSelection()
 {
@@ -497,7 +506,7 @@ void AForestNPCInteraction::OpenNpcFinder()
  auto* PC=Player.Get();if(!PC || !PC->GetPawn() || Active.IsValid() || FinderStage==EFinderStage::Travelling || !Widget)return;
  if(auto* View=PC->GetPawn()->FindComponentByClass<UForestIsometricPlayer>();View && View->IsOverviewOpen())return;
  if(auto* Messenger=TutorialMessenger.Get())if(auto* AI=Cast<AForestRoadAIController>(Messenger->GetController()))AI->CancelPlayerApproach();
- TutorialMessenger.Reset();bTutorialSearchIssued=false;FinderStage=EFinderStage::Selecting;PendingFinderPersona=NAME_None;PendingFeeItem.Reset();
+ TutorialMessenger.Reset();NextDoorCheck=0;FinderStage=EFinderStage::Selecting;PendingFinderPersona=NAME_None;PendingFeeItem.Reset();
  bFinderPreviousMouse=PC->bShowMouseCursor;PC->bShowMouseCursor=true;FInputModeUIOnly Mode;Mode.SetWidgetToFocus(Widget->TakeWidget());Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);PC->SetInputMode(Mode);Widget->ShowFinderSelection();
 }
 void AForestNPCInteraction::ToggleNpcFinder()
@@ -671,18 +680,38 @@ bool AForestNPCInteraction::OpenInteraction(ACharacter* C,const bool bFirstDayTu
 void AForestNPCInteraction::UpdateFirstDayTutorial()
 {
  if(ForestLanguage::NeedsInitialChoice() || ForestLanguage::IsChoosing())return;
+ using ForestTutorialApproach::EIntent;
  const auto* Alchemy=GetWorld()->GetSubsystem<UForestAlchemy>();
- if(!Alchemy || !ForestOpening::MessengerCanApproach(Alchemy->GetCabinPresence(),UForestTutorial::Blocking(this)))
- {if(auto* Messenger=TutorialMessenger.Get())if(auto* AI=Cast<AForestRoadAIController>(Messenger->GetController()))AI->CancelPlayerApproach();TutorialMessenger.Reset();bTutorialSearchIssued=false;return;}
- auto* PC=Player.Get();if(!PC || !PC->GetPawn() || !Dialogue || Active.IsValid() || !Dialogue->IsFirstDayMessengerTutorialPending())return;
- const double Now=GetWorld()->GetTimeSeconds();if(TutorialSearchAfter<=0)TutorialSearchAfter=Now+1.5;if(Now<TutorialSearchAfter)return;
+ auto* PC=Player.Get();
+ const bool Pending=PC && PC->GetPawn() && Dialogue && !Active.IsValid() && Dialogue->IsFirstDayMessengerTutorialPending();
+ const auto Intent=ForestTutorialApproach::Choose(Pending,Pending && Alchemy?Alchemy->GetCabinPresence():-1,UForestTutorial::Blocking(this));
+ if(Intent==EIntent::Idle)
+ {
+  if(auto* Messenger=TutorialMessenger.Get())if(auto* AI=Cast<AForestRoadAIController>(Messenger->GetController()))AI->CancelPlayerApproach();
+  TutorialMessenger.Reset();NextDoorCheck=0;return;
+ }
  if(!TutorialMessenger.IsValid())
  {
   for(TActorIterator<ACharacter> It(GetWorld());It;++It)if(PersonaId(*It)==TEXT("fawnia") && Cast<AForestRoadAIController>(It->GetController())){TutorialMessenger=*It;break;}
  }
  auto* Messenger=TutorialMessenger.Get();auto* AI=Messenger?Cast<AForestRoadAIController>(Messenger->GetController()):nullptr;if(!Messenger || !AI)return;
- if(!bTutorialSearchIssued){bTutorialSearchIssued=AI->BeginPlayerApproach(PC->GetPawn());if(!bTutorialSearchIssued){TutorialSearchAfter=Now+1;return;}}
- if(CanReach(Messenger) && OpenInteraction(Messenger,true)){AI->CancelPlayerApproach();TutorialMessenger.Reset();}
+ if(Intent==EIntent::WaitOutside)
+ {
+  if(AI->IsWaitingOutsideCabin())return;
+  if(AI->IsApproachingPlayer())AI->CancelPlayerApproach();
+  const double Now=GetWorld()->GetTimeSeconds();
+  if(Now<NextDoorCheck)return;
+  NextDoorCheck=Now+1.;
+  const auto* Tutorial=GetWorld()->GetSubsystem<UForestTutorial>();
+  FVector Threshold,Outside;
+  if(Tutorial && Tutorial->CabinEntrance(PC->GetPawn()->GetActorLocation(),Threshold,Outside))
+   AI->WaitOutsideCabin(Threshold,Outside);
+  return;
+ }
+ // An indoor path retry must never delay the first confirmed outdoor frame.
+ NextDoorCheck=0;
+ if(CanReach(Messenger) && OpenInteraction(Messenger,true)){TutorialMessenger.Reset();return;}
+ if(!AI->IsApproachingPlayer())AI->BeginPlayerApproach(PC->GetPawn());
 }
 bool AForestNPCInteraction::SubmitDialogueText(const FString& Text){return Active.IsValid() && Dialogue && Dialogue->SendPlayerMessage(Text);}
 FString AForestNPCInteraction::GetDialogueStatus() const{return Dialogue?Dialogue->GetStatus():ForestLanguage::Translate(TEXT("对话系统尚未初始化"));}
