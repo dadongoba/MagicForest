@@ -1,6 +1,7 @@
 #include "ForestIsometricPlayer.h"
 #include "ForestGatherAnim.h"
 #include "ForestGatherMotion.h"
+#include "ForestClimbContact.h"
 #include "ForestElementRegions.h"
 #include "ForestHarvestMagic.h"
 #include "Animation/AnimSequence.h"
@@ -30,11 +31,20 @@ namespace
  {
   auto* Component=Hit.GetComponent();auto* Actor=Hit.GetActor();
   if(!Component || !Actor || Component->Mobility!=EComponentMobility::Static || Component->ComponentHasTag(TEXT("ForestNoClimb")) || Actor->ActorHasTag(TEXT("ForestNoClimb")))return false;
+  if(Actor->IsHidden())return false;
+  // Landscape collision components need not be drawn themselves. A hidden
+  // static mesh, however, must not leave a climbable wall in its old place.
+  if(const auto* VisibleMesh=Cast<UStaticMeshComponent>(Component))
+   if(!VisibleMesh->GetStaticMesh() || !VisibleMesh->IsVisible() || VisibleMesh->bHiddenInGame)return false;
   if(Component->ComponentHasTag(TEXT("ForestClimbable")) || Actor->ActorHasTag(TEXT("ForestClimbable")))return true;
   if(Actor->GetClass()->GetName().Contains(TEXT("Landscape")))return true;
   const auto* Mesh=Cast<UStaticMeshComponent>(Component);if(!Mesh || !Mesh->GetStaticMesh())return false;
   const FString Name=Mesh->GetStaticMesh()->GetName();
   return Name.Contains(TEXT("Rock")) || Name.Contains(TEXT("Cliff")) || Name.Contains(TEXT("Terrain")) || Name.Contains(TEXT("Ground")) || Name.Contains(TEXT("Boulder"));
+ }
+ bool SameClimbPiece(const FHitResult& A,const FHitResult& B)
+ {
+  return A.GetComponent()==B.GetComponent() && A.Item==B.Item;
  }
 }
 
@@ -189,31 +199,37 @@ void UForestIsometricPlayer::MoveClimbing(const FVector& Delta,const FQuat& Rota
  C->GetCharacterMovement()->SafeMoveUpdatedComponent(Delta*Fraction,Rotation,true,Hit);
  if(Fraction<1.f && !Hit.bBlockingHit)Hit=CoreHit;
 }
-bool UForestIsometricPlayer::FindClimbSurface(const FVector& Position,const FVector& Direction,FHitResult& Hit) const
+bool UForestIsometricPlayer::FindClimbSurface(const FVector& Position,const FVector& Direction,FHitResult& Hit,bool bRequireContact) const
 {
  auto* C=Character.Get();if(!C)return false;
- // Surface detection remains independent of IgnoreComponentWhenMoving.
- FCollisionQueryParams Query(SCENE_QUERY_STAT(ForestClimbWall),false,C);
+ // Use the detailed surface for grip queries, independently of movement
+ // ignores. A broad convex collision hull can span empty space in a cliff.
+ FCollisionQueryParams Query(SCENE_QUERY_STAT(ForestClimbWall),true,C);
  const FVector Forward=Direction.GetSafeNormal2D();if(Forward.IsNearlyZero())return false;
  const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward);
- const float Radius=C->GetCapsuleComponent()->GetScaledCapsuleRadius();
- TArray<FHitResult> Supports;
- for(const FVector2D Offset:{FVector2D(0,0),FVector2D(0,32),FVector2D(0,-28),FVector2D(-Radius*.55f,12),FVector2D(Radius*.55f,12)})
+ const auto* Capsule=C->GetCapsuleComponent();
+ const double Radius=Capsule->GetScaledCapsuleRadius();
+ const double Reach=ForestClimbContact::Reach(Radius,bRequireContact);
+ const auto Sample=[&](const FVector& Start,FHitResult& Out)
  {
-  const FVector Start=Position+Right*Offset.X+FVector::UpVector*Offset.Y;
-  FHitResult Sample;
-  if(GetWorld()->SweepSingleByChannel(Sample,Start,Start+Forward*150.f,FQuat::Identity,C->GetCapsuleComponent()->GetCollisionObjectType(),FCollisionShape::MakeSphere(6.f),Query)
-   && !Sample.bStartPenetrating && NaturalClimbSurface(Sample) && ClimbNormalAllowed(Sample)
-   && FVector::DotProduct(Sample.ImpactNormal,-Forward)>.35f)Supports.Add(Sample);
+  return GetWorld()->LineTraceSingleByChannel(Out,Start,Start+Forward*Reach,Capsule->GetCollisionObjectType(),Query)
+   && !Out.bStartPenetrating && NaturalClimbSurface(Out) && ClimbNormalAllowed(Out)
+   && ForestClimbContact::InReach(Radius,bRequireContact,Out.Distance,FVector::DotProduct(Out.ImpactNormal,-Forward));
+ };
+ // The centre must see rock. A side ray by itself is not a handhold.
+ FHitResult Centre;if(!Sample(Position,Centre))return false;
+ FVector Normal=Centre.ImpactNormal;int32 Count=1;
+ for(const FVector2D Offset:{FVector2D(0,32),FVector2D(0,-28),FVector2D(-Radius*.55,12),FVector2D(Radius*.55,12)})
+ {
+  FHitResult Support;
+  if(!Sample(Position+Right*Offset.X+FVector::UpVector*Offset.Y,Support))continue;
+  if(!ForestClimbContact::ConfirmsCentre(SameClimbPiece(Centre,Support),
+   FVector::DotProduct(Support.ImpactNormal,Centre.ImpactNormal),
+   FVector::DotProduct(Support.ImpactPoint-Centre.ImpactPoint,Centre.ImpactNormal)))continue;
+  Normal+=Support.ImpactNormal;++Count;
  }
- if(Supports.IsEmpty())return false;
- // Keep the nearest surface; never average across a sharp corner or two actors.
- Supports.Sort([](const FHitResult& A,const FHitResult& B){return A.Distance<B.Distance;});
- Hit=Supports[0];FVector Normal=Hit.ImpactNormal;int32 Count=1;
- for(int32 Index=1;Index<Supports.Num();++Index)
-  if(Supports[Index].GetComponent()==Hit.GetComponent() && FVector::DotProduct(Supports[Index].ImpactNormal,Hit.ImpactNormal)>.85f)
-   {Normal+=Supports[Index].ImpactNormal;++Count;}
- Hit.ImpactNormal=(Normal/Count).GetSafeNormal();return true;
+ if(Count<2)return false;
+ Hit=Centre;Hit.ImpactNormal=Normal.GetSafeNormal();return true;
 }
 bool UForestIsometricPlayer::FindClimbCandidate(FHitResult& Hit) const
 {
@@ -224,8 +240,7 @@ bool UForestIsometricPlayer::FindClimbCandidate(FHitResult& Hit) const
  else Forward=PC->GetControlRotation().Vector();
  Forward=Forward.GetSafeNormal2D();
  for(float Angle:{0.f,-20.f,20.f})
-  if(FindClimbSurface(C->GetActorLocation(),Forward.RotateAngleAxis(Angle,FVector::UpVector),Hit)
-   && Hit.Distance<=C->GetCapsuleComponent()->GetScaledCapsuleRadius()+65.f)return true;
+  if(FindClimbSurface(C->GetActorLocation(),Forward.RotateAngleAxis(Angle,FVector::UpVector),Hit))return true;
  return false;
 }
 void UForestIsometricPlayer::ToggleClimbing()
@@ -243,17 +258,24 @@ bool UForestIsometricPlayer::BeginClimbing(const FHitResult& Hit)
  if(!SetClimbCollisionSurface(Hit.GetComponent()))return false;
  // Align to a collision-safe contact before entering the climbing state.
  const auto* Capsule=C->GetCapsuleComponent();
- const float Clearance=Capsule->GetScaledCapsuleRadius()+(Capsule->GetScaledCapsuleHalfHeight()-Capsule->GetScaledCapsuleRadius())*FMath::Abs(Hit.ImpactNormal.Z)+2.f;
- const float Distance=FVector::DotProduct(C->GetActorLocation()-Hit.ImpactPoint,Hit.ImpactNormal);
- const FVector Correction=Hit.ImpactNormal*(Clearance-Distance);
+ const FVector Outward=Hit.ImpactNormal.GetSafeNormal2D();
+ const double Clearance=ForestClimbContact::StandOff(Capsule->GetScaledCapsuleRadius(),Hit.ImpactNormal.Z);
+ const double Distance=FVector::DotProduct(C->GetActorLocation()-Hit.ImpactPoint,Outward);
+ const FVector Correction=Outward*(Clearance-Distance);
+ const FVector Before=C->GetActorLocation();
  FHitResult Contact;MoveClimbing(Correction,C->GetActorQuat(),Contact);
- if(Contact.bStartPenetrating){RestoreClimbCollision();return false;}
+ FHitResult Grip;
+ if(Contact.bStartPenetrating || !FindClimbSurface(C->GetActorLocation(),-Outward,Grip,true) || !SameClimbPiece(Hit,Grip))
+ {
+  FHitResult Back;MoveClimbing(Before-C->GetActorLocation(),C->GetActorQuat(),Back);
+  RestoreClimbCollision();return false;
+ }
  ClimbRequestRemaining=0;ClimbLostSurfaceAge=0;bCanClimb=false;bClimbExitPending=false;
  auto* Move=C->GetCharacterMovement();
  bSavedControllerYaw=C->bUseControllerRotationYaw;bSavedOrientToMovement=Move->bOrientRotationToMovement;
  C->bUseControllerRotationYaw=false;Move->bOrientRotationToMovement=false;
  C->StopJumping();C->ConsumeMovementInputVector();Move->StopMovementImmediately();Move->SetMovementMode(MOVE_Flying);
- ClimbNormal=Hit.ImpactNormal;bClimbing=true;bMantling=false;
+ ClimbNormal=Grip.ImpactNormal;bClimbing=true;bMantling=false;
  C->SetActorRotation((-ClimbNormal).GetSafeNormal2D().Rotation());C->GetMesh()->SetRelativeRotation(FRotator(0,-90,0));
  PlayAction(ClimbAnimations[0],true);
  return true;
@@ -279,20 +301,31 @@ void UForestIsometricPlayer::StopClimbing(bool bForce)
  }
  if(!bForce)RestoreLocomotion();
 }
-bool UForestIsometricPlayer::TryMantle()
+bool UForestIsometricPlayer::TryMantle(const FHitResult& Grip)
 {
- auto* C=Character.Get();if(!C)return false;
+ auto* C=Character.Get();if(!C || !ClimbSurface.IsValid() || Grip.GetComponent()!=ClimbSurface.Get())return false;
  const auto* Capsule=C->GetCapsuleComponent();const float Half=Capsule->GetScaledCapsuleHalfHeight(),Radius=Capsule->GetScaledCapsuleRadius();
- const FVector Position=C->GetActorLocation(),Inward=-ClimbNormal.GetSafeNormal2D();
- FCollisionQueryParams Query(SCENE_QUERY_STAT(ForestClimbTop),false,C);
+ const FVector Position=C->GetActorLocation(),Inward=-Grip.ImpactNormal.GetSafeNormal2D();
+ FCollisionQueryParams Trace(SCENE_QUERY_STAT(ForestClimbLip),true,C);
  FHitResult Top;
- const FVector Probe=Position+Inward*(Radius+90.f);
  const auto Channel=Capsule->GetCollisionObjectType();
- if(!GetWorld()->LineTraceSingleByChannel(Top,Probe+FVector(0,0,Half+160),Probe-FVector(0,0,Half),Channel,Query)
-  || !NaturalClimbSurface(Top) || !C->GetCharacterMovement()->IsWalkable(Top))return false;
- // Limit the step above the current feet; never teleport to a distant top.
- const float Rise=Top.ImpactPoint.Z-(Position.Z-Half);
- if(Rise<20.f || Rise>Half*2.f+100.f)return false;
+ // Confirm the lip on the held rock, then a continuous walkable landing.
+ // A distant shelf behind an empty gap cannot start the pull-up.
+ const double Step=Radius*.5;
+ double PreviousZ=0.;
+ for(int32 I=0;I<3;++I)
+ {
+  const FVector Probe=Grip.ImpactPoint+Inward*(12.+I*Step);
+  if(!GetWorld()->LineTraceSingleByChannel(Top,Probe+FVector(0,0,Half+12.f),Probe-FVector(0,0,Half),Channel,Trace)
+   || Top.bStartPenetrating || !NaturalClimbSurface(Top) || !C->GetCharacterMovement()->IsWalkable(Top))return false;
+  if(I==0)
+  {
+   if(!SameClimbPiece(Grip,Top) || !ForestClimbContact::LipInReach(Half,Top.ImpactPoint.Z-Position.Z))return false;
+  }
+  else if(!ForestClimbContact::ContinuousTop(PreviousZ,Top.ImpactPoint.Z,Step))return false;
+  PreviousZ=Top.ImpactPoint.Z;
+ }
+ FCollisionQueryParams Query(SCENE_QUERY_STAT(ForestClimbTop),false,C);
  const FVector End=Top.ImpactPoint+FVector(0,0,Half+5.f);
  const FVector Lift(Position.X,Position.Y,End.Z+6.f);
  const FCollisionShape Shape=FCollisionShape::MakeCapsule(Radius,Half);
@@ -361,10 +394,24 @@ void UForestIsometricPlayer::UpdateActions(float DT,bool Blocked)
   return;
  }
  if(!bClimbing)return;
- if(Move->MovementMode!=MOVE_Flying){StopClimbing(true);return;}
- if(!ClimbSurface.IsValid()){StopClimbing();return;}
- if(bClimbExitPending){StopClimbing();if(!bClimbing)return;}
+ if(Move->MovementMode!=MOVE_Flying)
+ {
+  // Another system has taken over movement. Keep its mode, but don't
+  // leave our looping climb animation on a walking or falling character.
+  auto* Action=C->GetMesh()->GetSingleNodeInstance();
+  const bool OwnsPose=Action && ActiveActionAnimation && Action->GetCurrentAsset()==ActiveActionAnimation.Get();
+  StopClimbing(true);
+  if(OwnsPose)RestoreLocomotion();
+  else ActiveActionAnimation=nullptr;
+  return;
+ }
  C->ConsumeMovementInputVector();Move->StopMovementImmediately();
+ if(bClimbExitPending || !ClimbSurface.IsValid())
+ {
+  StopClimbing();
+  if(bClimbing)PlayAction(ClimbAnimations[0],true);
+  return;
+ }
  if(Blocked){if(auto* Animation=C->GetMesh()->GetSingleNodeInstance())Animation->SetPlaying(false);return;}
  if(auto* Animation=C->GetMesh()->GetSingleNodeInstance())Animation->SetPlaying(true);
  if(bMantling)
@@ -382,31 +429,41 @@ void UForestIsometricPlayer::UpdateActions(float DT,bool Blocked)
  const FVector AlongUp=FVector::VectorPlaneProject(FVector::UpVector,ClimbNormal).GetSafeNormal();
  const FVector AlongRight=FVector::CrossProduct(FVector::UpVector,-ClimbNormal).GetSafeNormal();
  const FVector Delta=(AlongUp*Axis.Y+AlongRight*Axis.X)*ClimbSpeed*FMath::Min(DT,.05f);
- FHitResult Surface;
- if(!FindClimbSurface(C->GetActorLocation()+Delta,-ClimbNormal,Surface))
+ // Check the actual body position first. A proposed step (or a ledge
+ // farther ahead) must never serve as proof that we are still attached.
+ FHitResult Current;
+ if(!FindClimbSurface(C->GetActorLocation(),-ClimbNormal,Current,true))
  {
-  if(Axis.Y>0 && TryMantle())return;
-  if(!FindClimbSurface(C->GetActorLocation(),-ClimbNormal,Surface))
-  {
-   ClimbLostSurfaceAge+=DT;PlayAction(ClimbAnimations[0],true);
-   if(ClimbLostSurfaceAge>ClimbSurfaceGrace)StopClimbing();
-   return;
-  }
-  PlayAction(ClimbAnimations[0],true);return;
+  ClimbLostSurfaceAge+=DT;PlayAction(ClimbAnimations[0],true);
+  if(ClimbLostSurfaceAge>=ClimbSurfaceGrace)StopClimbing();
+  return;
  }
  ClimbLostSurfaceAge=0;
+ FHitResult Surface=Current;
+ if(!Delta.IsNearlyZero() && !FindClimbSurface(C->GetActorLocation()+Delta,-ClimbNormal,Surface,true))
+ {
+  if(Axis.Y>0 && TryMantle(Current))return;
+  PlayAction(ClimbAnimations[0],true);return;
+ }
+ const FVector BeforeTransfer=C->GetActorLocation();
  if(!SetClimbCollisionSurface(Surface.GetComponent())){PlayAction(ClimbAnimations[0],true);return;}
- // An upright capsule needs greater clearance on slopes than on vertical walls.
+ // A seam transfer can move the body to clear the old collision. Discard
+ // the old prediction and re-probe before allowing another climbing step.
+ if(!BeforeTransfer.Equals(C->GetActorLocation(),.1f)){PlayAction(ClimbAnimations[0],true);return;}
  const float Radius=C->GetCapsuleComponent()->GetScaledCapsuleRadius(),Half=C->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
- const float Clearance=Radius+(Half-Radius)*FMath::Abs(Surface.ImpactNormal.Z)+2.f;
- const float Distance=FVector::DotProduct(C->GetActorLocation()-Surface.ImpactPoint,Surface.ImpactNormal);
- const FVector Correction=Surface.ImpactNormal*FMath::Clamp((Clearance-Distance)*(1.f-FMath::Exp(-18.f*DT)),-220.f*DT,220.f*DT);
+ const FVector Outward=Surface.ImpactNormal.GetSafeNormal2D();
+ const double Clearance=ForestClimbContact::StandOff(Radius,Surface.ImpactNormal.Z);
+ const double Distance=FVector::DotProduct(C->GetActorLocation()+Delta-Surface.ImpactPoint,Outward);
+ const FVector Correction=Outward*FMath::Clamp((Clearance-Distance)*(1.-FMath::Exp(-18.*DT)),-220.*DT,220.*DT);
  ClimbNormal=FMath::VInterpTo(ClimbNormal,Surface.ImpactNormal,DT,12.f).GetSafeNormal();
  const FVector BeforeMove=C->GetActorLocation();
  FHitResult Hit;MoveClimbing(Delta+Correction,(-ClimbNormal).GetSafeNormal2D().Rotation().Quaternion(),Hit);
  // At a lip the full capsule can stop before the centre trace loses the wall.
- if(Axis.Y>0 && (Hit.bBlockingHit || !FindClimbSurface(C->GetActorLocation()+FVector(0,0,Half*.7f),-ClimbNormal,Surface)))
-  if(TryMantle())return;
+ if(Axis.Y>0 && (Hit.bBlockingHit || !FindClimbSurface(C->GetActorLocation()+FVector(0,0,Half*.7f),-ClimbNormal,Surface,true)))
+ {
+  FHitResult Grip;
+  if(FindClimbSurface(C->GetActorLocation(),-ClimbNormal,Grip,true) && TryMantle(Grip))return;
+ }
  if(Axis.Y<0)
  {
   FHitResult Floor;FCollisionQueryParams Query(SCENE_QUERY_STAT(ForestClimbLand),false,C);

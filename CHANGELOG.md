@@ -2,6 +2,14 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-29-07 攀爬贴墙、失去支撑和登顶
+
+基于 354454b，前置批次 2026-12-29-06。上一批已推至 main。
+
+- 修改 Source/demo3_UE58/ForestIsometricPlayer.h、ForestPlayerActions.cpp 和 ForestClimbCollisionTests.cpp，新增同目录 ForestClimbContact.h。攀爬要求正前方与同一岩面另一点共同支撑，缩短持续抓附距离，修正斜岩离墙间隙，失去支撑或等待松手时停止攀爬移动，外部切换运动模式后退出仍由攀爬控制的循环动作。登顶前检查崖沿与落脚面。
+- 新增 Tools/Tests/ForestClimbContactTests.cpp 和 [Docs/ClimbContact-20261229.md](Docs/ClimbContact-20261229.md)，更新 CHANGELOG.md。按相对路径合入完整 Air 并重新编译。保留角色、攀爬动画、地图和碰撞资产，无配置变更、删除或迁移。
+- 本次 Air Mac arm64 Development 编译通过，3897 组坡度与半径组合、支撑与登顶边界、采摘时序回归通过。UE 物理测试扩充后编译通过，未运行 UE、Windows 或关卡实测。提交时待上传。
+
 ## 2026-12-29-06 采摘动作、采集交互、书页和地图
 
 基于 363a159，前置批次 2026-12-29-05。上一批已推至 main。

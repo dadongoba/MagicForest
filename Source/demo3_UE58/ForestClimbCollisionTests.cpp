@@ -20,7 +20,7 @@ bool FForestClimbCollisionTest::RunTest(const FString&)
   auto* Component=NewObject<UBoxComponent>(Actor);Actor->SetRootComponent(Component);
   Component->SetBoxExtent(Extent);Component->SetMobility(EComponentMobility::Static);
   Component->SetCollisionProfileName(TEXT("BlockAll"));Component->ComponentTags.Add(TEXT("ForestClimbable"));
-  Component->RegisterComponent();Actor->SetActorLocation(Location);return Component;
+  Component->SetWorldLocation(Location);Component->RegisterComponent();return Component;
  };
  auto* Wall=Box(FVector(100,0,0),FVector(20,300,300));
  auto* OtherWall=Box(FVector(-300,0,0),FVector(20,300,300));
@@ -31,6 +31,18 @@ bool FForestClimbCollisionTest::RunTest(const FString&)
  auto* Capsule=C->GetCapsuleComponent();const auto CollisionBefore=Capsule->GetCollisionEnabled();
  FHitResult Support;
  TestTrue(TEXT("Wall can be detected before ignoring movement"),Actions->FindClimbSurface(C->GetActorLocation(),FVector::ForwardVector,Support));
+ TestFalse(TEXT("A reachable initial wall cannot hold a detached climber at 80 cm"),Actions->FindClimbSurface(C->GetActorLocation(),FVector::ForwardVector,Support,true));
+ TestTrue(TEXT("A wall directly in front at 44 cm holds the climber"),Actions->FindClimbSurface(FVector(36,0,0),FVector::ForwardVector,Support,true));
+ TestFalse(TEXT("Outside the wall edge a single shoulder cannot hold the climber"),Actions->FindClimbSurface(FVector(36,314,0),FVector::ForwardVector,Support,true));
+ TestFalse(TEXT("Two upper probes without a front grip cannot hold a climber"),Actions->FindClimbSurface(FVector(36,0,-308),FVector::ForwardVector,Support,true));
+ TestFalse(TEXT("A waist probe below a ledge cannot hold the torso in air"),Actions->FindClimbSurface(FVector(36,0,314),FVector::ForwardVector,Support,true));
+ auto* Peg=Box(FVector(60,-500,0),FVector(16,6,6));
+ TestFalse(TEXT("A single small central hit is not enough"),Actions->FindClimbSurface(FVector(0,-500,0),FVector::ForwardVector,Support,true));
+ Peg->DestroyComponent();
+ auto* Hidden=Box(FVector(60,-600,0),FVector(16,100,150));
+ Hidden->GetOwner()->SetActorHiddenInGame(true);
+ TestFalse(TEXT("Hidden blockers cannot act as walls"),Actions->FindClimbSurface(FVector(0,-600,0),FVector::ForwardVector,Support,true));
+ Hidden->DestroyComponent();
  TestTrue(TEXT("Install only the active surface ignore"),Actions->SetClimbCollisionSurface(Wall));
  TestTrue(TEXT("Independent wall detection survives movement ignore"),Actions->FindClimbSurface(C->GetActorLocation(),FVector::ForwardVector,Support));
  TestEqual(TEXT("Detection still identifies the ignored component"),Support.GetComponent(),static_cast<UPrimitiveComponent*>(Wall));

@@ -93,8 +93,8 @@ private:
  bool IsClimbCapsuleClear(const FVector& Position,class UPrimitiveComponent* Ignore=nullptr) const;
  bool FindSafeClimbExit(FVector& Position) const;
  void MoveClimbing(const FVector& Delta,const FQuat& Rotation,struct FHitResult& Hit);
- bool FindClimbSurface(const FVector& Position,const FVector& Direction,struct FHitResult& Hit) const;
- bool TryMantle();
+ bool FindClimbSurface(const FVector& Position,const FVector& Direction,struct FHitResult& Hit,bool bRequireContact=false) const;
+ bool TryMantle(const struct FHitResult& Grip);
  void PlayAction(UAnimSequence* Animation,bool bLoop);
  void RestoreLocomotion();
  void FinishGather(bool bCommit);
