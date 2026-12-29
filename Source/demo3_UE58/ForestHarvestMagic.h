@@ -85,6 +85,7 @@ private:
  TSharedPtr<SBox> Frame;
  TSharedPtr<SBox> ElementImage;
  TSharedPtr<STextBlock> ItemName,Attribute;
+ ForestFieldLayout::FMetrics Layout;
 };
 UCLASS()
 class DEMO3_UE58_API UForestFieldHUDWidget : public UUserWidget
@@ -114,11 +115,19 @@ public:
  void Refresh();
  void SelectMajor(const FString& InstanceId);
  void Select(const FString& Key);
+ void OpenGatheredItem(const FString& Key);
  UFUNCTION() void Close();
+protected:
+ virtual void NativeTick(const FGeometry& Geometry,float DeltaTime) override;
 private:
- TSharedPtr<SWrapBox> List;
- TSharedPtr<STextBlock> Detail;
- TSharedPtr<STextBlock> MajorEffect,MajorFlavor,MajorTitle;
+ void ReadGuide();
+ void StepSelection(int32 Direction);
+ void SwitchTab(bool Majors);
+ TSharedPtr<SBox> BagBody,Details,LargeArt,Instructions,Zoom;
+ TSharedPtr<STextBlock> CapacityLabel;
+ TArray<FString> DisplayOrder;
+ ForestFieldLayout::FMetrics Layout;
+ bool bCompact=false;
  FString Selected;
  FString SelectedMajor;
  bool bMajorsTab=false;

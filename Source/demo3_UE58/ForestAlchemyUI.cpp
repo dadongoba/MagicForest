@@ -14,6 +14,8 @@
 #include "AlchemyGameplaySubsystem.h"
 #include "Widgets/Images/SImage.h"
 #include "ForestUITheme.h"
+#include "ForestMenuStyle.h"
+#include "ForestNPCDialogueSubsystem.h"
 #include "ForestAlchemyGuide.h"
 #include "ForestMajorArt.h"
 #include "Widgets/SOverlay.h"
@@ -33,8 +35,17 @@ namespace BrewUI
 }
 TSharedRef<SWidget> UForestArcanaNotice::RebuildWidget()
 {
- return SNew(SOverlay)+SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(FMargin(24,0,24,190))
-  [SNew(SBox).MaxDesiredWidth(660)[SNew(SForestPaperBorder).Padding(FMargin(28,18))[SAssignNew(Text,STextBlock).Font(ForestTheme::Font(13)).ColorAndOpacity(ForestTheme::Ink).AutoWrapText(true)]]];
+ return SNew(SDPIScaler).DPIScale_Lambda([this](){
+   const auto Size=GetCachedGeometry().GetLocalSize();
+   return Size.X>0 && Size.Y>0?ForestFieldLayout::Measure(Size.X,Size.Y).Scale:1.f;
+  })
+  [SNew(SOverlay)+SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(24)
+   [SNew(SBox).MaxDesiredWidth(710)
+    [SNew(SOverlay)
+     +SOverlay::Slot()[SNew(ForestField::SWash).Kind(ForestField::EWash::Sidebar)]
+     +SOverlay::Slot().Padding(24,14)
+      [SAssignNew(Text,STextBlock).Font(ForestField::Font(21)).ColorAndOpacity(ForestField::Ivory)
+       .Justification(ETextJustify::Center).AutoWrapText(true).LineHeightPercentage(1.18f)]]]];
 }
 TSharedRef<SWidget> UForestBrewWidget::RebuildWidget()
 {
@@ -83,7 +94,44 @@ void UForestBrewWidget::Refresh()
  {
   const auto Records=bEndingPreview?PreviewRecords:A->GetBrewRecords();
   const auto Ending=ForestEnding::Calculate(Records,bEndingPreview?3:A->GetDay());
-  if(!bEndingPreview && !bEndingHistory)
+  if(bEndingHistory)
+  {
+   using ForestLanguage::Pick;
+   using ForestMenuStyle::Copy;
+   Frame->SetVisibility(EVisibility::Collapsed);
+   auto Entries=SNew(SVerticalBox);
+   const bool English=ForestLanguage::IsEnglish();
+   for(const auto& R:Records)
+   {
+    if(R.Day>Ending.LastDay || !R.Result.bValid)continue;
+    const FString Name=ForestDialogue::NpcName(ForestOutcome::PersonaForCommission(R.CommissionId));
+    const FString Day=FString::Format(*Pick(TEXT("第 {0} 天"),TEXT("Day {0}")),{R.Day});
+    const FString Task=SForestDawnJournal::TaskLabel(R.CommissionId);
+    Entries->AddSlot().AutoHeight()[Copy(Day+TEXT("    ·    ")+Name,19,ForestField::Soft)];
+    Entries->AddSlot().AutoHeight().Padding(0,4,0,10)[Copy(Task,26,ForestField::Gold)];
+    const auto& T=R.Result.Target;
+    const auto& B=R.Result.Actual;
+    const FString Values=FString::Format(*Pick(TEXT("需要    火 {0}    风 {1}    水 {2}\n调出    火 {3}    风 {4}    水 {5}"),
+     TEXT("Needed    Fire {0}    Wind {1}    Water {2}\nBrewed    Fire {3}    Wind {4}    Water {5}")),
+     {T.Fire,T.Wind,T.Water,B.Fire,B.Wind,B.Water});
+    Entries->AddSlot().AutoHeight()[Copy(Values,19,ForestField::Soft)];
+    Entries->AddSlot().AutoHeight().Padding(0,8,0,12)[Copy(ForestLanguage::Display(R.Result.Verdict),20,ForestField::Gold)];
+    A->EnsureEnglishHistory(R.ReceiptId);
+    FString Story=R.NarrativeFor(English);
+    if(Story.IsEmpty())Story=A->IsHistoryTranslationPending(R.ReceiptId)?
+     Pick(TEXT("正在翻译这段故事……"),TEXT("Translating this story…")):
+     Pick(TEXT("这段故事暂时无法读取。"),TEXT("This story is unavailable."));
+    Entries->AddSlot().AutoHeight()[Copy(Story,21)];
+    Entries->AddSlot().AutoHeight().Padding(0,22)[ForestField::Rule()];
+   }
+   auto Back=ForestMenuStyle::Action(Pick(TEXT("返回尾声"),TEXT("Return to the epilogue")),
+    FOnClicked::CreateLambda([this](){bEndingHistory=false;Refresh();return FReply::Handled();}),true);
+   EndingBook->SetContent(SNew(ForestMenuStyle::SDockedPane).Width(780.f).Height(940.f)
+    [ForestMenuStyle::PageBody(Pick(TEXT("旅程回顾"),TEXT("Journey record")),Entries,Back)]);
+   EndingBook->SetVisibility(EVisibility::Visible);
+   return;
+  }
+  if(!bEndingPreview)
   {
    auto* Archive=GetWorld()->GetGameInstance()->GetSubsystem<UForestEndingArchive>();
    ForestEpilogueBook::FVolume V;
@@ -120,18 +168,7 @@ void UForestBrewWidget::Refresh()
   Body->AddSlot().AutoHeight()[BrewUI::Text(Ending.Early?FString::Format(ForestLanguage::Translate(TEXT("旅程止于第 {0} 天")),{Ending.LastDay}):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("三日旅程 · 尾声")),TEXT("Three days · Epilogue")),23)];
   Body->AddSlot().AutoHeight().Padding(0,8,0,12)[BrewUI::Text(FString::Printf(TEXT("%d / 4 · %s"),EndingPageIndex+1,bEndingPreview?(EndingPageIndex<3?*Ending.People[EndingPageIndex].Name:ForestLanguage::Translate(TEXT("森林与你"))):(EndingPageIndex==0?ForestLanguage::Translate(TEXT("森林与你")):*Ending.People[EndingPageIndex-1].Name)),13)];
   auto Content=SNew(SVerticalBox);
-  if(bEndingHistory)
-  {
-   Content->AddSlot().AutoHeight()[BrewUI::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("旅程回顾 · 已发生的委托")),TEXT("Journey record · Completed commissions")),18)];
-   for(const auto& R:Records)if(R.Day<=Ending.LastDay && R.Result.bValid)
-   {
-    Content->AddSlot().AutoHeight().Padding(0,16,0,6)[BrewUI::Text(FString::Format(ForestLanguage::Translate(TEXT("第 {0} 天 · {1} · {2}")),{R.Day,*R.Customer,*R.Result.Verdict}),16)];
-    Content->AddSlot().AutoHeight()[BrewUI::Text(FString::Format(ForestLanguage::Translate(TEXT("需要：火{0} / 风{1} / 水{2}\n成品：火{3} / 风{4} / 水{5}")),{R.Result.Target.Fire,R.Result.Target.Wind,R.Result.Target.Water,R.Result.Actual.Fire,R.Result.Actual.Wind,R.Result.Actual.Water}),13)];
-    A->EnsureEnglishHistory(R.ReceiptId);
-    Content->AddSlot().AutoHeight().Padding(0,8)[BrewUI::Text(R.NarrativeFor(ForestLanguage::IsEnglish()),15)];
-   }
-  }
-  else if(EndingPageIndex<3)
+  if(EndingPageIndex<3)
   {
    const auto& P=Ending.People[EndingPageIndex];
    Content->AddSlot().AutoHeight()[SNew(SHorizontalBox)
@@ -156,8 +193,8 @@ void UForestBrewWidget::Refresh()
   }
   Body->AddSlot().FillHeight(1).Padding(0,8)[SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()[Content]];
   auto Nav=SNew(SHorizontalBox);
-  Nav->AddSlot().AutoWidth()[BrewUI::Button(bEndingHistory?ForestLanguage::Pick(ForestLanguage::Translate(TEXT("返回尾声")),TEXT("Return to the epilogue")):ForestLanguage::Pick(ForestLanguage::Translate(TEXT("旅程回顾")),TEXT("Journey record")),FOnClicked::CreateLambda([this](){bEndingHistory=!bEndingHistory;Refresh();return FReply::Handled();}))];
-  if(!bEndingHistory) {
+  Nav->AddSlot().AutoWidth()[BrewUI::Button(ForestLanguage::Pick(TEXT("旅程回顾"),TEXT("Journey record")),FOnClicked::CreateLambda([this](){bEndingHistory=!bEndingHistory;Refresh();return FReply::Handled();}))];
+  {
    if(EndingPageIndex>0)Nav->AddSlot().AutoWidth().Padding(12,0)[BrewUI::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("上一章")),TEXT("Previous chapter")),FOnClicked::CreateLambda([this](){--EndingPageIndex;Refresh();return FReply::Handled();}))];
    Nav->AddSlot().FillWidth(1)[SNew(SBox)];
    if(EndingPageIndex<3)Nav->AddSlot().AutoWidth()[BrewUI::Button(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("下一章")),TEXT("Next chapter")),FOnClicked::CreateLambda([this](){++EndingPageIndex;Refresh();return FReply::Handled();}),true)];

@@ -9,7 +9,8 @@
 #include "ForestMorningStyle.h"
 #include "ForestFortuneMotion.h"
 #include "ForestFortuneText.h"
-#include "Styling/CoreStyle.h"
+#include "Brushes/SlateNoResource.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
 #include "InputCoreTypes.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
@@ -62,12 +63,25 @@ namespace
 
  TSharedRef<SWidget> DrawAction(const FString& Key,const FString& Name,FOnClicked Click,FName Tag)
  {
-  return SNew(SButton).Tag(Tag).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder"))
+  // Use the same key outline as the conversation bar without depending on
+  // the editor's application style. Only the lettering responds to hover.
+  static const FButtonStyle Plain=[](){
+   FButtonStyle S;
+   S.SetNormal(FSlateNoResource()).SetHovered(FSlateNoResource())
+    .SetPressed(FSlateNoResource()).SetDisabled(FSlateNoResource())
+    .SetNormalPadding(FMargin(0)).SetPressedPadding(FMargin(0));
+   return S;
+  }();
+  static const FSlateRoundedBoxBrush KeyLine(FLinearColor::Transparent,4.f,ForestMorning::Gold.CopyWithNewOpacity(.68f),1.f);
+  const auto Caption=ForestMorning::Label(Name,19);
+  return SNew(SButton).Tag(Tag).ButtonStyle(&Plain).ButtonColorAndOpacity(FLinearColor::Transparent)
    .ContentPadding(FMargin(8,9)).OnClicked(Click).Cursor(EMouseCursor::Hand)
+   .OnHovered_Lambda([Caption](){Caption->SetColorAndOpacity(ForestMorning::Gold);})
+   .OnUnhovered_Lambda([Caption](){Caption->SetColorAndOpacity(ForestMorning::Cream);})
    [SNew(SHorizontalBox)
     +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0,0,10,0)
-     [ForestMorning::Label(TEXT("[ ")+Key+TEXT(" ]"),18,ForestMorning::Gold)]
-    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[ForestMorning::Label(Name,19)]];
+     [SNew(SBorder).BorderImage(&KeyLine).Padding(FMargin(8,2))[ForestMorning::Label(Key,17,ForestMorning::Gold)]]
+    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Caption]];
  }
 }
 

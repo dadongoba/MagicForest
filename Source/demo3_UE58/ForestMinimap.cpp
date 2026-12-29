@@ -1,6 +1,11 @@
 #include "ForestMinimap.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "ForestTutorial.h"
+#include "ForestElementCodex.h"
+#include "ForestElementRegions.h"
+#include "ForestHarvestMagic.h"
+#include "ForestNPCInteraction.h"
+#include "ForestFieldStyle.h"
 #include "ForestAlchemy.h"
 #include "ForestDayCycle.h"
 #include "ForestNPCDialogueSubsystem.h"
@@ -36,25 +41,46 @@ namespace
    {
     if(const auto* GI=W->GetGameInstance())
      if(const auto* D=GI->GetSubsystem<UForestNPCDialogueSubsystem>();D && !D->GetActiveNpcId().IsNone())return Layer;
-    if(const auto* A=W->GetSubsystem<UForestAlchemy>(); A && A->IsMajorDrawRevealOpen())return Layer;
+    if(const auto* A=W->GetSubsystem<UForestAlchemy>(); A && (A->IsMajorDrawRevealOpen() || A->IsWorkbenchOpen() || A->PendingResult() || A->IsCampaignCompleted()))return Layer;
+    if(const auto* Book=W->GetSubsystem<UForestElementCodex>();Book && (Book->IsOpen() || Book->IsTaskJournalOpen()))return Layer;
+    if(const auto* Bag=W->GetSubsystem<UForestHarvestMagic>();Bag && Bag->IsInventoryOpen() && !Bag->InWhisper())return Layer;
+    if(!Interaction.IsValid())Interaction=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(W,AForestNPCInteraction::StaticClass()));
+    if(Interaction.IsValid() && Interaction->IsFinderMenuOpen())return Layer;
     if(const auto* Guide=W->GetSubsystem<UForestTutorial>(); Guide && Guide->HasFieldNote() && !Map->bOverview)return Layer;
    }
    const FVector2D Screen=G.GetLocalSize();
-   const double Side=Map->bOverview?FMath::Max(120.,FMath::Min3(Screen.Y-220.,Screen.X-100.,680.)):FMath::Clamp(Screen.Y*.32,150.,260.);
-   const FVector2D PanelSize(Side+24,Side+(Map->bOverview?202:91));
-   const FVector2D Panel=Map->bOverview?(Screen-PanelSize)*.5:FVector2D(Screen.X-PanelSize.X-22,22);
-   const FVector2D Origin=Panel+FVector2D(12,38);
+   if(Screen.X<=0 || Screen.Y<=0 || Map->WorldWidth<=0 || Map->LocalWidth<=0)return Layer;
+   // The live HUD keeps its existing geometry. M expands into a landscape spread
+   // or stacks its reading column below the same map on a narrow viewport.
+   const bool Atlas=Map->bOverview,Wide=Screen.X>=Screen.Y*1.23;
+   const FVector2D Design=Wide?FVector2D(1160,760):FVector2D(700,990);
+   const double Unit=Atlas?FMath::Min(Screen.X/Design.X,Screen.Y/Design.Y):1.;
+   const FVector2D Page=(Screen-Design*Unit)*.5;
+   const double Side=Atlas?(Wide?660.:620.)*Unit:FMath::Clamp(Screen.Y*.32,150.,260.);
+   const FVector2D Origin=Atlas?Page+(Wide?FVector2D(50,50):FVector2D(40,40))*Unit:FVector2D(Screen.X-Side-34,60);
+   const FVector2D Info=Page+(Wide?FVector2D(766,100):FVector2D(40,688))*Unit;
+   const double InfoWidth=(Wide?350.:620.)*Unit;
    const FSlateBrush* White=FCoreStyle::Get().GetBrush("WhiteBrush");
    auto Box=[&](FVector2D P,FVector2D Size,FLinearColor Color,int32 L){FSlateDrawElement::MakeBox(Out,L,G.ToPaintGeometry(Size,FSlateLayoutTransform(P)),White,ESlateDrawEffect::None,Color);};
    auto Text=[&](const FString& Value,FVector2D P,int32 Size,FLinearColor Color,int32 L){FSlateDrawElement::MakeText(Out,L,G.ToPaintGeometry(FVector2D(1,1),FSlateLayoutTransform(P)),ForestLanguage::Display(Value),ForestTheme::Font(Size,true),ESlateDrawEffect::None,Color);};
    auto Line=[&](TArray<FVector2f> Points,FLinearColor Color,float Thickness,int32 L){FSlateDrawElement::MakeLines(Out,L,G.ToPaintGeometry(),Points,ESlateDrawEffect::None,Color,true,Thickness);};
-   if(Map->bOverview)Box(FVector2D::ZeroVector,Screen,FLinearColor(.015f,.025f,.025f,.65f),Layer);
+   const auto AtlasText=[&](const FString& Value,FVector2D P,int32 Pixels,FLinearColor Tint,int32 L){
+    const auto Typeface=ForestField::Font(FMath::RoundToInt(Pixels*Unit));
+    FSlateDrawElement::MakeText(Out,L,G.ToPaintGeometry(FVector2D(1,1),FSlateLayoutTransform(P)),Value,Typeface,ESlateDrawEffect::None,Tint);
+   };
    const FVector2D Mid=Origin+FVector2D(Side*.5);
-   if(Map->bOverview)
+   if(Atlas)
    {
-    Box(Panel,PanelSize,FLinearColor(.012f,.023f,.028f,.94f),Layer+2);
-    Text(ForestLanguage::Pick(TEXT("森林地图   ·   M 收起"),TEXT("Forest map   ·   M Close")),Panel+FVector2D(13,9),12,Cream,Layer+4);
-    Text(TEXT("N ↑"),Panel+FVector2D(Side-34,11),10,Gold,Layer+4);
+    TArray<FSlateGradientStop> Tint;
+    Tint.Emplace(FVector2f(0,0),ForestField::Color(TEXT("041713BD")));
+    Tint.Emplace(FVector2f(Screen.X*.7f,0),ForestField::Color(TEXT("061915EA")));
+    Tint.Emplace(FVector2f(Screen.X,0),ForestField::Color(TEXT("031510F5")));
+    FSlateDrawElement::MakeGradient(Out,Layer,G.ToPaintGeometry(),MoveTemp(Tint),Orient_Vertical);
+    AtlasText(ForestLanguage::Pick(TEXT("梦境森林"),TEXT("Dreamscape Forest")),Info,Wide?34:31,Cream,Layer+3);
+    const FVector2D Close=Info+FVector2D(Wide?0:478,Wide?488:6)*Unit;
+    AtlasText(ForestLanguage::Pick(TEXT("M    收起地图"),TEXT("M    Close map")),Close,19,Gold,Layer+3);
+    Box(Info+FVector2D(0,Wide?68:52)*Unit,FVector2D(InfoWidth,1),Gold.CopyWithNewOpacity(.45f),Layer+3);
+    AtlasText(TEXT("N  ↑"),Origin+FVector2D(Side-40*Unit,-30*Unit),18,Gold,Layer+4);
     Box(Origin-FVector2D(1,1),FVector2D(Side+2,Side+2),Gold,Layer+4);
     Box(Origin,FVector2D(Side,Side),FLinearColor(.07f,.13f,.1f),Layer+5);
    }
@@ -78,6 +104,8 @@ namespace
    auto Project=[&](const FVector& P){return Origin+FVector2D(.5+(P.Y-Center.Y)/Width,.5-(P.X-Center.X)/Width)*Side;};
    if(Map->bOverview)
    {
+   if(!Map->MapTexture)
+    AtlasText(ForestLanguage::Pick(TEXT("暂时无法读取地图"),TEXT("Map unavailable")),Mid-FVector2D(88,14)*Unit,21,Cream,Layer+7);
    const double Step=10000.;
    for(double Y=FMath::CeilToDouble((Center.Y-Width*.5)/Step)*Step;Y<Center.Y+Width*.5;Y+=Step)
    {const double X=Project(FVector(Center.X,Y,0)).X;Line({FVector2f(X,Origin.Y),FVector2f(X,Origin.Y+Side)},FLinearColor(1,1,1,.09f),1,Layer+7);}
@@ -90,22 +118,53 @@ namespace
     const double Limit=Side*.5-12.;
     return Map->bOverview||Delta.Size()<=Limit?P:Mid+Delta.GetSafeNormal()*Limit;
    };
-   auto Marker=[&](const FVector& World,const FString& Label,FLinearColor Color,bool Home)
+   TArray<FVector2D,TInlineAllocator<8>> Captions;
+   auto Marker=[&](const FVector& World,const FString& Label,FLinearColor Color,bool Home,bool Region=false)
    {
     FVector2D P=Project(World);const bool Outside=P.X<Origin.X+8 || P.X>Origin.X+Side-8 || P.Y<Origin.Y+8 || P.Y>Origin.Y+Side-8;
     P=InDisc(P);
     P.X=FMath::Clamp(P.X,Origin.X+8,Origin.X+Side-8);P.Y=FMath::Clamp(P.Y,Origin.Y+8,Origin.Y+Side-8);
     Box(P-FVector2D(5,5),FVector2D(10,10),FLinearColor(.025f,.04f,.03f),Layer+8);
-    if(Home)Line({FVector2f(P.X-6,P.Y),FVector2f(P.X,P.Y-6),FVector2f(P.X+6,P.Y),FVector2f(P.X,P.Y+6),FVector2f(P.X-6,P.Y)},Color,3,Layer+9);
+    if(Home || Region)Line({FVector2f(P.X-6,P.Y),FVector2f(P.X,P.Y-6),FVector2f(P.X+6,P.Y),FVector2f(P.X,P.Y+6),FVector2f(P.X-6,P.Y)},Color,3,Layer+9);
     else Box(P-FVector2D(3,3),FVector2D(6,6),Color,Layer+9);
-    if(!Map->bOverview)return;
-    FString Name=Label;if(Outside)Name+=FString::Printf(TEXT(" %.0fm"),FVector::Dist2D(Map->PlayerLocation,World)/100.);
-    const double LabelOffset=Home?10:Label==TEXT("Fawnia")?-5:Label==TEXT("Morganna")?-30:-17;
-    const FVector2D LabelPos(FMath::Clamp(P.X+9,Origin.X+4,Origin.X+Side-65),FMath::Clamp(P.Y+LabelOffset,Origin.Y+3,Origin.Y+Side-15));
-    Text(Name,LabelPos+FVector2D(1,1),9,FLinearColor::Black,Layer+10);Text(Name,LabelPos,9,Color,Layer+11);
+    if(!Atlas)return;
+    FString Name=Label;
+    if(Outside)Name+=FString::Printf(TEXT(" %.0fm"),FVector::Dist2D(Map->PlayerLocation,World)/100.);
+    // Keep labels apart when companions converge, without moving the real pin.
+    const double Span=(Region || Outside?178.:110.)*Unit;
+    const double Row=25.*Unit;
+    const double X=P.X+Span+16*Unit>Origin.X+Side?P.X-Span-10*Unit:P.X+12*Unit;
+    FVector2D Caption;
+    for(int32 I=0;I<20;++I)
+    {
+     const int32 Shift=(I&1)?(I+1)/2:-(I/2);
+     Caption.X=FMath::Clamp(X,Origin.X+4*Unit,Origin.X+Side-Span-4*Unit);
+     Caption.Y=FMath::Clamp(P.Y+Row*(Shift-.5),Origin.Y+4*Unit,Origin.Y+Side-Row-4*Unit);
+     if(!Captions.ContainsByPredicate([&](const FVector2D& Other){
+      return FMath::Abs(Caption.X-Other.X)<178*Unit && FMath::Abs(Caption.Y-Other.Y)<Row;
+     }))break;
+    }
+    Captions.Add(Caption);
+    if(FMath::Abs(Caption.Y+Row*.5-P.Y)>Row*.6)
+     Line({FVector2f(P),FVector2f(Caption+FVector2D(Caption.X<P.X?Span:0,Row*.5))},Color,.9f,Layer+9);
+    AtlasText(Name,Caption+FVector2D(1,1),17,FLinearColor::Black,Layer+10);
+    AtlasText(Name,Caption,17,Color,Layer+11);
    };
-   if(Map->bHasHome)Marker(Map->HomeLocation,TEXT("小屋"),Gold,true);
+   if(Map->bHasHome)Marker(Map->HomeLocation,ForestLanguage::Pick(TEXT("小屋"),TEXT("Cottage")),Gold,true);
    for(const auto& M:Map->Markers)Marker(M.Location,M.Label,M.Color,false);
+   // Read the live tagged runestones used by spawning. Never invent landmarks
+   // when the current world lacks regional harvesting.
+   if(Atlas && Map->GetWorld())
+    if(const auto* Zones=Map->GetWorld()->GetSubsystem<UForestElementRegions>())
+     for(const auto& Region:Zones->Regions)
+     {
+      if(Region.AnchorId.IsEmpty())continue;
+      const bool Fire=Region.Element==EAlchemyElement::Fire;
+      const bool Wind=Region.Element==EAlchemyElement::Wind;
+      const FString Name=Fire?ForestLanguage::Pick(TEXT("火符文石"),TEXT("Fire runestone")):
+       Wind?ForestLanguage::Pick(TEXT("风符文石"),TEXT("Wind runestone")):ForestLanguage::Pick(TEXT("水符文石"),TEXT("Water runestone"));
+      Marker(Region.Center,Name,Fire?FLinearColor(1,.46f,.22f):Wind?FLinearColor(.64f,.95f,.52f):FLinearColor(.37f,.78f,1),false,true);
+     }
    FVector2D Player=InDisc(Project(Map->PlayerLocation));Player.X=FMath::Clamp(Player.X,Origin.X+12,Origin.X+Side-12);Player.Y=FMath::Clamp(Player.Y,Origin.Y+12,Origin.Y+Side-12);
    const double Heading=FMath::DegreesToRadians(Map->PlayerHeading);const FVector2D Forward(FMath::Sin(Heading),-FMath::Cos(Heading)),Right(-Forward.Y,Forward.X);
    const FVector2D Tip=Player+Forward*11,Left=Player-Forward*6-Right*6,R=Player-Forward*6+Right*6;
@@ -113,21 +172,24 @@ namespace
    Line(Arrow,FLinearColor(.01f,.03f,.02f),6,Layer+12);Line(Arrow,Teal,3,Layer+13);Box(Player-FVector2D(1.5,1.5),FVector2D(3,3),Cream,Layer+14);
    if(Map->bOverview)
    {
-   const double Bar=20000./Width*Side;
-   const FVector2D ScaleOrigin=Origin+FVector2D(10,Side-12);
-   Line({FVector2f(ScaleOrigin.X,ScaleOrigin.Y-4),FVector2f(ScaleOrigin),FVector2f(ScaleOrigin.X+Bar,ScaleOrigin.Y),FVector2f(ScaleOrigin.X+Bar,ScaleOrigin.Y-4)},Cream,2,Layer+15);
-   Text(Map->bOverview?TEXT("200m"):TEXT("50m"),ScaleOrigin+FVector2D(0,-21),9,Cream,Layer+15);
+    const double Bar=20000./Width*Side;
+    const FVector2D ScaleOrigin=Origin+FVector2D(0,Side+13*Unit);
+    Line({FVector2f(ScaleOrigin.X,ScaleOrigin.Y-4),FVector2f(ScaleOrigin),FVector2f(ScaleOrigin.X+Bar,ScaleOrigin.Y),FVector2f(ScaleOrigin.X+Bar,ScaleOrigin.Y-4)},Cream,2,Layer+15);
+    AtlasText(TEXT("200 m"),ScaleOrigin+FVector2D(Bar+9*Unit,-9*Unit),15,Cream,Layer+15);
    }
-   const FVector2D Footer=Origin+FVector2D(0,Side+8);
-   if(Map->bOverview)
+   const FVector2D Footer=Atlas?Info+FVector2D(0,Wide?99:65)*Unit:Origin+FVector2D(0,Side+8);
+   if(Atlas)
    {
-    Text(FString::Printf(TEXT("X %.0fm  ·  Y %.0fm"),Map->PlayerLocation.X/100.,Map->PlayerLocation.Y/100.),Footer,10,Cream,Layer+16);
-    Text(ForestLanguage::Pick(TEXT("▲ 你    ◆ 小屋    ■ NPC"),TEXT("▲ You    ◆ Cottage    ■ NPC")),Footer+FVector2D(0,34),10,Cream,Layer+16);
-   }
-   if(Map->bOverview&&Map->bHasHome)
-   {
-    const FString Distance=FString::Printf(TEXT("%.0f m"),FVector::Dist2D(Map->PlayerLocation,Map->HomeLocation)/100.);
-    Text(ForestLanguage::Pick(TEXT("小屋  "),TEXT("Cottage  "))+Distance,Footer+FVector2D(0,Map->bOverview?17:0),10,Gold,Layer+16);
+    const auto Pos=Info+FVector2D(0,Wide?292:177)*Unit;
+    Box(Pos-FVector2D(0,12*Unit),FVector2D(InfoWidth,1),Gold.CopyWithNewOpacity(.42f),Layer+15);
+    AtlasText(FString::Printf(TEXT("X %.0f m   ·   Y %.0f m"),Map->PlayerLocation.X/100.,Map->PlayerLocation.Y/100.),Pos,19,Cream,Layer+16);
+    if(Map->bHasHome)
+    {
+     const FString Distance=FString::Printf(TEXT("%.0f m"),FVector::Dist2D(Map->PlayerLocation,Map->HomeLocation)/100.);
+     AtlasText(ForestLanguage::Pick(TEXT("距小屋    "),TEXT("Cottage    "))+Distance,Pos+FVector2D(Wide?0:365,Wide?37:0)*Unit,19,Gold,Layer+16);
+    }
+    AtlasText(ForestLanguage::Pick(TEXT("▲ 你     ◆ 地标     ■ 同伴"),TEXT("▲ You     ◆ Landmark     ■ Companion")),
+     Pos+FVector2D(0,Wide?104:47)*Unit,17,ForestField::Soft,Layer+16);
    }
 
    const auto* Cycle = Map->GetWorld()->GetSubsystem<UForestDayCycle>();
@@ -140,7 +202,8 @@ namespace
    const FLinearColor Tint = Moon ? FLinearColor(.63f,.72f,1.f) :
     Sunset ? FLinearColor(1.f,.44f,.18f) : Gold;
    const auto TimePoint=[&](double Q){
-    if(Map->bOverview)return Footer+FVector2D(14+(Side-28)*Q,100-24*FMath::Sin(PI*Q));
+    if(Atlas)return Footer+FVector2D(14*Unit+(InfoWidth-28*Unit)*Q,
+      ((Wide?113:72)-(Wide?42:22)*FMath::Sin(PI*Q))*Unit);
     return Mid-FVector2D(FMath::Cos(PI*Q),FMath::Sin(PI*Q))*(Side*.5+14);
    };
    const double Fraction=FMath::Clamp(DisplayedSeconds/DeepNight,0.,1.);
@@ -202,17 +265,24 @@ namespace
    const FString PhaseName=Map->bOverview
     ? (English ? FString::Printf(TEXT("Day %d · %s"),Day,Label) : FString::Printf(TEXT("第 %d 天 · %s"),Day,Label))
     : FString(Label);
-   const FVector2D TimePos=Footer+FVector2D(0,Map->bOverview?118:8);
+   if(Atlas)
+   {
+    AtlasText(PhaseName,Footer,20,Tint,Layer+19);
+    AtlasText(Remaining,Footer+FVector2D(InfoWidth-165*Unit,0),18,Cream,Layer+19);
+    return Layer+19;
+   }
+   const FVector2D TimePos=Footer+FVector2D(0,8);
    const int32 FontSize=Side<200?9:11;
    Text(PhaseName,TimePos+FVector2D(1,1),FontSize,FLinearColor::Black,Layer+18);
    Text(PhaseName,TimePos,FontSize,Tint,Layer+19);
-   const auto Eta=TimePos+FVector2D(Map->bOverview?FMath::Max(116.,Side-145.):(English?Side*.41:Side*.3),0);
+   const auto Eta=TimePos+FVector2D(English?Side*.41:Side*.3,0);
    Text(Remaining,Eta+FVector2D(1,1),FontSize,FLinearColor::Black,Layer+18);
    Text(Remaining,Eta,FontSize,Cream,Layer+19);
    return Layer+19;
   }
  private:
   TWeakObjectPtr<UForestMinimapWidget> Owner;
+  mutable TWeakObjectPtr<AForestNPCInteraction> Interaction;
   mutable FSlateBrush Image;
  };
 }

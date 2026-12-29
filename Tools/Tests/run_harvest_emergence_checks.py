@@ -12,6 +12,8 @@ def main():
  p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--offline',action='store_true');a=p.parse_args()
  n=NativeHarvest()
  files=[BASE/'Private/DailyMushroomSubsystem.cpp',BASE/'Public/DailyMushroomSubsystem.h',BASE/'Public/DailyResourceValuePolicy.h',BASE/'DialogueMemoryTable.Build.cs',ROOT/'Config/ForestDailyResourceValues.json',ROOT/'Source/demo3_UE58/ForestElementRegions.cpp',ROOT/'Source/demo3_UE58/ForestElementRegions.h',ROOT/'Source/demo3_UE58/ForestHarvestMagic.cpp',ROOT/'Source/demo3_UE58/ForestItemNarrativePolicy.h',ROOT/'Tools/Tests/harvest_native_bridge.py',Path(__file__).resolve()]
+ inventory=ROOT/'Source/demo3_UE58/ForestInventoryUI.cpp'
+ files.append(inventory)
  hashes={str(f.relative_to(ROOT)):hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
  source=(ROOT/'Source/demo3_UE58/ForestHarvestMagic.cpp').read_text();regions=(ROOT/'Source/demo3_UE58/ForestElementRegions.cpp').read_text()
  assert 'MaterialPipValue' not in regions
@@ -20,8 +22,8 @@ def main():
  assert 'PipValue' not in hint and '%d' not in hint
  for label in ('火纹蘑菇','风息蘑菇','漂浮贝壳','fire mushroom','wind mushroom','floating shell'):
   assert label in hint
- notice=source.split('void UForestHarvestNoticeWidget::ShowItem',1)[1].split('\n}',1)[0]
- assert 'ItemIcon(Icon,Item.PipValue' in notice and '*Element,Item.PipValue' in notice
+ notice=inventory.read_text().split('void UForestHarvestNoticeWidget::ShowItem',1)[1].split('\n}',1)[0]
+ assert 'ItemIcon(E,Item.PipValue' in notice and 'Element(E)' in notice and 'FString::FromInt(Item.PipValue)' in notice
  assert 'Item.Name' in notice and 'Item.Description' in notice
  assert 'ForestItemNarrativePolicy::Apply' in source and 'JSON->Values.Num()==4' in source
  assert 'RequestScopedCompletion({System,User},.95f,700,Completion,true,Request->Scope)' in source
@@ -29,7 +31,7 @@ def main():
  handler=source[source.index('void UForestHarvestMagic::HandleResponse'):source.index('void UForestHarvestMagic::ShowResult')]
  active=handler[handler.index(' FString Clean=Text;'):handler.index(' Requests.Remove(Request);Request->Owner.Reset();',handler.index(' FString Clean=Text;'))]
  assert 'SendItemNameRequest(Request,' in active and 'Owner.Reset()' not in active
- assert 'NoticeItemId==Item.Id' in source and 'Item.Description' in source and 'Item.Name' in source
+ assert 'NoticeItemId==Item.Id' in source and 'Inventory->Refresh()' in source and 'Widget->ShowItem(Item)' in source
  assert 'RefreshHarvestItem(Item)' in source and 'RefreshHarvestItemViews()' in source
  assert 'if(Item.bNamingPending && ReadBag().FindRef(Item.InventoryKey)>0)' in source
  system=re.search(r'System.Content=TEXT\("(你为森林童话游戏设计具象的魔法道具[^"\n]+)"\)',source).group(1)

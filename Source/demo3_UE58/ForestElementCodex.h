@@ -30,6 +30,8 @@ private:
  TSharedPtr<SVerticalBox> Body;
  bool bSinglePage=false,bNarrow=false,bShort=false;
  bool bIndexOpen=false,bShowUse=false,bElementHelp=false,bReadFortune=false;
+ int32 UsesPage=0;
+ void Turn(int32 Direction);
 };
 UCLASS()
 class DEMO3_UE58_API UForestTaskJournalWidget : public UUserWidget
@@ -40,6 +42,17 @@ public:
 protected:
  virtual TSharedRef<SWidget> RebuildWidget() override;
  virtual FReply NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent&) override;
+ virtual void NativeTick(const FGeometry&,float) override;
+private:
+ TSharedPtr<SBox> Frame;
+ TSharedPtr<SVerticalBox> Body;
+ bool bSinglePage=false,bNarrow=false,bShort=false,bList=false;
+ int32 PageDay=0,EntryId=INDEX_NONE;
+ void Refresh();
+ void Turn(int32 Direction);
+ void OpenMap();
+ void OpenBook();
+ void FindClient();
 };
 /** Read-only, table-backed element reference. Contains no commission targets. */
 UCLASS()

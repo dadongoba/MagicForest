@@ -2,7 +2,7 @@
 #include "ForestFrontEnd.h"
 #include "ForestTutorial.h"
 #include "ForestLanguage.h"
-#include "ForestUITheme.h"
+#include "ForestMenuStyle.h"
 #include "ForestAlchemy.h"
 #include "ForestHarvestMagic.h"
 #include "ForestElementCodex.h"
@@ -21,20 +21,40 @@
 #include "InputCoreTypes.h"
 TSharedRef<SWidget> UForestLanguageMenuWidget::RebuildWidget()
 {
- SetIsFocusable(true);auto Text=[](const FString& Value,int Size){return SNew(STextBlock).Text(FText::FromString(Value)).Font(ForestTheme::Font(Size)).ColorAndOpacity(ForestTheme::Ink).AutoWrapText(true);};
- auto Body=SNew(SVerticalBox);
- Body->AddSlot().AutoHeight().Padding(0,0,0,16)[Text(TEXT("语言 / Language"),24)];
- auto Choices=SNew(SHorizontalBox);
- for(const FString L:{FString(TEXT("zh-Hans")),FString(TEXT("en"))})Choices->AddSlot().FillWidth(1).Padding(0,12,8,12)[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).ButtonColorAndOpacity_Lambda([this,L](){return Pending==L?ForestTheme::SelectedPaper:FLinearColor::White;}).OnClicked_Lambda([this,L](){Pending=L;Error.Reset();return FReply::Handled();})[Text(L==TEXT("en")?TEXT("English"):TEXT("中文"),20)]];
- Body->AddSlot().AutoHeight()[Choices];
- Body->AddSlot().AutoHeight().Padding(0,0,0,12)[SNew(STextBlock).Text_Lambda([this](){return FText::FromString(Error);}).Font(ForestTheme::Font(16)).ColorAndOpacity(ForestTheme::Ink).AutoWrapText(true)];
- auto Actions=SNew(SHorizontalBox);
- Actions->AddSlot().FillWidth(1).Padding(0,0,8,0)[SNew(SButton).ButtonStyle(&ForestTheme::SecondaryButton()).OnClicked_Lambda([this](){if(Owner.IsValid())Owner->Close();return FReply::Handled();})[Text(TEXT("取消 / Cancel"),18)]];
- Actions->AddSlot().FillWidth(1)[SNew(SButton).ButtonStyle(&ForestTheme::PrimaryButton()).IsEnabled_Lambda([this](){return !Pending.IsEmpty();}).OnClicked_Lambda([this](){if(ForestLanguage::Confirm(Pending)){if(Owner.IsValid())Owner->Close();}else Error=TEXT("无法保存语言设置 / Could not save the language setting");return FReply::Handled();})[SNew(STextBlock).Text(FText::FromString(TEXT("确认 / Apply"))).Font(ForestTheme::Font(18)).ColorAndOpacity(ForestTheme::OnMoss)]];
- Body->AddSlot().AutoHeight()[Actions];
- return SNew(SOverlay)+SOverlay::Slot()[SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(FLinearColor(0,0,0,.12f))]+SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(16)[SAssignNew(Frame,SBox).WidthOverride(438)[SNew(SForestSlip).Padding(28)[SNew(SScrollBox)+SScrollBox::Slot()[Body]]]];
+ SetIsFocusable(true);
+ auto Choices=ForestMenuStyle::Languages(
+  TAttribute<FString>::CreateLambda([this](){return Pending;}),
+  [this](const FString& Locale){Pending=Locale;Error.Reset();});
+ auto Apply=ForestMenuStyle::Action(TEXT("确认 / Apply"),FOnClicked::CreateLambda([this](){
+  if(ForestLanguage::Confirm(Pending))
+  {
+   if(Owner.IsValid())Owner->Close();
+  }
+  else Error=ForestLanguage::Pick(TEXT("无法保存语言设置。"),TEXT("Could not save the language setting."));
+  return FReply::Handled();
+ }),true);
+ Apply->SetEnabled(TAttribute<bool>::CreateLambda([this](){return !Pending.IsEmpty();}));
+ auto Actions=SNew(SVerticalBox)
+  +SVerticalBox::Slot().AutoHeight()
+   [SNew(STextBlock).Text_Lambda([this](){return FText::FromString(Error);})
+    .Visibility_Lambda([this](){return Error.IsEmpty()?EVisibility::Collapsed:EVisibility::HitTestInvisible;})
+    .Font(ForestField::Font(18)).ColorAndOpacity(ForestField::Gold).AutoWrapText(true).Margin(FMargin(0,0,0,8))]
+  +SVerticalBox::Slot().AutoHeight()
+   [SNew(SHorizontalBox)
+    +SHorizontalBox::Slot().FillWidth(1).Padding(0,0,12,0)
+     [ForestMenuStyle::Action(TEXT("取消 / Cancel"),FOnClicked::CreateLambda([this](){
+       if(Owner.IsValid())Owner->Close();
+       return FReply::Handled();
+      }))]
+    +SHorizontalBox::Slot().FillWidth(1)[Apply]];
+ return SAssignNew(Frame,SBox)
+  [SNew(ForestMenuStyle::SDockedPane).Width(460.f).Height(266.f).BottomRight(true)
+   [ForestMenuStyle::PageBody(TEXT("语言 / Language"),Choices,Actions)]];
 }
-void UForestLanguageMenuWidget::NativeTick(const FGeometry& G,float DT){Super::NativeTick(G,DT);const auto S=G.GetLocalSize();if(Frame && S.X>0 && S.Y>0){Frame->SetWidthOverride(FMath::Max(1.f,FMath::Min(438.f,float(S.X)-32)));Frame->SetMaxDesiredHeight(FMath::Max(1.f,float(S.Y)-32));}}
+void UForestLanguageMenuWidget::NativeTick(const FGeometry& G,float DT)
+{
+ Super::NativeTick(G,DT);
+}
 FReply UForestLanguageMenuWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(E.GetKey()==EKeys::Escape){if(Owner.IsValid())Owner->Close();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}
 void UForestLanguageMenu::Tick(float)
 {

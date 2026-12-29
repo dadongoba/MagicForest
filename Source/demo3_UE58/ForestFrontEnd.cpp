@@ -4,6 +4,7 @@
 #include "ForestAlchemy.h"
 #include "ForestLanguage.h"
 #include "ForestUITheme.h"
+#include "ForestMenuStyle.h"
 #include "ForestElementCodex.h"
 #include "ForestHarvestMagic.h"
 #include "ForestNPCDialogueSubsystem.h"
@@ -45,8 +46,21 @@ namespace
  FString L(const TCHAR* C,const TCHAR* E){return ForestLanguage::Pick(C,E);}
  TSharedRef<STextBlock> Text(const FString& S,int N=20,bool Bold=false,FLinearColor Color=ForestTheme::Ink)
  {return SNew(STextBlock).Text(FText::FromString(S)).Font(ForestTheme::Font(N,Bold)).ColorAndOpacity(Color).AutoWrapText(true);}
- TSharedRef<SButton> Button(const FString& S,FOnClicked Action,bool Primary=false)
- {return SNew(SButton).ButtonStyle(Primary?&ForestTheme::PrimaryButton():&ForestTheme::SecondaryButton()).ContentPadding(FMargin(16,10)).OnClicked(Action)[Text(S,18,false,Primary?ForestTheme::OnMoss:ForestTheme::Ink)];}
+ const FEditableTextBoxStyle& GatewayInputStyle()
+ {
+  using namespace ForestField;
+  static const FEditableTextBoxStyle Input=[](){
+   auto S=FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
+   const auto Base=Color(TEXT("041511C9"));
+   S.SetBackgroundImageNormal(FSlateRoundedBoxBrush(Base,3.f,Gold.CopyWithNewOpacity(.38f),1.f));
+   S.SetBackgroundImageHovered(FSlateRoundedBoxBrush(Base,3.f,Gold.CopyWithNewOpacity(.67f),1.f));
+   S.SetBackgroundImageFocused(FSlateRoundedBoxBrush(Base,3.f,Gold,1.f));
+   S.SetForegroundColor(Ivory).SetFocusedForegroundColor(Ivory).SetReadOnlyForegroundColor(Soft);
+   S.SetPadding(FMargin(12,8));
+   return S;
+  }();
+  return Input;
+ }
  const FSlateBrush* Cover(){static FSlateDynamicImageBrush B(FName(*(FPaths::ProjectContentDir()/TEXT("UI/Textures/Title/ForestCover.png"))),FVector2D(1670,942));return &B;}
  FString Disclosure()
  {
@@ -113,43 +127,82 @@ void UForestFrontEndWidget::Refresh()
   Root->AddSlot().FillHeight(1)[SAssignNew(Frame,SBox)[ForestEpilogueBook::Build(V,TextPage)]];
   return;
  }
- auto Body=SNew(SVerticalBox);Body->AddSlot().AutoHeight().Padding(0,0,0,14)[Text(Page==1?L(TEXT("语言"),TEXT("Language")):Page==2?L(TEXT("AI 设置与数据声明"),TEXT("AI settings & disclosure")):L(TEXT("结局收藏"),TEXT("Ending gallery")),26,true)];
+ using ForestMenuStyle::Action;
+ using ForestMenuStyle::Copy;
+ const FString Title=Page==1?L(TEXT("语言"),TEXT("Language")):
+  Page==2?L(TEXT("AI 设置与数据声明"),TEXT("AI settings & disclosure")):L(TEXT("结局收藏"),TEXT("Ending gallery"));
  auto Content=SNew(SVerticalBox);
+ auto Footer=SNew(SVerticalBox);
+ auto Actions=SNew(SHorizontalBox);
  if(Page==1)
  {
-  auto Choices=SNew(SHorizontalBox);for(const FString Locale:{TEXT("zh-Hans"),TEXT("en")})Choices->AddSlot().FillWidth(1).Padding(0,14,12,14)[Button(Locale==TEXT("en")?TEXT("English"):TEXT("中文"),FOnClicked::CreateLambda([this,Locale](){PendingLanguage=Locale;Refresh();return FReply::Handled();}),PendingLanguage==Locale)];Content->AddSlot().AutoHeight()[Choices];
+  Content->AddSlot().AutoHeight()[ForestMenuStyle::Languages(
+   TAttribute<FString>::CreateLambda([this](){return PendingLanguage;}),
+   [this](const FString& Locale){PendingLanguage=Locale;Message.Reset();Refresh();})];
  }
  if(Page==2)
  {
   auto* AI=GetGameInstance()?GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>():nullptr;
-  Content->AddSlot().AutoHeight()[Text(L(TEXT("使用兼容 Chat Completions、支持 JSON 输出的接口。同一接口下，密钥留空会沿用本次配置；更换接口地址须重新填写密钥。"),TEXT("Use a Chat Completions-compatible provider with JSON output support. For the same endpoint, a blank key keeps this launch’s key. Re-enter the key when changing endpoints.")),16)];
-  auto Field=[&](const FString& Label,TSharedPtr<SEditableTextBox>& Box,const FString& Value,bool Secret=false){Content->AddSlot().AutoHeight().Padding(0,12,0,4)[Text(Label,17,true)];Content->AddSlot().AutoHeight()[SAssignNew(Box,SEditableTextBox).Style(&ForestTheme::InputStyle()).Text(FText::FromString(Value)).IsPassword(Secret).Font(ForestTheme::Font(19))];};
-  Field(L(TEXT("接口地址"),TEXT("Base URL")),Url,AI?AI->GetGatewayBaseUrl():TEXT("https://api.deepseek.com/v1"));Field(L(TEXT("模型名称"),TEXT("Model name")),Model,AI?AI->GetGatewayModel():TEXT("deepseek-chat"));Field(TEXT("API Key"),Key,TEXT(""),true);
-  Content->AddSlot().AutoHeight().Padding(0,10)[Text(AI&&AI->HasApiKey()?L(TEXT("本次运行已配置密钥；密钥不会回显或写入文件。"),TEXT("A key is configured for this launch; it is never displayed or written to files.")):L(TEXT("本次运行尚未配置密钥。"),TEXT("No key is configured for this launch.")),16)];
-  Content->AddSlot().AutoHeight().Padding(0,12)[Text(Disclosure(),16)];
+  Content->AddSlot().AutoHeight()[Copy(L(TEXT("使用兼容 Chat Completions、支持 JSON 输出的接口。同一接口下，密钥留空会沿用本次配置；更换接口地址须重新填写密钥。"),TEXT("Use a Chat Completions-compatible provider with JSON output support. For the same endpoint, a blank key keeps this launch’s key. Re-enter the key when changing endpoints.")),19,ForestField::Soft)];
+  auto Field=[&](const FString& Label,TSharedPtr<SEditableTextBox>& Box,const FString& Value,bool Secret=false)
+  {
+   Content->AddSlot().AutoHeight().Padding(0,14,0,6)[Copy(Label,19,ForestField::Gold)];
+   Content->AddSlot().AutoHeight()[SAssignNew(Box,SEditableTextBox).Style(&GatewayInputStyle())
+    .Text(FText::FromString(Value)).IsPassword(Secret).Font(ForestField::Font(21))];
+  };
+  Field(L(TEXT("接口地址"),TEXT("Base URL")),Url,AI?AI->GetGatewayBaseUrl():TEXT("https://api.deepseek.com/v1"));
+  Field(L(TEXT("模型名称"),TEXT("Model name")),Model,AI?AI->GetGatewayModel():TEXT("deepseek-chat"));
+  Field(TEXT("API Key"),Key,TEXT(""),true);
+  Content->AddSlot().AutoHeight().Padding(0,10)[Copy(AI&&AI->HasApiKey()?L(TEXT("本次运行已配置密钥；密钥不会回显或写入文件。"),TEXT("A key is configured for this launch; it is never displayed or written to files.")):L(TEXT("本次运行尚未配置密钥。"),TEXT("No key is configured for this launch.")),18,ForestField::Soft)];
+  auto Tools=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(10,8));
+  Tools->AddSlot()[Action(L(TEXT("测试连接 · 一次请求"),TEXT("Test connection · one request")),
+   FOnClicked::CreateLambda([this](){if(Testing||!ApplyModel())return FReply::Handled();Testing=true;auto* AI=GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();FDialogueMessage M;M.Role=TEXT("user");M.Content=TEXT("Return only the JSON object {\"ok\":true}.");FDialogueAICompletion C;C.BindDynamic(this,&UForestFrontEndWidget::ModelTestFinished);TestScope=MakeShared<FDialogueRequestScope>();auto Scope=TestScope;Scope->Deadline=FPlatformTime::Seconds()+20;Scope->MaxCalls=1;AI->RequestScopedCompletion({M},0,48,C,true,Scope);return FReply::Handled();}))];
+  Tools->AddSlot()[Action(L(TEXT("清除本次密钥"),TEXT("Clear session key")),
+   FOnClicked::CreateLambda([this](){auto* A=GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();A->SetGatewayConfig(A->GetGatewayBaseUrl(),TEXT(""),A->GetGatewayModel());Message=L(TEXT("密钥已清除。"),TEXT("Session key cleared."));Refresh();return FReply::Handled();}))];
+  Content->AddSlot().AutoHeight()[Tools];
+  Content->AddSlot().AutoHeight().Padding(0,22,0,14)[ForestField::Rule()];
+  Content->AddSlot().AutoHeight()[Copy(Disclosure(),18,ForestField::Soft)];
  }
  if(Page==3)
  {
-  const auto& Rows=this->Rows();if(Rows.IsEmpty())Content->AddSlot().AutoHeight()[Text(L(TEXT("尚未留下结局。"),TEXT("No endings yet.")))];
-  for(int I=Rows.Num()-1;I>=0;--I)Content->AddSlot().AutoHeight().Padding(0,5)[Button(FString::Printf(TEXT("%d · %s UTC"),I+1,*Rows[I].CompletedUtc.ToString(TEXT("%Y-%m-%d %H:%M"))),FOnClicked::CreateLambda([this,I](){EndingIndex=I;Chapter=0;TextPage=0;Page=4;Refresh();return FReply::Handled();}))];
+  const auto& Entries=Rows();
+  if(Entries.IsEmpty())Content->AddSlot().AutoHeight()[Copy(L(TEXT("尚未留下结局。"),TEXT("No endings yet.")))];
+  for(int32 I=Entries.Num()-1;I>=0;--I)
+  {
+   const FString Date=Entries[I].CompletedUtc.ToString(TEXT("%Y-%m-%d %H:%M"));
+   Content->AddSlot().AutoHeight().Padding(0,0,0,10)
+    [Action(FString::Printf(TEXT("%d    ·    %s UTC"),I+1,*Date),
+     FOnClicked::CreateLambda([this,I](){EndingIndex=I;Chapter=0;TextPage=0;Page=4;Refresh();return FReply::Handled();}))];
+  }
  }
- Body->AddSlot().FillHeight(1)[SNew(SScrollBox)+SScrollBox::Slot()[Content]];
-
- if(!Message.IsEmpty())Body->AddSlot().AutoHeight().Padding(0,10)[Text(Message,16)];
- auto Actions=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(10,8));
- if(Page==1)Actions->AddSlot()[Button(L(TEXT("确认"),TEXT("Apply")),FOnClicked::CreateLambda([this](){if(!ForestLanguage::Confirm(PendingLanguage)){Message=L(TEXT("语言设置保存失败。"),TEXT("Could not save language."));Refresh();return FReply::Handled();}bool Start=StartAfterLanguage;Page=0;Refresh();if(Start&&Owner.IsValid())Owner->Start();return FReply::Handled();}),true)];
+ if(!Message.IsEmpty())Footer->AddSlot().AutoHeight().Padding(0,0,0,10)[Copy(Message,18,ForestField::Gold)];
+ Actions->AddSlot().FillWidth(1)
+  [Action(L(TEXT("返回"),TEXT("Back")),FOnClicked::CreateLambda([this](){
+    Message.Reset();StartAfterLanguage=false;Page=0;Refresh();return FReply::Handled();
+   }))];
+ if(Page==1)
+  Actions->AddSlot().FillWidth(1).Padding(12,0,0,0)
+   [Action(L(TEXT("确认"),TEXT("Apply")),FOnClicked::CreateLambda([this](){
+    if(!ForestLanguage::Confirm(PendingLanguage))
+    {
+     Message=L(TEXT("语言设置保存失败。"),TEXT("Could not save language."));Refresh();return FReply::Handled();
+    }
+    const bool Start=StartAfterLanguage;
+    Page=0;Refresh();if(Start&&Owner.IsValid())Owner->Start();return FReply::Handled();
+   }),true)];
  if(Page==2)
- {
-  Actions->AddSlot()[Button(L(TEXT("应用本次配置"),TEXT("Apply for this launch")),FOnClicked::CreateLambda([this](){ApplyModel();return FReply::Handled();}),true)];
-  Actions->AddSlot()[Button(L(TEXT("测试连接 · 一次请求"),TEXT("Test connection · one request")),FOnClicked::CreateLambda([this](){if(Testing||!ApplyModel())return FReply::Handled();Testing=true;auto* AI=GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();FDialogueMessage M;M.Role=TEXT("user");M.Content=TEXT("Return only the JSON object {\"ok\":true}.");FDialogueAICompletion C;C.BindDynamic(this,&UForestFrontEndWidget::ModelTestFinished);TestScope=MakeShared<FDialogueRequestScope>();auto Scope=TestScope;Scope->Deadline=FPlatformTime::Seconds()+20;Scope->MaxCalls=1;AI->RequestScopedCompletion({M},0,48,C,true,Scope);return FReply::Handled();}))];
-  Actions->AddSlot()[Button(L(TEXT("清除本次密钥"),TEXT("Clear session key")),FOnClicked::CreateLambda([this](){auto* A=GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>();A->SetGatewayConfig(A->GetGatewayBaseUrl(),TEXT(""),A->GetGatewayModel());Message=L(TEXT("密钥已清除。"),TEXT("Session key cleared."));Refresh();return FReply::Handled();}))];
- }
- Actions->AddSlot()[Button(L(TEXT("返回"),TEXT("Back")),FOnClicked::CreateLambda([this](){Message.Reset();StartAfterLanguage=false;Page=Page==4?3:0;Refresh();return FReply::Handled();}))];Body->AddSlot().AutoHeight().Padding(0,14,0,0)[Actions];
- // Keep the cover visible while configuring the game; full spreads are for reading.
- const float PanelWidth=Page==1?468.f:Page==2?720.f:Page==3?640.f:1120.f;
- const float PanelHeight=Page==1?298.f:Page==2?698.f:Page==3?536.f:780.f;
- Root->AddSlot().FillHeight(1).HAlign(Page==4?HAlign_Center:HAlign_Left).VAlign(VAlign_Center).Padding(24)
- [SAssignNew(Frame,SBox).WidthOverride(FMath::Max(1.f,FMath::Min(PanelWidth,Width-48))).HeightOverride(FMath::Max(1.f,FMath::Min(PanelHeight,Height-48)))[SNew(SForestSlip).Padding(28)[Body]]];
+  Actions->AddSlot().FillWidth(1.55f).Padding(12,0,0,0)
+   [Action(L(TEXT("应用本次配置"),TEXT("Apply for this launch")),FOnClicked::CreateLambda([this](){
+    ApplyModel();return FReply::Handled();
+   }),true)];
+ Footer->AddSlot().AutoHeight()[Actions];
+ const float PanelWidth=Page==1?460.f:Page==2?710.f:510.f;
+ const float PanelHeight=Page==1?(Message.IsEmpty()?236.f:295.f):Page==2?830.f:
+  FMath::Min(740.f,190.f+58.f*FMath::Max(1,Rows().Num()));
+ Root->AddSlot().FillHeight(1)
+  [SAssignNew(Frame,SBox)
+   [SNew(ForestMenuStyle::SDockedPane).Width(PanelWidth).Height(PanelHeight)
+    [ForestMenuStyle::PageBody(Title,Content,Footer)]]];
 }
 void UForestFrontEndWidget::Home()
 {
@@ -175,7 +228,7 @@ bool UForestFrontEndWidget::ApplyModel()
  A->ConfigureForSession(U,M,Key->GetText().ToString());Key->SetText(FText::GetEmpty());Message=L(TEXT("已应用到全部游戏 AI 功能，仅本次运行有效。"),TEXT("Applied to all game AI features for this launch only."));Refresh();return true;
 }
 void UForestFrontEndWidget::ModelTestFinished(bool Success,const FString& Value){Testing=false;TestScope.Reset();TSharedPtr<FJsonObject> O;bool Good=false;if(Success&&FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Value),O)&&O)O->TryGetBoolField(TEXT("ok"),Good);Message=Good?L(TEXT("连接与 JSON 输出测试通过。"),TEXT("Connection and JSON output test passed.")):L(TEXT("连接或 JSON 输出测试未通过，请检查服务与配置。"),TEXT("Connection or JSON output test failed. Check your provider and settings."));if(Page==2)Refresh();}
-void UForestFrontEndWidget::NativeTick(const FGeometry& G,float DT){Super::NativeTick(G,DT);auto S=G.GetLocalSize();if(S.X>0&&S.Y>0&&(FMath::Abs(Width-S.X)>1||FMath::Abs(Height-S.Y)>1)){Width=S.X;Height=S.Y;Refresh();}}
+void UForestFrontEndWidget::NativeTick(const FGeometry& G,float DT){Super::NativeTick(G,DT);auto S=G.GetLocalSize();if(S.X>0&&S.Y>0&&(FMath::Abs(Width-S.X)>1||FMath::Abs(Height-S.Y)>1)){Width=S.X;Height=S.Y;if(Page==0 || Page==4)Refresh();}}
 FReply UForestFrontEndWidget::NativeOnPreviewKeyDown(const FGeometry& G,const FKeyEvent& E){if(E.GetKey()==EKeys::Escape){if(Page){Page=Page==4?3:0;Message.Reset();Refresh();}else if(Owner.IsValid()&&Owner->HasRun)Owner->Resume();return FReply::Handled();}return Super::NativeOnPreviewKeyDown(G,E);}
 void UForestFrontEndWidget::Settings(){Page=2;Refresh();}void UForestFrontEndWidget::Gallery(){Page=3;Refresh();}void UForestFrontEndWidget::Read(){Page=4;Refresh();}
 

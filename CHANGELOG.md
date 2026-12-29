@@ -2,6 +2,16 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2026-12-29-03 抽牌操作、背包、手札和图鉴等界面更新
+
+基于 a44df08，前置批次 2026-12-29-02。上一批已核对 origin/main 与本地提交一致。
+
+- 在 Source/demo3_UE58/ 新增 ForestInventoryUI.cpp、ForestMenuStyle.h。修改同目录 ForestAlchemyUI.cpp、ForestElementCodex.cpp、ForestElementCodex.h、ForestFrontEnd.cpp、ForestHarvestMagic.cpp、ForestHarvestMagic.h、ForestLanguageMenu.cpp、ForestMajorDrawWidget.cpp、ForestMinimap.cpp，以及 Tools/Tests/run_harvest_emergence_checks.py 和 CHANGELOG.md。
+- 抽牌的两个操作按钮在普通、悬停、按下和禁用状态下均取消默认白底。采集结果和背包使用分级元素图标，按元素与点数排列，物品生成完成后刷新详情，可从背包跳转到对应图鉴。
+- 手札按人物和日期展示已接委托及已知线索，图鉴支持分页和 22 张日运的解锁状态。地图保留原图及动态定位。同步更新语言、AI 设置、结局收藏等辅助界面。沿用现有美术资源与每日结算和后日谈正文。
+- 合入包含前置批次的 UE 5.8 完整工程，保留上述相对路径，尤其要包含两个新增文件，再重新编译。无额外插件、资源、配置变更、文件删除或数据迁移。
+- 本次 Air 工程在 Mac arm64 Development 编译通过。离线验证覆盖采集生成、物品身份、分级图标、图鉴、委托线索、22 张日运动效与界面尺寸。未启动 UE 验收实际画面，未在 Windows 实机测试。提交时待上传。
+
 ## 2026-12-29-02 Fawnia 首日教学与人物交互
 
 基于 22fe80b，前置批次 2026-12-29-01。上一批已核对远端 main 与本地提交一致。
