@@ -170,7 +170,7 @@ FString UForestLanguageChecks::RunChecks()
  });
  Check(TEXT("English dialogue prose excludes Chinese"),DialogueOutputLanguage::IsEnglishProse(TEXT("The furnace walls need drying.")) && !DialogueOutputLanguage::IsEnglishProse(TEXT("炉壁 need drying.")));
  Check(TEXT("English travel counts contractions and hyphenated words"),DialogueOutputLanguage::Words(TEXT("A traveller’s well-worn book."))==4);
- Check(TEXT("English NPC fallbacks contain no recipe digits"),DialogueOutputLanguage::IsEnglishProse(DialogueOutputLanguage::Fallback(TEXT("natta"))) && DialogueOutputLanguage::IsEnglishProse(DialogueOutputLanguage::Fallback(TEXT("fawnia"))) && DialogueOutputLanguage::IsEnglishProse(DialogueOutputLanguage::Fallback(TEXT("forest_witch"))));
+ Check(TEXT("English offline notice"),DialogueOutputLanguage::IsEnglishProse(DialogueOutputLanguage::OfflineNotice()));
  FForestBrewRecord Brew;Brew.Narrative=TEXT("中文结算");Brew.EnglishNarrative=TEXT("English result");Brew.PlayerNotice=TEXT("中文通知");Brew.EnglishPlayerNotice=TEXT("English notice");Brew.Result.Actual.Fire=6;
  Check(TEXT("settlement stories retain separate Chinese and English copies"),Brew.NarrativeFor(false)==TEXT("中文结算") && Brew.NarrativeFor(true)==TEXT("English result"));
  Brew.NarrativeFor(true)=TEXT("Revised English result");Check(TEXT("English story update does not change Chinese or brew values"),Brew.Narrative==TEXT("中文结算") && Brew.Result.Actual.Fire==6);

@@ -19,6 +19,7 @@ public:
  FString PendingReply;
  FString MemoryPatchJson;
  FString ProposedPlayerMemory;
+ FString ExperienceCatalog,ProposedExperience;
  FString CommissionFacts;
  FString PurposeFallback;
  FName FallbackFact;

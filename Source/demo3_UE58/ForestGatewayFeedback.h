@@ -15,13 +15,14 @@ namespace ForestGatewayFeedback
   if(Raw==TEXT("turn_cancelled_or_expired"))return TEXT("gateway_timeout");
   for(const TCHAR* Code:{TEXT("gateway_key_missing"),TEXT("gateway_timeout"),TEXT("gateway_network"),
       TEXT("gateway_invalid_json"),TEXT("gateway_invalid_response"),TEXT("response_empty"),TEXT("response_truncated"),
-      TEXT("turn_request_budget"),TEXT("npc_prompt_missing"),TEXT("dialogue_service_missing")})
+      TEXT("turn_request_budget"),TEXT("npc_reply_unavailable"),TEXT("npc_prompt_missing"),TEXT("dialogue_service_missing")})
    if(Raw==Code)return Code;
   return TEXT("gateway_unknown");
  }
  inline FString Message(const FString& Code)
  {
   using ForestLanguage::Pick;
+  if(Code==TEXT("npc_reply_unavailable"))return Pick(TEXT("这次没能收到答复，可以重试。"),TEXT("No reply this time. Please try again."));
   if(Code==TEXT("gateway_key_missing"))return Pick(TEXT("请先在 AI 设置中填写密钥。"),TEXT("Enter an API key in AI settings."));
   if(Code==TEXT("gateway_http_401"))return Pick(TEXT("密钥验证失败，请检查 AI 设置。（401）"),TEXT("API key rejected. Check AI settings. (401)"));
   if(Code==TEXT("gateway_http_402"))return Pick(TEXT("AI 账户余额不足。（402）"),TEXT("Insufficient AI account balance. (402)"));

@@ -118,6 +118,7 @@ public:
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") bool IsWaiting() const{return bWaiting;}
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FString GetTranscript() const;
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FString GetStatus() const{return Status;}
+ FString ConsumeRetryQuestion(){if(!bRestoreQuestion)return {};bRestoreQuestion=false;return RetryQuestion;}
  UFUNCTION(BlueprintPure,Category="NPC Dialogue") FName GetActiveNpcId() const{return ActiveNpc;}
  FString GetCommissionNote(int32 Id) const;
  bool CanShowFieldTitle(int32 Id) const;
@@ -150,6 +151,8 @@ private:
  FString MessengerLine() const;
  void SpeakLesson(FForestConversationRow& R);
  FString Slot=TEXT("ForestNPCConversations"),Status;
+ FString RetryQuestion;
+ bool bRestoreQuestion=false;
 
  int32 Generation=0;
  TSharedPtr<FDialogueRequestScope> ActiveTurnScope;
@@ -157,7 +160,7 @@ private:
  FForestConversationRow& Row(FName Id);
  bool Persist();
  void RegisterForestPersonas();
- void CommitTurnMemory(UForestDialogueRequestContext* Context,const FString& Spoken,const FString& Review);
+ bool CommitTurnMemory(UForestDialogueRequestContext* Context,const FString& Spoken,const FString& Review);
  // UI-only, per run. Never part of a save, a memory patch or a model request.
  TMap<FName,TArray<FDialogueMessage>> ReadbackByNpc;
  void RecordLine(FForestConversationRow& R,const FDialogueMessage& Message,const FString& DisplayText=FString());

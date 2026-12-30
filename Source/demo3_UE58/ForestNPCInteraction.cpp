@@ -316,7 +316,7 @@ void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FSt
  if(!Speaker.IsValid())return;
  bPresentingItem=false;
  SetPanel(KeepHistory?EPanel::History:EPanel::Conversation);
- const auto* Dialogue=GetGameInstance()?GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>():nullptr;
+ auto* Dialogue=GetGameInstance()?GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>():nullptr;
  const bool Menu=Dialogue && Dialogue->ShowsMessengerTopics();
  const FString Heading=Dialogue?Dialogue->MessengerHeading():FString();
  const FName Persona=ForestNPCPortraits::CanonicalId(FName(*Name));
@@ -362,6 +362,11 @@ void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FSt
   ForestLanguage::Pick(TEXT("等待回应中…"),TEXT("Waiting for a reply…")):
   ForestLanguage::Pick(TEXT("在这里输入你想说的话…"),TEXT("Type your reply here…"))));
  Input->SetEnabled(!Waiting && !Guided);Send->SetEnabled(!Waiting && !Guided);
+ if(Dialogue && !Waiting && !Guided && Input->GetText().IsEmpty())
+ {
+  const FString Retry=Dialogue->ConsumeRetryQuestion();
+  if(!Retry.IsEmpty())Input->SetText(FText::FromString(Retry));
+ }
  if(NewSpeech)Scroll->ScrollToStart();
 }
 void UForestNPCInteractionWidget::ShowFinderSelection()
@@ -447,7 +452,17 @@ void UForestNPCInteractionWidget::LessonClicked(int32 Choice)
  if(auto* D=GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>())D->AdvanceMessengerLesson(Choice);
 }
 void UForestNPCInteractionWidget::FocusInput(){if((TopicList && TopicList->GetVisibility()==EVisibility::Visible) || (LessonButton && LessonButton->GetVisibility()==EVisibility::Visible)){SetKeyboardFocus();return;}if(Input.IsValid() && Input->IsEnabled())FSlateApplication::Get().SetKeyboardFocus(Input,EFocusCause::SetDirectly);}
-void UForestNPCInteractionWidget::SendClicked(){if(Manager.IsValid() && Input && Manager->SubmitDialogueText(Input->GetText().ToString()))Input->SetText(FText::GetEmpty());FocusInput();}
+void UForestNPCInteractionWidget::SendClicked()
+{
+ if(Manager.IsValid() && Input)
+ {
+  // A synchronous error callback may restore the question inside SubmitDialogueText.
+  const FText Draft=Input->GetText();
+  Input->SetText(FText::GetEmpty());
+  if(!Manager->SubmitDialogueText(Draft.ToString()) && Input->GetText().IsEmpty())Input->SetText(Draft);
+ }
+ FocusInput();
+}
 void UForestNPCInteractionWidget::CloseClicked(){if(Manager.IsValid())Manager->FinishInteraction();}
 void UForestNPCInteractionWidget::FindNovelistClicked(){if(Manager.IsValid())Manager->SelectNpcForFinding(TEXT("forest_witch"));}
 void UForestNPCInteractionWidget::FindBlacksmithClicked(){if(Manager.IsValid())Manager->SelectNpcForFinding(TEXT("natta"));}

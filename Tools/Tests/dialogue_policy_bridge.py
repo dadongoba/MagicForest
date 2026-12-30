@@ -43,7 +43,6 @@ class NativePolicy:
  FString ToLower()const{FString s=*this;for(auto& c:s)c=std::towlower(c);return s;}
  void ReplaceInline(const wchar_t* a,const wchar_t* b){size_t p=0;while((p=find(a,p))!=npos){replace(p,std::wstring(a).size(),b);p+=std::wstring(b).size();}}
  bool StartsWith(const wchar_t* s)const{return find(s)==0;}
- int Len()const{return size();}
  FString TrimStartAndEnd()const{FString s=*this;s.TrimStartAndEndInline();return s;}
  bool IsEmpty()const{return empty();}''')
   shim=shim.replace('P(p){}','P(std::wstring(p).substr(std::wstring(p).find(L"(?i)")==0?4:0),std::regex::icase){}')

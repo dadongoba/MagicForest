@@ -1330,11 +1330,21 @@ bool UDialogueMemoryTableSubsystem::ApplyCompactTurn(const DialogueCompactMemory
  EnsureLedger();if(!Ledger||Ledger->SchemaVersion!=2){Error=TEXT("compact_memory_not_ready");return false;}
  auto Store=DialogueCompactMemoryRuntime::Read(GetLedgerSnapshot());
  for(const auto& Pending:PendingCompactUpdates)DialogueCompactMemory::Apply(Store,Pending);
- DialogueCompactMemory::Apply(Store,Delta);
+ const auto Experience=std::find_if(Delta.facts.begin(),Delta.facts.end(),DialogueCompactMemory::IsExperience);
+ const bool MustRemember=Experience!=Delta.facts.end();
+ const bool Applied=DialogueCompactMemory::Apply(Store,Delta);
+ if(MustRemember&&!Applied){Error=TEXT("experience_not_applied");return false;}
  auto* Before=Ledger.Get();auto* Work=DuplicateObject<UDialogueMemorySaveGame>(Before,this);
  DialogueCompactMemoryRuntime::Write(Store,*Work);Ledger=Work;
+ if(MustRemember&&!DialogueCompactMemory::HasExperience(DialogueCompactMemoryRuntime::Read(GetLedgerSnapshot()),*Experience))
+ {
+  Ledger=Before;Error=TEXT("experience_not_recorded");return false;
+ }
  if(SaveLedger(Error)){PendingCompactUpdates.Reset();return true;}
  Ledger=Before;
+ // The caller withholds this candidate on failure. Replaying later would
+ // create a memory of a line the player never heard.
+ if(MustRemember)return false;
  if(!PendingCompactUpdates.ContainsByPredicate([&](const auto& D){return D.owner==Delta.owner&&D.turn==Delta.turn;}))PendingCompactUpdates.Add(Delta);
  // Only structured patches are retained in RAM, never raw chat transcripts.
  int32 Count=0;for(int32 I=PendingCompactUpdates.Num()-1;I>=0;--I)if(PendingCompactUpdates[I].owner==Delta.owner&&++Count>3)PendingCompactUpdates.RemoveAt(I);

@@ -21,7 +21,11 @@ struct UDialogueMemorySaveGame{int SchemaVersion=2,AuthoritativeLevel=1,WorldDay
 std::vector<std::unique_ptr<UDialogueMemorySaveGame>> Objects;
 template<class T,class U>T* DuplicateObject(T* from,U*){Objects.push_back(std::make_unique<T>(*from));return Objects.back().get();}
 struct Ref{UDialogueMemorySaveGame* p=nullptr;auto Get(){return p;}auto operator->(){return p;}explicit operator bool()const{return p;}Ref& operator=(UDialogueMemorySaveGame* x){p=x;return *this;}};
-namespace DialogueCompactMemoryRuntime{auto Read(const DialogueCompactMemory::Store& x){return x;}void Write(const DialogueCompactMemory::Store& x,UDialogueMemorySaveGame& y){y.Store=x;}}
+namespace DialogueCompactMemoryRuntime{
+ bool DropWrite=false;
+ auto Read(const DialogueCompactMemory::Store& x){return x;}
+ void Write(const DialogueCompactMemory::Store& x,UDialogueMemorySaveGame& y){if(!DropWrite)y.Store=x;}
+}
 struct UDialogueMemoryTableSubsystem{
  Ref Ledger;TArray<DialogueCompactMemory::Delta> PendingCompactUpdates;bool SaveOK=true;UDialogueMemorySaveGame Disk;
  void EnsureLedger(){}auto GetLedgerSnapshot(){return Ledger->Store;}
@@ -35,6 +39,10 @@ DialogueCompactMemory::Delta delta(int turn,std::string kind="preference"){
  DialogueCompactMemory::Delta d;d.owner="natta";d.day=1;d.turn=turn;
  DialogueCompactMemory::Fact f;f.owner=d.owner;f.id="m."+std::to_string(turn);f.kind=kind;f.text="preference"+std::to_string(turn);f.evidence="I said this";f.day=1;f.turn=turn;d.facts.push_back(f);return d;
 }
+DialogueCompactMemory::Delta experience(int turn){
+ auto d=delta(turn,"npc_experience");auto& f=d.facts.front();
+ f.id=DialogueCompactMemory::ExperienceId(turn);f.evidence=f.text;return d;
+}
 int main(){
  UDialogueMemorySaveGame initial;UDialogueMemoryTableSubsystem m;m.Ledger=&initial;m.SaveOK=false;FString error;
  assert(!m.ApplyCompactTurn(delta(1),error));assert(m.Ledger.Get()==&initial&&initial.Store.facts.empty()&&m.PendingCompactUpdates.Num()==1);
@@ -44,7 +52,34 @@ int main(){
  auto count=m.Disk.Store.facts.size();assert(m.ApplyCompactTurn(delta(2),error));assert(m.Disk.Store.facts.size()==count);
  m.SaveOK=false;for(int i=3;i<20;++i)m.ApplyCompactTurn(delta(i),error);assert(m.PendingCompactUpdates.Num()==3);
  m.SaveOK=true;assert(m.RetryCompactSaves(error));assert(m.PendingCompactUpdates.IsEmpty()&&m.Disk.Store.states[0].turn==19);
- std::cout<<"save rollback, structured bounded retry, fresh authority, idempotence passed";
+ // A failed experience write must never be replayed as an already spoken line.
+ const auto stable=m.Ledger.Get();
+ m.SaveOK=false;
+ assert(!m.ApplyCompactTurn(delta(20),error));
+ assert(!m.ApplyCompactTurn(experience(21),error));
+ assert(m.Ledger.Get()==stable&&m.PendingCompactUpdates.Num()==1&&m.PendingCompactUpdates.Last().turn==20);
+ m.SaveOK=true;
+ assert(m.RetryCompactSaves(error));
+ assert(m.Disk.Store.states.front().turn==20&&!DialogueCompactMemory::HasExperience(m.Disk.Store,experience(21).facts.front()));
+ auto before=m.Ledger.Get();
+ DialogueCompactMemoryRuntime::DropWrite=true;
+ assert(!m.ApplyCompactTurn(experience(22),error)&&error=="experience_not_recorded");
+ assert(m.Ledger.Get()==before&&m.PendingCompactUpdates.IsEmpty());
+ DialogueCompactMemoryRuntime::DropWrite=false;
+ assert(!m.ApplyCompactTurn(experience(19),error)&&error=="experience_not_applied");
+ auto tampered=experience(23);tampered.facts.front().text="unverified paraphrase";
+ assert(!m.ApplyCompactTurn(tampered,error)&&m.Ledger.Get()==before);
+ auto many=experience(23);many.facts.push_back(many.facts.front());
+ assert(!m.ApplyCompactTurn(many,error)&&m.Ledger.Get()==before);
+ for(int i=23;i<35;++i){
+  auto next=experience(i);assert(m.ApplyCompactTurn(next,error));
+  assert(DialogueCompactMemory::HasExperience(m.Disk.Store,next.facts.front()));
+ }
+ before=m.Ledger.Get();
+ assert(!m.ApplyCompactTurn(experience(35),error));
+ assert(m.Ledger.Get()==before&&m.PendingCompactUpdates.IsEmpty()&&m.Disk.Store.states.front().turn==34);
+ assert(DialogueCompactMemory::HasExperience(m.Disk.Store,experience(23).facts.front()));
+ std::cout<<"save rollback, bounded retry, fresh authority, idempotence, required experience write, no replay of withheld dialogue, capacity passed";
 }
 '''
  with tempfile.TemporaryDirectory(prefix='compact-memory-tx-') as td:

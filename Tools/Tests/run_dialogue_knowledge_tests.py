@@ -85,7 +85,18 @@ def main():
   assert '程序确认的委托状态' not in forest and '本轮登记结果，必须遵守' not in forest
   assert 'LastReviewReason' in gate and 'LastReviewSpan' in gate and 'LegacyResult' in gate
   assert 'response_format' in service and 'if(bJson)' in service and 'response_truncated' in service and 'response_empty' in service
-  print('PASS: integration guards for actual delivery, retained player evidence, receipts, cancellation and JSON transport')
+  # The active scene, including first-day acknowledgement, must not publish an
+  # uncommitted memory or fake a response. Preserve only one copy on a retry.
+  response=forest.split('void UForestNPCDialogueSubsystem::HandleResponse(',1)[1].split('bool UForestNPCDialogueSubsystem::CommitTurnMemory(',1)[0]
+  assert response.index('IsFresh(')<response.index('!CommitTurnMemory(')<response.index('RecordLine(')
+  assert response.index('!CommitTurnMemory(')<response.index('CommitDelivered(')
+  assert 'Context->MemoryAnalysis,Context->MemoryCatalog' in forest and 'Gate->ExperienceCatalog=ExperienceCatalog' in service
+  assert 'CanRememberExperience(' in gate and 'recalled_experience_id' in gate
+  assert 'Finish(false,TEXT("npc_reply_unavailable"))' in gate and 'CleanReply(PersonaId,FString())' not in gate
+  assert 'FallbackText.Reset()' in forest and 'if(!SameQuestion)RecordLine(' in forest and 'RetryQuestion=Context->PlayerMemorySource' in forest
+  ui=(ROOT/'Source/demo3_UE58/ForestNPCInteraction.cpp').read_text()
+  assert 'ConsumeRetryQuestion()' in ui and 'Input->SetText(FText::FromString(Retry))' in ui
+  print('PASS: integration guards for memory before display, retry, fact delivery, receipts, cancellation and JSON transport')
  finally:n.close()
 
 if __name__=='__main__':main()

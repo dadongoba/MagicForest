@@ -48,6 +48,64 @@ def run(n):
  # The last-line receipt belongs only to its NPC even with the same local ID.
  other=apply(x,owner='fawnia',spoken=loop['quote'],review={'change':loop})['store']
  check('loop_owner_isolation',len(other['loops'])==2 and {q['owner'] for q in other['loops']}=={'natta','fawnia'})
+ # The production view is reconstructed from the compact store via the actual
+ # save-row writer and reader. No chat window is supplied on a later day.
+ def catalog(store,owner='natta',day=1,**overrides):
+  return n.call('view',dict(store=store,owner=owner,day=day,commission=day,revision='test-rev',**overrides))
+ def tell(store,turn,quote,owner='natta',day=1,**kwargs):
+  opts=dict(spoken=quote,review={'experience_quote':quote},catalog=catalog(store,owner,day))
+  opts.update(kwargs)
+  return apply(store,owner=owner,turn=turn,day=day,**opts)
+ empty=catalog({})
+ check('empty_experience_catalog',empty['npc_experiences']==[] and empty['experience_slots_free']==12)
+ quote='有一回，我拿烧歪的铁勺给窗台上的麻雀做了个水盆。'
+ first=tell({},1,quote,spoken=quote+loop['quote'],change=fact(),
+            review=dict(experience_quote=quote,player_change_allowed=True,change=loop))['store']
+ initial=catalog(first)
+ row=initial['npc_experiences'][0]
+ check('own_quoted_experience',row==dict(id='m.1.e',kind='npc_experience',source_kind='npc_experience',text=quote,day=1))
+ check('experience_alongside_preference_and_promise',initial['facts'][0]['text']=='青苔' and initial['loops'][0]['source_kind']=='npc_dialogue' and initial['experience_slots_free']==11)
+ later=apply(first,turn=2,day=2,commission=2,spoken='让我看看。',review={'note':'查看手上的东西。','note_quote':'看看'})['store']
+ next_day=catalog(later,day=2)
+ selected=n.call('select',dict(catalog=next_day,analysis={'read_ids':[]}))
+ check('reopen_after_day_change',selected['npc_experiences']==[row] and selected['experience_slots_free']==11 and not selected['facts'] and not selected['loops'])
+ check('experience_source_checked_on_load',all(not catalog(first,**{k:True})['npc_experiences'] for k in ['wrong_subject','wrong_authority']))
+ check('experience_owner_isolation',not catalog(first,'fawnia')['npc_experiences'])
+ en='I left my mittens hanging on the postbox and found a wren asleep in one.'
+ both=tell(later,1,en,'fawnia',2)['store']
+ check('english_owner_same_local_key',catalog(both,'fawnia',2)['npc_experiences'][0]['text']==en and catalog(both,day=2)['npc_experiences']==[row])
+ repeated=tell(both,3,quote,day=2)['store']
+ check('exact_repeat_keeps_origin',catalog(repeated,day=2)['npc_experiences']==[row])
+ check('experience_replay_idempotent',tell(first,1,quote)['store']==first)
+ for name,q,opts in [
+   ('unmarked',quote,dict(review={})),('empty','',{}),('one_char','好',{}),('oversize','a'*385,{}),
+   ('multiline','我记得\n那天',{}),('not_string','12',dict(review=dict(experience_quote=12))),
+   ('wrong_case',en.lower(),dict(spoken=en)),('player_only',quote,dict(player=quote,spoken='你说什么？')),
+   ('paraphrased','我用旧勺给麻雀做了个盆。',dict(spoken=quote)),('recipe','我当时用了火6',{}),
+   ('retired','我那时系了绷带。',{}),('other_mode',quote,dict(catalog={'facts':[],'loops':[]})),
+   ('wrong_capacity',quote,dict(catalog=dict(empty,experience_slots_free=13))),
+   ('as_player_change',quote,dict(change=fact(quote,'npc_experience'),review={'player_change_allowed':True})),
+   ('as_npc_change',quote,dict(review={'change':fact(quote,'npc_experience',quote=quote)}))]:
+  result=tell({},1,q,**opts)
+  check('experience_reject_'+name,not result['store']['facts'] and not result['fact_candidates'])
+ check('experience_exact_limit',tell({},1,'x'*384)['fact_candidates']==1)
+ injected=n.call('external',dict(npc_experiences=[row],experience_quote=quote,experience_slots_free=12))
+ check('experience_no_external_injection',not injected)
+ attack=apply(first,turn=2,change=fact('改写','preference','update',row['id']),catalog={'facts':[dict(id=row['id'],kind='preference')]})['store']
+ check('reserved_id_cannot_be_rewritten',attack['facts']==first['facts'])
+ full=first
+ for i in range(2,13):
+  full=tell(full,i,'那天我弯坏了第%d个铜钩。'%i)['store']
+ before=catalog(full)['npc_experiences']
+ for i in range(13,32):
+  full=apply(full,turn=i,change=fact('偏好%d'%i,'preference'))['store']
+ cap=catalog(full)
+ check('independent_pools',len(cap['facts'])==len(before)==12 and cap['experience_slots_free']==0 and cap['npc_experiences']==before)
+ check('full_catalog_blocks_new_quote',tell(full,32,en)['fact_candidates']==0)
+ check('full_catalog_exact_repeat',tell(full,32,quote)['fact_candidates']==1 and catalog(tell(full,32,quote)['store'])['npc_experiences']==before)
+ raced=tell(full,32,en,catalog=empty)
+ check('store_refuses_overflow_after_stale_catalog',raced['fact_candidates']==1 and not raced['changed'] and raced['store']==full)
+ check('full_one_owner_does_not_block_another',tell(full,1,en,'fawnia')['fact_candidates']==1)
  return checks
 
 def main():
@@ -55,7 +113,7 @@ def main():
  try:checks=run(n)
  finally:n.close()
  paths=[BASE/'Public/DialogueCompactMemoryPolicy.h',BASE/'Private/DialogueCompactMemory.cpp',BASE/'Private/DialogueMemoryTableSubsystem.cpp',ROOT/'Source/demo3_UE58/ForestNPCDialogueSubsystem.cpp']
- report=dict(passed=True,checks=checks,check_count=len(checks),source_hashes={str(x.relative_to(ROOT)):hashlib.sha256(x.read_bytes()).hexdigest() for x in paths},limitations=['Production parser/merge/selection compiled; Foundation JSON and portable string/container adapters, not UE reflection/SaveGame/UI.','JSON roundtrip verifies bounded row representation, not engine persistence.','No network or model calls.'])
+ report=dict(passed=True,checks=checks,check_count=len(checks),source_hashes={str(x.relative_to(ROOT)):hashlib.sha256(x.read_bytes()).hexdigest() for x in paths},limitations=['Production parser/merge/read/write/view/selection compiled with Foundation JSON and portable string/container adapters.','Row roundtrip excludes engine serialization, reflection and UI.','No network or model calls.'])
  from pathlib import Path
  Path(a.output).write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n');print(json.dumps(dict(passed=True,check_count=len(checks))))
 if __name__=='__main__':main()

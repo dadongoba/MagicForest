@@ -455,7 +455,11 @@ bool UForestNPCDialogueSubsystem::SendPlayerMessageInternal(const FString& Raw,b
  if(ActiveNpc==TEXT("fawnia") && Lesson==ForestMessenger::EStep::FreeTalk)Lesson=ForestMessenger::EStep::Idle;
  auto& R=Row(ActiveNpc);const auto M=ForestDialogue::Message(TEXT("user"),Text);
  const FString Shown=bPresentation?FString::Format(*ForestLanguage::Pick(TEXT("展示了「{0}」。"),TEXT("Showing {0}.")),{ItemName}):FString();
- RecordLine(R,M,Shown);bWaiting=true;Status=TEXT("对方正在回答…");Persist();OnConversationUpdated.Broadcast();
+ const bool SameQuestion=!bPresentation && !RetryQuestion.IsEmpty() && RetryQuestion.Equals(Text,ESearchCase::CaseSensitive)
+    && !R.History.IsEmpty() && R.History.Last().Role==TEXT("user") && R.History.Last().Content.Equals(Text,ESearchCase::CaseSensitive);
+ RetryQuestion.Reset();bRestoreQuestion=false;
+ if(!SameQuestion)RecordLine(R,M,Shown);
+ bWaiting=true;Status=TEXT("对方正在回答…");Persist();OnConversationUpdated.Broadcast();
  if(bOfflineTest)
  {auto* Context=NewObject<UForestDialogueRequestContext>(this);Context->Owner=this;Context->NpcId=ActiveNpc;Context->Generation=Generation;Context->Day=WorldDay;Requests.Add(Context);HandleResponse(Context,true,OfflineReply(Text));return true;}
  int32 Level=1;for(const auto& S:GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>()->GetLedgerSnapshot().NpcStates)if(S.NpcId==ActiveNpc)Level=S.Familiarity;
@@ -559,9 +563,9 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
  for(const auto& Id:Context->SelectedFacts)if(Context->AllowedFacts.Contains(Id) && Id.ToString().StartsWith(TEXT("task."))){Fallback=Id;break;}
  FString FallbackText=AlchemyDialogueKnowledge::FactText(C,Context->Familiarity,Fallback);
  if(Context->Intent==TEXT("guess_formula")){FallbackText=TEXT("数字我不替你判断。要看的是材料需要达到什么效果。");Fallback=NAME_None;}
- else if(Context->Intent==TEXT("backstory") || Context->Intent==TEXT("smalltalk") || Context->Intent==TEXT("show_item")){FallbackText=AlchemyPersonaPolicy::CleanReply(Context->NpcId,FString());Fallback=NAME_None;}
- else if(Context->Intent==TEXT("other")){FallbackText=TEXT("你想问委托的用途，还是调配步骤？要回小屋合成台调配并封瓶，不用把原料当面交给我。");Fallback=NAME_None;}
- if(Context->bPresentation){FallbackText=TEXT("东西我看到了。你想问它的性质，还是它和这份委托的关系？");Fallback=NAME_None;}
+ else if(Context->Intent==TEXT("backstory") || Context->Intent==TEXT("smalltalk") ||
+         Context->Intent==TEXT("show_item") || Context->Intent==TEXT("other") || Context->bPresentation)
+ {FallbackText.Reset();Fallback=NAME_None;}
  if(!Context->AcceptanceNotice.IsEmpty())FallbackText=Context->AcceptanceNotice.Contains(TEXT("登记保存成功"))?
   ForestLanguage::Pick(TEXT("说定了！要是忘了，翻翻手札就好。天黑前回家，入夜再调药，封好瓶口就行。"),TEXT("It’s settled! Check your journal if you forget. Brew it in your cabin after dark and seal the bottle.")):
   ForestLanguage::Pick(TEXT("还没记下呢。你愿意接这份委托吗？"),TEXT("It isn’t in the journal yet. Will you take this on?"));
@@ -579,11 +583,11 @@ void UForestNPCDialogueSubsystem::RequestNpcReply(UForestDialogueRequestContext*
   if(Fallback.ToString().StartsWith(TEXT("task.")))FallbackText=FString(ForestLanguage::Translate(*FallbackText));
   else FallbackText=ForestLanguage::Display(FallbackText);
  }
- AI->RequestNpcTurn(Context->NpcId,Messages,Catalog,Context->AllowedFacts,Fallback,FallbackText,Callback,Context->Scope,Context->MemoryAnalysis);
+ AI->RequestNpcTurn(Context->NpcId,Messages,Catalog,Context->AllowedFacts,Fallback,FallbackText,Callback,Context->Scope,Context->MemoryAnalysis,Context->MemoryCatalog);
 }
 FString UForestNPCDialogueSubsystem::OfflineReply(const FString& Text) const
 {
- if(ForestLanguage::IsEnglish()){if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->IsNpcDisconnected(ActiveNpc))return ForestLanguage::Display(A->OutcomeFallback(ActiveNpc));return DialogueOutputLanguage::Fallback(ActiveNpc);}
+ if(ForestLanguage::IsEnglish()){if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->IsNpcDisconnected(ActiveNpc))return ForestLanguage::Display(A->OutcomeFallback(ActiveNpc));return DialogueOutputLanguage::OfflineNotice();}
  if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->IsNpcDisconnected(ActiveNpc))return A->OutcomeFallback(ActiveNpc);
  const FString Name=ActiveNpc==TEXT("natta")?TEXT("Natta"):ActiveNpc==TEXT("fawnia")?TEXT("Fawnia"):TEXT("Morganna");
  FString Previous;for(const auto& S:GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>()->GetLedgerSnapshot().NpcStates)if(S.NpcId==ActiveNpc)Previous=AlchemyPersonaPolicy::ContextText(ActiveNpc,S.LastExchangeSummary);
@@ -694,6 +698,12 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
   RequestNpcReply(Context);return;
  }
  bWaiting=false;
+ // Commit verified personal details before any line, fact or animation is published.
+ FString FailureCode=Success?FString():Text;
+ if(Success && !CommitTurnMemory(Context,Text,Context->bVerifiedReply&&!Context->VerifiedReply.bFallback?Context->VerifiedReply.MemoryPatchJson:FString()))
+ {
+  Success=false;FailureCode=TEXT("npc_reply_unavailable");
+ }
  const bool Guide=ActiveNpc==TEXT("fawnia") && Lesson==ForestMessenger::EStep::Gather;
  if(Guide)
  {
@@ -721,14 +731,17 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
    if(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Context->VerifiedReply.MemoryPatchJson),Mem)&&Mem&&Mem->TryGetStringField(TEXT("offer_quote"),Quote)&&Quote.Len()>=2&&Quote.Len()<=40&&Text.Contains(Quote)&&Context->VerifiedReply.DeliveredFacts.Contains(TEXT("task.purpose")))
    {R.OfferDay=Context->Day;R.OfferCommissionId=Context->CommissionId;R.OfferQuote=Quote;R.OfferText=Quote;R.OfferFactIds=Context->VerifiedReply.DeliveredFacts;}
   }
-  CommitTurnMemory(Context,Text,Context->bVerifiedReply&&!Context->VerifiedReply.bFallback?Context->VerifiedReply.MemoryPatchJson:FString());
   R.LastReplyError.Reset();Status=bOfflineTest?TEXT("离线联调回复，不判定接取"):Context->AcceptanceNotice.IsEmpty()?TEXT("Enter 发送 · Esc 结束"):R.LastActionReceipt;
  }
  else
  {
   // The player's actual statement and any committed task receipt survive failure.
   CommitTurnMemory(Context,FString(),FString());
-  R.LastReplyError=ForestGatewayFeedback::SafeCode(Text);
+  R.LastReplyError=ForestGatewayFeedback::SafeCode(FailureCode);
+  if(!Guide && !Context->bPresentation && Context->AcceptanceNotice.IsEmpty() && !Context->PlayerMemorySource.IsEmpty())
+  {
+   RetryQuestion=Context->PlayerMemorySource;bRestoreQuestion=true;
+  }
   if(Context->Scope)
   {
    const auto Stage=Context->Scope->Stage;
@@ -746,15 +759,29 @@ void UForestNPCDialogueSubsystem::HandleResponse(UForestDialogueRequestContext* 
  if(Success && Context->bVerifiedReply && !Context->VerifiedReply.bFallback && Context->Intent!=TEXT("guess_formula") && ActiveNpc==Context->NpcId)
   OnDialoguePerformance.Broadcast(Context->NpcId,Context->VerifiedReply.PerformanceCue);
 }
-void UForestNPCDialogueSubsystem::CommitTurnMemory(UForestDialogueRequestContext* Context,const FString& Spoken,const FString& Review)
+bool UForestNPCDialogueSubsystem::CommitTurnMemory(UForestDialogueRequestContext* Context,const FString& Spoken,const FString& Review)
 {
- if(bOfflineTest||Context->Session<1)return;
+ if(bOfflineTest)return true;
+ if(Context->Session<1)return false;
+ FString Experience;
+ if(!Review.IsEmpty())
+ {
+  TSharedPtr<FJsonObject> Patch;
+  if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Review),Patch)||!Patch)return false;
+  Patch->TryGetStringField(TEXT("experience_quote"),Experience);
+ }
  const auto Delta=DialogueCompactMemoryRuntime::Parse(Context->NpcId,Context->Day,Context->CommissionId,Context->Session,Context->KnowledgeFingerprint,Context->PlayerMemorySource,Spoken,Context->MemoryAnalysis,Review,Context->MemoryCatalog);
- FString Error;GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>()->ApplyCompactTurn(Delta,Error);
+ if(!Experience.IsEmpty() && std::none_of(Delta.facts.begin(),Delta.facts.end(),DialogueCompactMemory::IsExperience))return false;
+ FString Error;
+ auto* Table=GetGameInstance()->GetSubsystem<UDialogueMemoryTableSubsystem>();
+ const bool Applied=Table && Table->ApplyCompactTurn(Delta,Error);
+ // Ordinary player notes can be retried in the background. An invented memory cannot.
+ return Experience.IsEmpty() || Applied;
 }
 void UForestNPCDialogueSubsystem::EndConversation()
 {
  if(ActiveNpc.IsNone()||!Save)return;
+ RetryQuestion.Reset();bRestoreQuestion=false;
  ++Generation;bWaiting=false;const auto ClosingScope=ActiveTurnScope;ActiveTurnScope.Reset();
  if(auto* AI=GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>())AI->CancelNpcTurns(ClosingScope);
  auto& R=Row(ActiveNpc);R.History.Reset();R.PendingTranscript.Reset();R.PendingSession=0;

@@ -40,12 +40,9 @@ FString CleanReply(FName Id,const FString& Raw)
     FRegexMatcher Matcher(Pattern,Text);TArray<TPair<int32,int32>> Ranges;
     while(Matcher.FindNext())Ranges.Emplace(Matcher.GetMatchBeginning(),Matcher.GetMatchEnding());
     for(int32 I=Ranges.Num()-1;I>=0;--I)Text.RemoveAt(Ranges[I].Key,Ranges[I].Value-Ranges[I].Key);
-    Text.TrimStartAndEndInline();if(!Text.IsEmpty())return Text.Left(4000);
-    const FName Canon=CanonicalId(Id);
-    if(Canon==TEXT("blacksmith"))return TEXT("刚才那句没说清。你具体想问哪件事？");
-    if(Canon==TEXT("operator"))return TEXT("诶，我这句绕远了。你接着说，我先听。");
-    if(Canon==TEXT("novelist"))return TEXT("我刚才光顾着选词了。你接着说，我听着呢。");
-    return TEXT("你再说具体些，我听着。");
+    // Empty/overlong output is not speech. Let the caller repair or retry.
+    Text.TrimStartAndEndInline();
+    return Text.Len()>4000?FString():Text;
 }
 FString FilterMemoryPatch(FName Id,const FString& Json)
 {

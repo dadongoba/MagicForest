@@ -44,6 +44,7 @@ struct FString:std::wstring {
  void Reset(){clear();}
  template<class... A>static FString Printf(const wchar_t*,A...){return TEXT("matched");}
  bool IsEmpty()const{return empty();}
+ int Len()const{return static_cast<int>(size());}
  bool Contains(FString x,ESearchCase c=ESearchCase::IgnoreCase)const{
   std::wstring a=*this,b=x;
   if(c==ESearchCase::IgnoreCase){for(auto& v:a)v=std::towlower(v);for(auto& v:b)v=std::towlower(v);}
@@ -156,9 +157,9 @@ int main(){
  assert(!ContainsRetiredWorldBinding(TEXT("北边区域关闭，玩家完成委托")));
  assert(CleanReply(TEXT("natta"),TEXT("（皱眉）先讲用途。[看了一眼]"))==TEXT("先讲用途。"));
  assert(CleanReply(TEXT("fawnia"),TEXT("*挥手*诶，你说。"))==TEXT("诶，你说。"));
- assert(CleanReply(TEXT("forest_witch"),TEXT("【微笑】")).Contains(TEXT("选词")));
- assert(CleanReply(TEXT("natta"),TEXT("   ")).Contains(TEXT("具体")));
- assert(CleanReply(TEXT("fawnia"),TEXT("（停顿）")).Contains(TEXT("先听")));
+ assert(CleanReply(TEXT("forest_witch"),TEXT("【微笑】")).IsEmpty());
+ assert(CleanReply(TEXT("natta"),TEXT("   ")).IsEmpty());
+ assert(CleanReply(TEXT("fawnia"),TEXT("（停顿）")).IsEmpty());
  assert(CleanReply(TEXT("operator"),TEXT("你说的三本书，我记得。"))==TEXT("你说的三本书，我记得。"));
  UAlchemyGameplaySubsystem Game;int Layer=0;FString Reason;
  assert(Game.EvaluatePersonaTrigger(TEXT("blacksmith"),TEXT("这份材料用来做什么"),1,Layer,Reason)==2 && Layer==2);
