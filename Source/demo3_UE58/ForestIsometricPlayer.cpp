@@ -1,6 +1,7 @@
 #include "ForestIsometricPlayer.h"
 #include "ForestElementCodex.h"
 #include "ForestNPCInteraction.h"
+#include "ForestRoadAIController.h"
 #include "ForestHarvestMagic.h"
 #include "ForestElementRegions.h"
 #include "ForestAlchemy.h"
@@ -170,12 +171,14 @@ bool UForestIsometricPlayer::CanSpeakToResource() const
 {
  return !MenuOpen() && !ActionBusy() && !bObserving && !(Minimap && Minimap->bOverview);
 }
-bool UForestIsometricPlayer::MenuOpen() const
+bool UForestIsometricPlayer::MenuOpen(bool* OutDialogue) const
 {
+ if(OutDialogue)*OutDialogue=false;
  if(auto* Book=GetWorld()->GetSubsystem<UForestElementCodex>();Book && Book->IsOpen())return true;
  if(auto* H=GetWorld()->GetSubsystem<UForestHarvestMagic>();H && H->IsInventoryOpen())return true;
  if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->IsWorkbenchOpen())return true;
  auto* M=Cast<AForestNPCInteraction>(UGameplayStatics::GetActorOfClass(GetWorld(),AForestNPCInteraction::StaticClass()));
+ if(OutDialogue)*OutDialogue=M && M->IsDialogueOpen();
  return M && (M->IsDialogueOpen() || M->IsFinderMenuOpen());
 }
 void UForestIsometricPlayer::ZoomIn()
@@ -229,6 +232,7 @@ void UForestIsometricPlayer::ApplyTemplateView()
  Camera->SetActive(!First);
  // Standard TP_ThirdPerson centered follow camera and controller-driven boom.
  Boom->SetUsingAbsoluteRotation(Overhead);Boom->bUsePawnControlRotation=Third;
+ bFramingDialogue=false;DialogueBlend=0.f;
  Boom->TargetOffset=Overhead?FVector(0,0,70):FVector::ZeroVector;
  Boom->SocketOffset=FVector::ZeroVector;
  Boom->bDoCollisionTest=Third;Boom->ProbeSize=12.f;
@@ -350,7 +354,22 @@ void UForestIsometricPlayer::TickComponent(float DT,ELevelTick Type,FActorCompon
  Super::TickComponent(DT,Type,Fn);
  if(Minimap)Minimap->UpdateMap(DT);
  auto* C=Character.Get();auto* PC=Player.Get();if(!C || !PC || !Boom)return;
- const bool Open=MenuOpen();
+ bool Talking=false;
+ const bool Open=MenuOpen(&Talking);
+ Talking=Talking && ViewMode==EForestViewMode::Overhead && PC->GetViewTarget()==C;
+ if(Talking && !bFramingDialogue)
+ {
+  // Speakers stop to talk. Sample once so idle gestures cannot shake the camera.
+  // The finder also holds a road NPC, so IsInteracting alone is insufficient.
+  DialogueMidpoint=FVector::ZeroVector;
+  for(TActorIterator<AForestRoadAIController> It(GetWorld());It;++It)
+   if(const APawn* Npc=It->GetPawn();Npc && It->IsInteracting())
+   {
+    DialogueMidpoint=((Npc->GetActorLocation()-C->GetActorLocation())*.5).GetClampedToMaxSize(125.);
+    break;
+   }
+ }
+ bFramingDialogue=Talking;
  // Slate tracks the physical button across viewport capture/focus changes.
  // PlayerInput may flush its key state when the input mode changes mid-press.
  const bool RightHeld=FSlateApplication::IsInitialized()
@@ -429,7 +448,21 @@ void UForestIsometricPlayer::UpdateViewAndMovement(float DT,bool Blocked)
  }
  const float Yaw=CameraYaw+ObservationYaw;
  Boom->TargetArmLength=FMath::FInterpTo(Boom->TargetArmLength,CameraDistance,DT,8);
- Boom->SetWorldRotation(FRotator(CameraPitch+ObservationPitch,Yaw,0));
+ FRotator View(CameraPitch+ObservationPitch,Yaw,0);
+ if(bFramingDialogue || DialogueBlend>0.f)
+ {
+  // Raise the pair above the lower dialogue panel. Keep the user's observation
+  // angles intact and restore the original boom exactly when the blend ends.
+  DialogueBlend=FMath::FInterpConstantTo(DialogueBlend,bFramingDialogue?1.f:0.f,DT,4.f);
+  const float Weight=FMath::SmoothStep(0.f,1.f,DialogueBlend);
+  View.Pitch-=Weight*FMath::Clamp(View.Pitch+80.,0.,9.);
+  const FIntPoint Size=Viewport && Viewport->Viewport?Viewport->Viewport->GetSizeXY():FIntPoint::ZeroValue;
+  const float Aspect=Size.Y>0?FMath::Clamp(float(Size.X)/Size.Y,1.f,3.f):16.f/9.f;
+  const float HalfHeight=Boom->TargetArmLength*FMath::Tan(FMath::DegreesToRadians(Camera->FieldOfView*.5f))/Aspect;
+  const FVector Up=FRotationMatrix(View).GetUnitAxis(EAxis::Z);
+  Boom->TargetOffset=FMath::Lerp(FVector(0,0,70),DialogueMidpoint-Up*(HalfHeight*.32f),Weight);
+ }
+ Boom->SetWorldRotation(View);
  PC->SetControlRotation(FRotator(0,Yaw,0));
  if(!ActionBusy() && C->GetVelocity().SizeSquared2D()>9)
  {

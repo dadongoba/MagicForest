@@ -121,6 +121,9 @@ private:
  float ScanDelay=0,RoofDelay=0;
  int32 Day=0;
  bool bMenuWasOpen=false;
+ bool bFramingDialogue=false;
+ float DialogueBlend=0.f;
+ FVector DialogueMidpoint=FVector::ZeroVector;
  float ObservationYaw=0,ObservationPitch=0;
  float CameraIdleSeconds=0;
  double LastUserInteractionTime=0;
@@ -145,7 +148,7 @@ private:
  void TemplateJumpStart();
  void TemplateJumpEnd();
  void UpdateViewAndMovement(float DeltaTime,bool bBlocked);
- bool MenuOpen() const;
+ bool MenuOpen(bool* OutDialogue=nullptr) const;
  void UpdateOcclusion();
 };
 

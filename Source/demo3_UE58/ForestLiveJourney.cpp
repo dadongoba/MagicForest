@@ -10,6 +10,12 @@
 #include "ForestFrontEnd.h"
 #include "ForestHarvestMagic.h"
 #include "ForestLanguage.h"
+#include "ForestIsometricPlayer.h"
+#include "ForestDawnJournal.h"
+#include "Engine/GameViewportClient.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/AnimationAsset.h"
 #include "ForestNPCDialogueSubsystem.h"
 #include "ForestNPCInteraction.h"
 #include "ForestWorldOutcome.h"
@@ -47,7 +53,7 @@
 
 namespace ForestLive
 {
- enum class EPhase { Boot, Day, Draw, CloseDraw, Scout, Meet, Accept, Gather, Bag, Home, Bench,
+ enum class EPhase { Boot, Day, Draw, CloseDraw, Scout, Meet, Gesture, Accept, Gather, Reach, Pickup, Bag, Home, Bench,
                      Choose, Confirm, Seal, Settle, End, Exit };
 
  // A private, freshly created Windows user directory is mandatory. Never clean,
@@ -101,7 +107,11 @@ namespace ForestLive
   TWeakObjectPtr<ACameraActor> Observer;
   TMap<FString,FTransform> Cameras;
   int32 Angle=0;
-  int32 Held=0;
+  int32 Held=0,Turned=0,Land=0,Water=0;
+  bool SeenLand=false,SeenWater=false;
+  double PlacedAt=0.;
+  FVector Morning=FVector::ZeroVector;
+  TWeakObjectPtr<AForestElementResource> Target;
   struct FNeed {int32 For;EAlchemyElement Element;int32 Pip;};
   TArray<FNeed> Needs;
   void Log(const FString& Message)
@@ -119,9 +129,12 @@ namespace ForestLive
    auto R=MakeShared<FJsonObject>();
    R->SetBoolField(TEXT("finished"),Finished);R->SetBoolField(TEXT("passed"),Finished && Reason.IsEmpty() && ZonesOK);
    R->SetStringField(TEXT("reason"),Reason);
-   R->SetStringField(TEXT("scope"),TEXT("Standalone development session. Real map, pawn Backpack, actors, viewport, brew and settlement. Offline menu entry, direct positioning, simulated acceptance signal and swimming flag, target pips, accelerated clock. No keyboard, AI, online epilogue, archive or navigation test."));
+   R->SetStringField(TEXT("scope"),TEXT("Standalone development session. Real map, pawn Backpack, actors, viewport, brew and settlement. Offline menu entry, direct positioning, simulated acceptance signal, target pips, native player actions (reported separately from any direct collection), accelerated clock. No keyboard, AI, online epilogue, archive or navigation test."));
    R->SetNumberField(TEXT("day"),Day);R->SetNumberField(TEXT("deliveries"),Done);
    R->SetNumberField(TEXT("real_collections"),Actual);R->SetNumberField(TEXT("supplemental_grants"),Supplied);
+   R->SetNumberField(TEXT("land_actions"),Land);
+   R->SetNumberField(TEXT("swim_actions"),Water);
+   R->SetStringField(TEXT("language"),ForestLanguage::Current());
    R->SetNumberField(TEXT("spent_majors"),Majors);R->SetNumberField(TEXT("screenshots"),Shots);
    R->SetBoolField(TEXT("screenshots_enabled"),!NoShots);
    R->SetBoolField(TEXT("zone_checks_enabled"),FOREST_LIVE_HAS_ZONES!=0);
@@ -216,6 +229,14 @@ bool UForestJourneyValidation::TickLive(UWorld* W)
  {
   if(F->HasRun || A->GetDay()!=1 || A->IsCampaignCompleted() || Storage->Contains(TEXT("ForestDailyArcana"),0))
     return Fail(TEXT("refused existing journey"));
+  FString Language;
+  if(!FParse::Value(FCommandLine::Get(),TEXT("-culture="),Language))Language=TEXT("zh-Hans");
+  // The game owns a separate locale. Confirm only within the claimed test profile.
+  if(!FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(GGameUserSettingsIni),
+                              FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir())) ||
+     !ForestLanguage::Confirm(Language) || ForestLanguage::Current()!=Language)
+    return Fail(TEXT("isolated language setting"));
+  R.Log(TEXT("locale ")+Language);
   ForestLanguage::DismissInitialChoice();D->SetOfflineTestMode(true);
   Storage->RunId();F->HasRun=true;F->Resume();
   R.Move(EPhase::Day,TEXT("offline_start_skip_model_setup"),false,1.);
@@ -248,7 +269,8 @@ bool UForestJourneyValidation::TickLive(UWorld* W)
      A->Save->Day!=R.Day || A->Save->Brews.Num()!=R.Done || A->PendingResult())return Fail(TEXT("day reset"));
   R.Ids=A->RequiredCommissions(R.Day);
   if(R.Ids.Num()!=3 || A->GetMaxDailyDraws()!=3)return Fail(TEXT("unexpected daily rules"));
-  R.Index=0;R.Needs.Reset();R.HasMajor=false;
+  R.Index=0;R.Needs.Reset();R.HasMajor=false;R.SeenLand=false;R.SeenWater=false;
+  if(R.Day==1)R.Morning=P->GetActorLocation();
   for(auto& Keys:R.Keys)Keys.Reset();
   R.Environment(W,TEXT("start"));
   R.Log(FString::Printf(TEXT("cabin location %s, bottles %d, focus %s"),*P->GetActorLocation().ToString(),A->Bottles.Num(),*GetNameSafe(A->FindFocus())));
@@ -257,6 +279,12 @@ bool UForestJourneyValidation::TickLive(UWorld* W)
  case EPhase::Draw:
  {
   const int32 Before=A->GetTodayDrawCount();
+  if(!Before)
+  {
+   R.Log(TEXT("morning settled ")+P->GetActorLocation().ToString());
+   if(A->GetCabinPresence()!=1 || FVector::Dist(P->GetActorLocation(),R.Morning)>125.)
+     return Fail(TEXT("morning landing outside the cabin"));
+  }
   if(Before==3){R.Angle=0;R.Move(EPhase::Scout,TEXT("draws_complete"));break;}
   for(auto& Bottle:A->Bottles)
   {
@@ -329,7 +357,18 @@ bool UForestJourneyValidation::TickLive(UWorld* W)
   }
   if(!Manager->IsDialogueOpen()){R.Next=Now+.65;return true;}
   if(D->GetActiveNpcId()!=Who || !D->IsOfflineTestMode())return Fail(TEXT("wrong resident or online dialogue"));
-  R.Move(EPhase::Accept,FString::Printf(TEXT("npc_%d"),Id),true,.85);break;
+  R.Move(EPhase::Gesture,FString::Printf(TEXT("npc_%d"),Id),true,.54);break;
+ }
+ case EPhase::Gesture:
+ {
+  const int32 Id=R.Ids[R.Index];
+  if(!Manager || !Manager->IsDialogueOpen())return Fail(TEXT("conversation lost before gesture"));
+  for(TActorIterator<ACharacter> It(W);It;++It)if(*It!=P && Manager->PersonaId(*It)==Persona(Id))
+  {
+   auto* Node=It->GetMesh()?It->GetMesh()->GetSingleNodeInstance():nullptr;
+   R.Log(TEXT("greeting clip ")+GetNameSafe(Node?Node->GetCurrentAsset():nullptr));break;
+  }
+  R.Move(EPhase::Accept,FString::Printf(TEXT("talk_%d"),Id),R.Day==1,.67);break;
  }
  case EPhase::Accept:
  {
@@ -349,10 +388,12 @@ bool UForestJourneyValidation::TickLive(UWorld* W)
   if(!G->GetCommission(Id,C) || C.SlotCount!=R.Day+3)return Fail(TEXT("commission config"));
   // Day 1 and 2 deliberately underdose the forge. Wind recovers and water
   // changes independently. The game's own evaluation chooses the grades.
-  const double Ratio=(Id==1 || Id==2 || Id==8)?.5:Id==4?.70:1.;
+  // The second day's only Water 2 already went to Fawnia. Test oversupply
+  // with 4/1/4 on c8 instead. A first-day Wind 3 exercises recovery on day 3.
+  const double Ratio=(Id==1 || Id==2)?.5:Id==4?.60:Id==8?4./3.:1.;
   auto Need=[&](EAlchemyElement E,int32 Value)
   {
-   if(Value>0)R.Needs.Add({R.Index,E,FMath::Max(1,FMath::RoundToInt(Value*Ratio))});
+   if(Value>0)R.Needs.Add({R.Index,E,FMath::Max(1,int32(FMath::RoundToInt(Value*Ratio)))});
   };
   Need(EAlchemyElement::Fire,C.Target.Fire);Need(EAlchemyElement::Wind,C.Target.Wind);Need(EAlchemyElement::Water,C.Target.Water);
   const bool Last=++R.Index==3;
@@ -364,32 +405,59 @@ bool UForestJourneyValidation::TickLive(UWorld* W)
   if(Manager && Manager->IsDialogueOpen())Manager->FinishInteraction();
   H->DismissNotice();
   const auto Need=R.Needs[R.Index];
-  const auto Before=A->ReadBag();
+  R.Before=A->ReadBag();
   if(Need.Pip<1 || Need.Pip>10 || !H->HasBagSpace())return Fail(TEXT("invalid required pip or full backpack"));
-  UStaticMeshComponent* Source=nullptr;
-  bool Collected=false;
   for(TActorIterator<AForestElementResource> It(W);It;++It)
   {
    auto* Site=*It;
    if(Site->ValueDay!=R.Day || !Site->bZoneAvailable || Site->bCollected || Site->Element!=Need.Element ||
-      !Site->Mesh || !Site->Mesh->GetStaticMesh() || Site->IsHidden())continue;
-   Source=Site->Mesh.Get();
-   if(Site->PipValue!=Need.Pip)continue;
+      Site->PipValue!=Need.Pip || !Site->Mesh || !Site->Mesh->GetStaticMesh() || Site->IsHidden())continue;
    for(int32 N=0;N<8;++N)
    {
-    if(!Place(Site->RestLocation,100.,98.,N) || !Regions->CanHarvestResource(P,Site->bWaterShell,Site))continue;
-    if(!Regions->CollectResource(P,Site->bWaterShell,Site) || !Site->bCollected || !Site->IsHidden() ||
-       Regions->CanHarvestResource(P,Site->bWaterShell,Site))return Fail(TEXT("collect or repeat protection"));
-    ++R.Actual;Collected=true;break;
+    if(!Place(Site->RestLocation,100.,Site->bWaterShell?15.:98.,N) ||
+       !Regions->CanHarvestResource(P,Site->bWaterShell,Site))continue;
+    R.Target=Site;R.PlacedAt=Now;
+    R.Move(EPhase::Reach,TEXT("approach ")+Site->ResourceId,false,.34);
+    return true;
    }
-   if(Collected)break;
   }
-  if(!Source)return Fail(TEXT("no real mesh for required element"));
-  if(!Collected)
+  return Fail(FString::Printf(TEXT("no reachable real item for c%d e%d p%d"),R.Ids[Need.For],int32(Need.Element),Need.Pip));
+ }
+ case EPhase::Reach:
+ {
+  auto* Site=R.Target.Get();auto* View=P->FindComponentByClass<UForestIsometricPlayer>();
+  if(!Site || !View)return Fail(TEXT("no gathering component or site"));
+  auto* Viewport=W->GetGameViewport()->Viewport;
+  if(Viewport && Viewport->HasFocus() && View->bSwimming==Site->bWaterShell && View->BeginGather(Site))
   {
-   if(!H->GrantRegionalMaterial(Need.Element,Need.Pip,Source))return Fail(TEXT("supplemental material grant"));
-   ++R.Supplied;
+   bool& Seen=Site->bWaterShell?R.SeenWater:R.SeenLand;
+   R.Move(EPhase::Pickup,Site->bWaterShell?TEXT("swim_highlight"):TEXT("land_highlight"),!Seen,.02);
+   Seen=true;
   }
+  else if(Now-R.PlacedAt>1.6)
+  {
+   // Still require the real resource, reach, sight and bag. Mark any action
+   // coverage gap explicitly, so a focus loss cannot count as an animation.
+   if(!Regions->CollectResource(P,Site->bWaterShell,Site))return Fail(TEXT("no reachable source after approach"));
+   R.Move(EPhase::Pickup,TEXT("direct_collection_without_action"));
+  }
+  return true;
+ }
+ case EPhase::Pickup:
+ {
+  auto* Site=R.Target.Get();auto* View=P->FindComponentByClass<UForestIsometricPlayer>();
+  if(!Site || !View)return Fail(TEXT("lost original pickup target"));
+  if(View->bGathering)return true;
+  if(!Site->bCollected || !Site->IsHidden() || Regions->CanHarvestResource(P,Site->bWaterShell,Site))
+    return Fail(TEXT("collect or repeat protection"));
+  const bool Action=R.Last!=TEXT("direct_collection_without_action");
+  if(Action)
+  {
+   if(Site->bWaterShell){if(!View->bSwimming)return Fail(TEXT("stood up while gathering a shell"));++R.Water;}
+   else ++R.Land;
+  }
+  ++R.Actual;
+  const auto Need=R.Needs[R.Index];const auto& Before=R.Before;
   FString Key;
   const auto After=A->ReadBag();
   for(const auto& Pair:After)if(Pair.Value>Before.FindRef(Pair.Key))
@@ -404,7 +472,7 @@ bool UForestJourneyValidation::TickLive(UWorld* W)
   const bool First=R.Index==0;
   ++R.Index;
   R.Move(R.Index==R.Needs.Num()?EPhase::Bag:EPhase::Gather,
-     FString::Printf(TEXT("%s_c%d_e%d_p%d"),Collected?TEXT("collected"):TEXT("supplement"),R.Ids[Need.For],int32(Need.Element),Need.Pip),First,.45);
+     FString::Printf(TEXT("%s_c%d_e%d_p%d"),TEXT("collected"),R.Ids[Need.For],int32(Need.Element),Need.Pip),First,.45);
   break;
  }
  case EPhase::Bag:
@@ -500,7 +568,7 @@ bool UForestJourneyValidation::TickLive(UWorld* W)
      Held.ContainsByPredicate([&](const auto& Card){return Card.InstanceId==R.MajorId;}))
    return Fail(TEXT("incorrect inventory or daily card charge"));
   if(!R.MajorId.IsEmpty()){R.HasMajor=true;++R.Majors;}
-  R.Move(EPhase::Settle,FString::Printf(TEXT("receipt_c%d"),R.Ids[R.Index]),true,.8);break;
+  R.Turned=0;R.Move(EPhase::Settle,FString::Printf(TEXT("receipt_c%d"),R.Ids[R.Index]),true,.8);break;
  }
  case EPhase::Settle:
  {
@@ -510,7 +578,23 @@ bool UForestJourneyValidation::TickLive(UWorld* W)
   const bool Last=R.Index==2,Final=Last && R.Day==3;
   if(A->IsDayResolved(R.Day)!=Last)return Fail(TEXT("day completion gate"));
   const FString Receipt=Result->ReceiptId;
-  A->FinishResult();
+  if(Last)
+  {
+   auto Book=A->Workbench->DawnJournal;
+   if(!Book || !Book->GetVisibility().IsVisible() || Book->Records.Num()!=3 ||
+      Book->Index!=R.Turned || Book->Records[Book->Index].CommissionId!=R.Ids[R.Turned])
+     return Fail(TEXT("dawn book page mismatch"));
+   if(R.Turned<2)
+   {
+    if(!Book->HandleKey(FKeyEvent(EKeys::Right,FModifierKeysState(),0,false,0,0)))return Fail(TEXT("page key rejected"));
+    if(Book->Index==R.Turned){R.Next=Now+.12;return true;}
+    ++R.Turned;
+    R.Move(EPhase::Settle,FString::Printf(TEXT("journal_c%d"),R.Ids[R.Turned]),true,.45);
+    break;
+   }
+   Book->Move(1);
+  }
+  else A->FinishResult();
   const auto* Restored=Cast<UForestAlchemySave>(Storage->Restore(TEXT("ForestDailyArcana"),0));
   const int32 After=R.Day+(Last && !Final?1:0);
   if(!Restored || Restored->Brews.Num()!=R.Done+1 || Restored->Brews.Last().ReceiptId!=Receipt ||
@@ -529,7 +613,7 @@ bool UForestJourneyValidation::TickLive(UWorld* W)
  case EPhase::End:
  {
   const auto Ending=ForestEnding::Calculate(A->GetBrewRecords(),A->GetDay());
-  if(R.Done!=9 || R.Actual<1 || R.Majors<1 || !A->IsWorkbenchOpen() || !A->IsCampaignCompleted() ||
+  if(R.Done!=9 || R.Actual!=20 || R.Supplied!=0 || R.Majors<1 || !A->IsWorkbenchOpen() || !A->IsCampaignCompleted() ||
      Ending.LastDay!=3 || Ending.Early || Ending.Terminated || Ending.Completed+Ending.Deviated!=9 ||
      !A->RequiredCommissions(4).IsEmpty() || A->IsEpiloguePending() || !A->CompletedEpilogues(false).IsEmpty() ||
      !A->CompletedEpilogues(true).IsEmpty() || IFileManager::Get().DirectoryExists(*(FPaths::ProjectSavedDir()/TEXT("SaveGames"))))

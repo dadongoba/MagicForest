@@ -31,6 +31,8 @@
 #include "Engine/Level.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerStart.h"
 #include "Kismet/GameplayStatics.h"
@@ -150,7 +152,14 @@ void UForestAlchemy::ApplyBottleState(FBottle& Bottle,bool bClaimed)
 }
 void UForestAlchemy::StartInCabin()
 {
+ auto* World=GetWorld();
+ if(!World || World->IsPaused() || !UForestFrontEnd::Playing(this) || (!bNeedsCabinSpawn && bCabinSpawnReady))return;
  auto* PC=Player.Get();APawn* Pawn=PC?PC->GetPawn():nullptr;if(!Pawn)return;APlayerStart* Start=nullptr;
+ const bool MainMap=World->GetMapName().Contains(TEXT("DemoMap"));
+ // The persistent PlayerStart exists before the streamed cabin. Neither it
+ // nor a successful teleport into empty space proves the house has loaded.
+ if(MainMap && (!Pawn->FindComponentByClass<UForestIsometricPlayer>() ||
+    !Bottles.ContainsByPredicate([](const FBottle& B){return B.Actor.IsValid() && B.Mesh.IsValid() && B.Mesh->IsRegistered();})))return;
  for(TActorIterator<APlayerStart> It(GetWorld());It;++It)
  {
   if(It->ActorHasTag(TEXT("Forest.CabinSpawn"))){Start=*It;break;}
@@ -187,16 +196,29 @@ void UForestAlchemy::StartInCabin()
     if(!Bottles.ContainsByPredicate([&](const FBottle& B){return B.Actor.IsValid() && B.Actor->GetLevel()==It->GetLevel();}))continue;
     Aisle=*It;break;
    }
+   if(MainMap && !Aisle)return; // retry once the indoor marker is available
   }
  }
- const auto Teleport=[Pawn](APlayerStart* Marker){
-  return Pawn->TeleportTo(Marker->GetActorLocation(),FRotator(0,Marker->GetActorRotation().Yaw,0),false,false);
- };
- if(Aisle && Teleport(Aisle))Start=Aisle;
- else if(!Teleport(Start))return;
- const FRotator Facing(0,Start->GetActorRotation().Yaw,0);
+ if(Aisle)Start=Aisle;
+ const FVector Destination=Start->GetActorLocation();
+ auto* Character=Cast<ACharacter>(Pawn);
+ auto* Movement=Character?Character->GetCharacterMovement():nullptr;
+ if(MainMap)
  {
+  // Test the support at the destination, not the pawn's current floor.
+  // The landscape below the cottage is several metres too low to count.
+  FHitResult Floor;
+  FCollisionQueryParams Query(SCENE_QUERY_STAT(ForestCabinLanding),false,Pawn);
+  if(!Movement || !World->LineTraceSingleByChannel(Floor,Destination,Destination-FVector(0,0,180),ECC_Pawn,Query) ||
+     !Movement->IsWalkable(Floor))return;
+ }
+ const FRotator Facing(0,Start->GetActorRotation().Yaw,0);
+ if(Pawn->TeleportTo(Destination,Facing,false,false))
+ {
+  if(Movement)Movement->StopMovementImmediately();
   PC->StopMovement();PC->SetControlRotation(Facing);bNeedsCabinSpawn=false;bCabinSpawnReady=true;CabinPresence.Reset(1);CabinProbeAfter=GetWorld()->GetTimeSeconds()+.5;
+  SpawnTime=0.f;
+  UE_LOG(LogTemp,Log,TEXT("Forest cabin landed day=%d marker=%s target=%s pawn=%s bottles=%d"),GetDay(),*Start->GetName(),*Destination.ToString(),*Pawn->GetActorLocation().ToString(),Bottles.Num());
   CabinFloors.Reset();
   for(TActorIterator<AActor> It(GetWorld());It;++It){TArray<UStaticMeshComponent*> Components;It->GetComponents(Components);for(auto* M:Components)if(M->GetStaticMesh())
   {const FString Path=M->GetStaticMesh()->GetPathName();if(Path.Contains(TEXT("Witch_House")) && (Path.Contains(TEXT("Floor"),ESearchCase::IgnoreCase)||Path.Contains(TEXT("Platform"),ESearchCase::IgnoreCase)))CabinFloors.Add(M);}}
@@ -386,7 +408,15 @@ void UForestAlchemy::Tick(float DT)
  }
  if(IsCampaignCompleted() && !bEpilogueAttempted && !PendingResult())StartEpilogue();
  if(IsCampaignCompleted()){Focus.Reset();if(Notice)Notice->SetVisibility(ESlateVisibility::Collapsed);if(!IsWorkbenchOpen())OpenWorkbench();return;}
- if(!SyncDay())return;ScanTime+=DT;SpawnTime+=DT;if(ScanTime>=.75f){ScanTime=0;Discover();}if(bNeedsCabinSpawn && SpawnTime>=.5f){SpawnTime=0;StartInCabin();}
+ if(!SyncDay())return;
+ ScanTime+=DT;if(ScanTime>=.75f){ScanTime=0;Discover();}
+ // Try immediately on entry/day change. Retry only while the same request is
+ // pending. Closing a menu or walking away never arms another teleport.
+ if(bNeedsCabinSpawn)
+ {
+  SpawnTime-=DT;
+  if(SpawnTime<=0.f){SpawnTime=.2f;StartInCabin();}
+ }
  Focus=FindFocus();
  if(Input && Input->KeyBindings.Num())Input->KeyBindings[0].bConsumeInput=Focus.IsValid();
  if(Notice && Notice->Text.IsValid())

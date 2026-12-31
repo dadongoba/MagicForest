@@ -15,6 +15,9 @@ public:
  bool HandleKey(const FKeyEvent& Key);
  virtual void Tick(const FGeometry& Geometry,double Time,float Delta) override;
 private:
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+ friend class UForestJourneyValidation;
+#endif
  TWeakObjectPtr<UForestAlchemy> Owner;
  TArray<FForestBrewRecord> Records;
  FString ReceiptKey,PageSource,Error;
