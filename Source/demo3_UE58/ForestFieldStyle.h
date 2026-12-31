@@ -1,9 +1,11 @@
 #pragma once
 #include "ForestWorkbenchStyle.h"
+#include "ForestLanguage.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
+#include "Styling/SlateTypes.h"
 #include "Widgets/SLeafWidget.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBox.h"
@@ -21,6 +23,33 @@ namespace ForestField
  {
   return SNew(STextBlock).Font(Font(Px)).ColorAndOpacity(Tint).Text(FText::FromString(Value))
    .ShadowOffset(FVector2D(1,1)).ShadowColorAndOpacity(Shadow);
+ }
+ // Conversation and gathering widgets stay mounted while the language changes.
+ // Keep both immutable captions and select the active one at display time.
+ inline TAttribute<FText> LiveText(const TCHAR* Chinese,const TCHAR* English)
+ {
+  return TAttribute<FText>::CreateLambda([Zh=FText::FromString(Chinese),En=FText::FromString(English)](){
+   return ForestLanguage::IsEnglish()?En:Zh;
+  });
+ }
+ inline TSharedRef<STextBlock> LiveLabel(int32 Px,const FLinearColor& Tint,const TCHAR* Chinese,const TCHAR* English)
+ {
+  auto Label=Type(Px,Tint);
+  Label->SetText(LiveText(Chinese,English));
+  return Label;
+ }
+ // The default edge shadows render as opaque white strips in offscreen Slate.
+ // Keep the scrollbar and the explicit read-on cue.
+ inline const FScrollBoxStyle& ReadingScrollStyle()
+ {
+  static const FScrollBoxStyle Style=[](){
+   auto S=FCoreStyle::Get().GetWidgetStyle<FScrollBoxStyle>(TEXT("ScrollBox"));
+   const auto& None=*FCoreStyle::Get().GetBrush(TEXT("NoBrush"));
+   S.SetTopShadowBrush(None);S.SetBottomShadowBrush(None);
+   S.SetLeftShadowBrush(None);S.SetRightShadowBrush(None);
+   return S;
+  }();
+  return Style;
  }
  inline TSharedRef<SWidget> Rule()
  {

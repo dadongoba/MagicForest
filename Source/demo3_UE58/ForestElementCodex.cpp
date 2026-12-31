@@ -45,6 +45,8 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "ForestFieldStyle.h"
+#include "ForestDisplayText.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Images/SImage.h"
@@ -168,7 +170,7 @@ namespace ElementBook
  }
  TSharedRef<STextBlock> Print(const FString& Label,int32 Size,FLinearColor Tint=Ink)
  {
-  return SNew(STextBlock).Text(FText::FromString(Label)).Font(ForestWorkbenchStyle::Font(Size))
+  return SNew(STextBlock).Text(FText::FromString(ForestDisplayText::Format(Label,ForestDisplayText::ELayout::Book))).Font(ForestWorkbenchStyle::Font(Size))
    .ColorAndOpacity(Tint).LineHeightPercentage(1.17f).AutoWrapText(true)
    .WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping);
  }
@@ -288,9 +290,9 @@ namespace ElementBook
   auto Spread=SNew(SHorizontalBox);
   const float Gutter=Short?30.f:48.f;
   if(!Single || ShowList)
-   Spread->AddSlot().FillWidth(1).Padding(0,0,Single?0:Gutter,0)[SNew(SScrollBox)+SScrollBox::Slot()[Left]];
+   Spread->AddSlot().FillWidth(1).Padding(0,0,Single?0:Gutter,0)[SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle())+SScrollBox::Slot()[Left]];
   if(!Single || !ShowList)
-   Spread->AddSlot().FillWidth(1).Padding(Single?0:Gutter,0,0,0)[SNew(SScrollBox)+SScrollBox::Slot()[Right]];
+   Spread->AddSlot().FillWidth(1).Padding(Single?0:Gutter,0,0,0)[SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle())+SScrollBox::Slot()[Right]];
   const float Outer=Narrow?48.f:Single?105.f:Short?100.f:150.f;
   Body.AddSlot().FillHeight(1).Padding(Single?Outer*.55f:Outer,Short?76:98,Outer,0)[Spread];
   Body.AddSlot().AutoHeight().Padding(Single?Outer*.55f:Outer,7,Outer,Short?98:138)
@@ -630,7 +632,7 @@ void UForestTaskJournalWidget::Refresh()
   Right->AddSlot().AutoHeight()[Rule()];
   Right->AddSlot().AutoHeight().Padding(0,16)[Print(A->CommissionNote(EntryId),bShort?20:23)];
   if(PageDay==1 && A->GetDay()==1 && A->GetBrewRecords().IsEmpty())
-   Left->AddSlot().AutoHeight().Padding(0,16)[Print(Pick(TEXT("再问到的线索会记在这里。翻开魔法书对照药性，天黑后回小屋调药。"),TEXT("New clues will appear here. Check the spellbook for effects and brew in the cabin after dark.")),18,Brass)];
+   Left->AddSlot().AutoHeight().Padding(bSinglePage?0:30,12,6,0)[Print(Pick(TEXT("再问到的线索会记在这里。翻开魔法书对照药性，天黑后回小屋调药。"),TEXT("New clues will appear here. Check the spellbook for effects and brew in the cabin after dark.")),18,Brass)];
  }
  auto Foot=SNew(SHorizontalBox);
  if(Entries.Num()>1)Foot->AddSlot().AutoWidth()[Link(Pick(TEXT("上一份"),TEXT("Prev")),FOnClicked::CreateLambda([this](){Turn(-1);return FReply::Handled();}),false,-1)];

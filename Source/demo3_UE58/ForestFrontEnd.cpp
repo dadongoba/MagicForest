@@ -43,6 +43,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "ForestFieldStyle.h"
 #include "Widgets/Text/STextBlock.h"
 namespace ForestTitle
 {
@@ -242,7 +243,7 @@ namespace ForestTitle
  }
  TSharedRef<SWidget> Scroll(TSharedRef<SWidget> Child)
  {
-  return SNew(SScrollBox).ScrollBarThickness(FVector2D(4,4))
+  return SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle()).ScrollBarThickness(FVector2D(4,4))
    +SScrollBox::Slot().Padding(0,0,4,0)[Child];
  }
 
@@ -408,10 +409,14 @@ void UForestFrontEndWidget::BuildLanguage()
  }
  Choices->AddSlot().AutoHeight().Padding(0,14,0,0)[Status(TAttribute<FString>::CreateLambda([this](){return Message;}))];
  auto Confirm=FOnClicked::CreateLambda([this](){
+  const bool ChangingLanguage=PendingLanguage!=ForestLanguage::Current();
   if(!ForestLanguage::Confirm(PendingLanguage))
   {
    Message=L(TEXT("语言设置保存失败。"),TEXT("Could not save language."));return FReply::Handled();
   }
+  // An idle ending book has no incoming callback to refresh it after a language switch.
+  if(ChangingLanguage && GetWorld())
+   if(auto* A=GetWorld()->GetSubsystem<UForestAlchemy>();A && A->IsCampaignCompleted() && !A->IsEpiloguePending())A->RefreshUI();
   const bool Start=StartAfterLanguage;
   Back();
   if(Start&&Owner.IsValid())Owner->Start();

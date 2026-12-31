@@ -27,6 +27,14 @@ namespace ForestZonePolicy
   if(Maximum>=0 && Ordinal>=Maximum)return false;
   return Scale>=1 || double(Hash)/4294967296.0<Scale;
  }
+ // Settlement percentages apply to the ordinary sites in one sector. Count a
+ // harvested site in its original slot and round half a site towards the player.
+ inline int ReceiptQuota(int OrdinarySites,bool HarvestEnabled,double Scale)
+ {
+  if(OrdinarySites<=0 || !HarvestEnabled || !std::isfinite(Scale) || Scale<=0)return 0;
+  if(Scale>=1)return OrdinarySites;
+  return static_cast<int>(std::round(OrdinarySites*Scale));
+ }
  struct Presentation {bool Hidden,Collision,Tick;};
  inline Presentation ResourcePresentation(bool Collected,bool Available,bool HideUnavailable,bool Water)
  {

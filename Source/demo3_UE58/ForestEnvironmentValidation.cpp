@@ -7,6 +7,7 @@
 #endif
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "ForestWorldZones.h"
+#include "ForestRecordedSites.inl"
 #include "ForestGroundPattern.h"
 #include "ForestWorldOutcome.h"
 #include "ForestZonePolicy.h"
@@ -98,6 +99,117 @@ FString UForestEnvironmentValidation::RunChecks()
  {
   FString Config;FFileHelper::LoadFileToString(Config,*(FPaths::ProjectConfigDir()/TEXT("ForestZones.json")));
   C.Check(TEXT("Production preset table parses"),FJsonObjectConverter::JsonObjectStringToUStruct(Config,&Z->Layout,0,0));
+  // Historical placement with real, meshless resource actors. Use the config
+  // before the small atlas fixture below changes its radii and home position.
+  {
+   using namespace ForestRecordedSites;
+   const FString Roots[]={TEXT("fire"),TEXT("wind"),TEXT("water")};
+   const FString Anchors[]={TEXT("SM_RuneStone_01_WIP4"),TEXT("SM_RuneStone_01_WIP_2"),TEXT("SM_RuneStone_01_WIP5")};
+   const float Radii[]={R->FireRadius,R->WindRadius,R->WaterRadius};
+   const EAlchemyElement Elements[]={EAlchemyElement::Fire,EAlchemyElement::Wind,EAlchemyElement::Water};
+   Z->bLoaded=true;Z->Save=nullptr;Z->Zones.Reset();Z->Layout.Controls.Reset();Z->BeginResourceDay(1);
+   FForestWorldZone Cabin;Cabin.ZoneId=TEXT("home_safe");Cabin.Center=Z->Layout.HomeCenter;Cabin.bProtected=true;Z->Zones.Add(Cabin);
+   for(int32 Region=0;Region<3;++Region)for(int32 Part=0;Part<3;++Part)
+   {
+    FForestWorldZone Zone;
+    Zone.ZoneId=FName(*(Roots[Region]+(Part==0?TEXT("_entry_safe"):Part==1?TEXT("_gather_a"):TEXT("_gather_b"))));
+    Zone.Center=Centers[Region];Zone.EntryDirection=FVector2D(Z->Layout.HomeCenter-Zone.Center).GetSafeNormal();
+    Zone.ProductionAnchorId=Anchors[Region];Zone.ProductionRadius=Radii[Region];Zone.bProtected=Part==0;
+    Z->Zones.Add(Zone);
+   }
+   TArray<AForestElementResource*> Actors;
+   bool Membership=Z->Locate(Cabin.Center)==Cabin.ZoneId;
+   for(const auto& Site:Sites)
+   {
+    auto* Item=W->SpawnActor<AForestElementResource>();if(!Item){Membership=false;break;}
+    Actors.Add(Item);
+    const FString& Anchor=Anchors[Site.Region];
+    Item->Element=Elements[Site.Region];Item->bWaterShell=Site.Region==2;
+    Item->RestLocation=Site.Position;Item->SetActorLocation(Site.Position);Item->SetActorTickEnabled(Item->bWaterShell);
+    Item->ResourceId=Anchor+FString::Printf(TEXT(":%d"),Site.Ordinal);
+    Z->RegisterResource(Item,Anchor,Site.Ordinal);
+    Membership&=Item->ZoneId==Z->Zones[1+3*Site.Region+Site.Part].ZoneId && Item->bZoneReserve==(Site.Ordinal==0);
+   }
+   for(const auto& Anchor:Anchors)Z->FinishResourceRegion(Anchor);
+   C.Check(TEXT("96 recorded sites: registration, home, three anchors, exact entry/A/B membership and reserves"),
+    Membership && Actors.Num()==96 && Z->Resources.Num()==96 && Z->Growing.IsEmpty());
+
+   // Independent baseline from replay.txt, in fire / wind / water order.
+   const int32 Expected[2][4][9]={
+    {{10,11,15,8,6,22,7,5,12},{10,8,15,8,6,22,7,4,12},{10,4,15,8,4,22,7,4,12},{10,4,13,8,3,17,7,2,10}},
+    {{10,11,15,8,6,22,7,5,12},{10,9,15,8,5,22,7,4,12},{10,7,15,8,4,22,7,3,12},{10,4,13,8,2,19,7,2,10}}};
+   const int32 Doses[]={6,8,9,0};
+   for(int32 Receipt=0;Receipt<2;++Receipt)
+   for(const TCHAR* Look:{TEXT("weakened"),TEXT("inactive"),TEXT("disturbed")})
+   {
+    TSet<AForestElementResource*> Lost;
+    for(int32 State=0;State<4;++State)
+    {
+     FAlchemyEvaluationResult Brew;Brew.bValid=true;Brew.Target.Fire=6;Brew.Actual.Fire=Doses[State];
+     Brew.Projection=Doses[State];Brew.DoseRatio=Doses[State]/6.f;Brew.Cosine=1;
+     if(!Doses[State])Brew.VerdictCode=TEXT("empty_bottle");
+     FForestWorldOutcome O;
+     bool OK=ForestOutcome::Build(1,Brew,0,O) && O.NextState==State;
+     Z->Layout.Controls.Reset();
+     for(int32 I=1;I<10;++I)
+     {
+      FForestZoneControlRow Row;Row.ZoneId=Z->Zones[I].ZoneId;Row.bEnabled=true;Row.TargetDay=1;
+      const bool Secondary=I%3==0;
+      const int32 Severity=ForestOutcomePolicy::SectorSeverity(O.NextState,Secondary);
+      if(Severity)Row.State.MapStateId=FName(*FString::Printf(TEXT("%s_s%d"),Look,Severity));
+      Row.State.ResourceAvailabilityScale=Secondary?O.AvailabilityB:O.AvailabilityA;
+      if(Receipt)Row.State.SourceReceiptId=TEXT("historical-layout-check");
+      // Deliberately hostile controls on all entries exercise protection.
+      if(Z->Zones[I].bProtected){Row.State.bHarvestEnabled=false;Row.State.ResourceAvailabilityScale=0;Row.State.MaxAvailableResources=0;}
+      Z->Layout.Controls.Add(Row);
+     }
+     Z->ApplyResources();
+     int32 Counts[9]={};
+     for(int32 I=0;I<Actors.Num();++I)
+     {
+      auto* Item=Actors[I];const auto& Site=Sites[I];const bool Free=Item->bZoneAvailable;
+      Counts[3*Site.Region+Site.Part]+=Free;
+      OK&=(!Item->bZoneReserve && Site.Part!=0) || Free;
+      OK&=!Item->IsHidden() && Item->GetActorEnableCollision()==Free && Item->IsActorTickEnabled()==(Free && Item->bWaterShell);
+      OK&=Item->GetActorScale3D().Equals(FVector::OneVector)==Free;
+      if(Free)OK&=!Lost.Contains(Item);else Lost.Add(Item);
+     }
+     FString Summary=FString::Printf(TEXT("%s state=%d"),Receipt?TEXT("receipt"):TEXT("manual"),State);
+     for(int32 I=0;I<9;++I)OK&=Counts[I]==Expected[Receipt][State][I];
+     for(int32 I=0;I<9;I+=3)Summary+=FString::Printf(TEXT("  %s %d+%d+%d=%d"),*Roots[I/3],Counts[I],Counts[I+1],Counts[I+2],Counts[I]+Counts[I+1]+Counts[I+2]);
+     C.Check(Summary+TEXT("  ")+Look,OK);
+
+     // Mirror the collection flags without granting items or writing a save.
+     for(auto* Item:Actors)if(Item->bZoneAvailable && Item->ZoneOrdinal%2)
+     {
+      Item->bCollected=true;Item->SetActorHiddenInGame(true);Item->SetActorEnableCollision(false);Item->SetActorTickEnabled(false);
+     }
+     for(int32 I=0;I<Z->Resources.Num()/2;++I)Z->Resources.Swap(I,Z->Resources.Num()-1-I);
+     Z->ApplyResources();
+     bool Stable=true;
+     for(auto* Item:Actors)
+     {
+      const bool Usable=!Lost.Contains(Item) && !Item->bCollected;
+      Stable&=Item->bZoneAvailable==!Lost.Contains(Item) && Item->GetActorEnableCollision()==Usable &&
+       Item->IsHidden()==Item->bCollected && Item->IsActorTickEnabled()==(Usable && Item->bWaterShell);
+     }
+     Z->Layout.Controls.Reset();Z->ApplyResources();
+     int32 UsableCount=0,CollectedCount=0;
+     for(auto* Item:Actors)
+     {
+      UsableCount+=Item->GetActorEnableCollision();CollectedCount+=Item->bCollected;
+      Stable&=Item->bZoneAvailable && Item->GetActorScale3D().Equals(FVector::OneVector) &&
+       Item->GetActorRotation().IsNearlyZero() && Item->IsHidden()==Item->bCollected &&
+       Item->GetActorEnableCollision()!=Item->bCollected && Item->IsActorTickEnabled()==(Item->bWaterShell && !Item->bCollected);
+      Item->bCollected=false;Item->SetActorHiddenInGame(false);Item->SetActorEnableCollision(true);Item->SetActorTickEnabled(Item->bWaterShell);
+     }
+     C.Check(FString::Printf(TEXT("96 sites %s %s %d: reversed order and recovery, %d usable + %d collected"),
+      Receipt?TEXT("receipt"):TEXT("manual"),Look,State,UsableCount,CollectedCount),Stable && CollectedCount>0 && UsableCount+CollectedCount==96);
+    }
+   }
+   Z->BeginResourceDay(1);Z->Zones.Reset();
+   for(auto* Item:Actors)Item->Destroy();
+  }
   Z->Layout.Controls.Reset();Z->Layout.PolygonOverrides.Reset();Z->Layout.HomeCenter=FVector::ZeroVector;Z->Layout.HomeProtectionRadius=200;Z->Save=nullptr;
   Z->Zones.Reset();R->FireRadius=800;R->WaterRadius=800;
   FForestWorldZone Home;Home.ZoneId=TEXT("home_safe");Home.bProtected=true;Z->Zones.Add(Home);
@@ -241,6 +353,42 @@ FString UForestEnvironmentValidation::RunChecks()
    }
    T->GetPlatformData()->Mips[0].BulkData.Unlock();
    C.Check(Look+TEXT(" plant channel, mushroom/shell visibility, protection, rank and quota"),Correct);
+  }
+  // Each fixture has four ordinary A sites, a reserve inside A, and one entry.
+  // Exercise the real receipt path separately from the manual .5 filter above.
+  TSet<AForestElementResource*> Lost;
+  for(const int32 Fire:{6,8,9,0})
+  {
+   FAlchemyEvaluationResult Brew;Brew.bValid=true;Brew.Target.Fire=6;Brew.Actual.Fire=Fire;
+   Brew.Projection=Fire;Brew.DoseRatio=Fire/6.f;Brew.Cosine=1;
+   if(!Fire)Brew.VerdictCode=TEXT("empty_bottle");
+   FForestWorldOutcome O;
+   if(!ForestOutcome::Build(1,Brew,0,O)){C.Check(TEXT("Receipt fixture builds"),false);break;}
+   Z->Layout.Controls.Reset();
+   for(const TCHAR* Zone:{TEXT("fire_gather_a"),TEXT("water_gather_a")})
+   {
+    FForestZoneControlRow Row;Row.ZoneId=Zone;Row.TargetDay=1;Row.bEnabled=true;
+    Row.State.SourceReceiptId=TEXT("quota-check");Row.State.ResourceAvailabilityScale=O.AvailabilityA;
+    if(O.NextState)Row.State.MapStateId=FName(*FString::Printf(TEXT("%s_s%d"),*O.Visual.ToString(),O.NextState));
+    Z->Layout.Controls.Add(Row);
+   }
+   Z->ApplyResources();
+   bool Correct=true;
+   for(int32 Region=0;Region<2;++Region)
+   {
+    int32 Available=0;
+    for(int32 I=0;I<6;++I)
+    {
+     auto* Item=TestResources[Region*6+I];
+     Available+=Item->bZoneAvailable;
+     Correct&=Item->GetActorEnableCollision()==Item->bZoneAvailable && !Item->IsHidden();
+     if(I==0 || I==5)Correct&=Item->bZoneAvailable;
+     if(Item->bZoneAvailable)Correct&=!Lost.Contains(Item);
+     else Lost.Add(Item);
+    }
+    Correct&=Available==(Fire==6?6:Fire==8?5:4);
+   }
+   C.Check(FString::Printf(TEXT("Receipt fire %d/6: ordinary quota, nested damage and protected sites"),Fire),Correct);
   }
   TestResources[2]->bCollected=true;TestResources[2]->SetActorHiddenInGame(true);TestResources[2]->SetActorEnableCollision(false);
   Z->Layout.Controls.Reset();Z->ApplyResources();Z->ApplyEnvironment();
@@ -432,9 +580,16 @@ FString UForestEnvironmentValidation::RenderChecks()
    const double A=I*2.399963,R=54+13*(I%5);
    Bed->AddInstance(FTransform(FRotator(0,33*I,0),FVector(R*FMath::Cos(A),R*FMath::Sin(A),0),FVector(.48)));
   }
-  for(int32 WaterCase=0;WaterCase<=1;++WaterCase)
+  const TCHAR* Assets[]={
+   TEXT("/Game/Biomes/PNB_Enchanted_Forest/Models/Environment/SM_Env_Mushroom_01"),
+   TEXT("/Game/Biomes/PNB_Enchanted_Forest/Models/Environment/SM_Env_Mushroom_02"),
+   TEXT("/Game/Corals2/Meshes/Shells_Shell1_SM"),TEXT("/Game/Corals2/Meshes/Shells_Shell2_SM"),
+   TEXT("/Game/Corals2/Meshes/Shells_Shell3_SM")};
+  for(int32 Case=0;Case<static_cast<int32>(UE_ARRAY_COUNT(Assets));++Case)
   {
-   const FString Region=WaterCase?TEXT("water"):TEXT("fire");
+   const bool WaterCase=Case>=2;
+   const FString Region=WaterCase?TEXT("water"):Case==1?TEXT("wind"):TEXT("fire");
+   const FString Label=Case<=2?Region:Region+FString::FromInt(Case-1);
    Z->Zones.Reset();
    for(int32 Part=0;Part<3;++Part)
    {
@@ -446,7 +601,7 @@ FString UForestEnvironmentValidation::RenderChecks()
    Floor->SetVisibility(true);Floor->SetWorldLocation(FVector(0,0,-1));Floor->SetWorldScale3D(FVector(7));
    Floor->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,WaterCase?Water:TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")));
    auto* Item=W->SpawnActor<AForestElementResource>();
-   auto* Model=LoadObject<UStaticMesh>(nullptr,WaterCase?TEXT("/Game/Corals2/Meshes/Shells_Shell1_SM"):TEXT("/Game/Biomes/PNB_Enchanted_Forest/Models/Environment/SM_Env_Mushroom_01"));
+   auto* Model=LoadObject<UStaticMesh>(nullptr,Assets[Case]);
    if(!Model){C.Check(TEXT("Harvest capture asset"),false);break;}
    const auto B=Model->GetBounds();
    const double Scale=WaterCase?37.5/FMath::Max(B.BoxExtent.X,B.BoxExtent.Y):42.5/B.BoxExtent.Z;
@@ -464,29 +619,43 @@ FString UForestEnvironmentValidation::RenderChecks()
      Row.State.MapStateId=Id;Row.State.ResourceAvailabilityScale=0;Z->Layout.Controls.Add(Row);
     }
     Z->ApplyResources();Z->ApplyEnvironment();
-    C.Check(Region+TEXT(" interaction ")+Id,Item->bZoneAvailable==(!*Id) && Item->GetActorEnableCollision()==(!*Id));
+    C.Check(Label+TEXT(" interaction ")+Id,Item->bZoneAvailable==(!*Id) && Item->GetActorEnableCollision()==(!*Id));
    };
    const auto InitialPose=Item->GetActorTransform();
-   State(TEXT(""));const auto Start=SaveCapture(Region+TEXT("_site_normal"));
+   State(TEXT(""));const auto Start=SaveCapture(Label+TEXT("_site_normal"));
    TArray<TArray<FColor>> Damaged;
    for(const TCHAR* Id:{TEXT("weakened_s3"),TEXT("disturbed_s3"),TEXT("inactive_s3")})
    {
-    State(Id);const auto Changed=SaveCapture(Region+TEXT("_site_")+Id);
+    State(Id);
+    auto* Spent=Cast<UMaterialInstanceDynamic>(Item->Mesh->GetMaterial(0));
+    UTexture* Diffuse=nullptr;
+    const FName Param(WaterCase?TEXT("Diffuse"):TEXT("Main_Color"));
+    auto* Original=Model->GetMaterial(0);
+    C.Check(Label+TEXT(" original pigment pattern ")+Id,Spent && Original &&
+     Original->GetTextureParameterValue(FMaterialParameterInfo(Param),Diffuse) && Diffuse &&
+     Spent->K2_GetTextureParameterValue(TEXT("Surface"))==Diffuse);
+    if(!WaterCase)
+    {
+     const FVector Stem(0,0,B.Origin.Z-B.BoxExtent.Z);
+     C.Check(Label+TEXT(" anchored stem ")+Id,
+       InitialPose.TransformPosition(Stem).Equals(Item->GetActorTransform().TransformPosition(Stem),.01));
+    }
+    const auto Changed=SaveCapture(Label+TEXT("_site_")+Id);
     const double D=Difference(Start,Changed,24,104);
     bool Distinct=true;
     for(const auto& Other:Damaged)Distinct&=Difference(Changed,Other,48,80)>.2;
-    if(!Damaged.IsEmpty())C.Check(Region+FString::Printf(TEXT(" distinct site %s"),Id),Distinct);
+    if(!Damaged.IsEmpty())C.Check(Label+FString::Printf(TEXT(" distinct site %s"),Id),Distinct);
     Damaged.Add(Changed);
-    C.Check(Region+FString::Printf(TEXT(" %s site delta %.3f"),Id,D),D>1);
+    C.Check(Label+FString::Printf(TEXT(" %s site delta %.3f"),Id,D),D>1);
    }
    State(TEXT("overgrown_s3"));
-   const auto Excess=SaveCapture(Region+TEXT("_site_excess_s3"));
-   C.Check(Region+TEXT(" excess and weakened site pixels are identical"),
+   const auto Excess=SaveCapture(Label+TEXT("_site_excess_s3"));
+   C.Check(Label+TEXT(" excess and weakened site pixels are identical"),
      Damaged.Num()>0 && Excess.Num()==128*128 && Excess==Damaged[0]);
-   State(TEXT(""));const auto Back=SaveCapture(Region+TEXT("_site_reset"));
-   C.Check(Region+TEXT(" restored harvest pose"),InitialPose.Equals(Item->GetActorTransform()));
+   State(TEXT(""));const auto Back=SaveCapture(Label+TEXT("_site_reset"));
+   C.Check(Label+TEXT(" restored harvest pose"),InitialPose.Equals(Item->GetActorTransform()));
    const double Recovery=Difference(Start,Back,24,104);
-   C.Check(Region+FString::Printf(TEXT(" site restored delta %.3f"),Recovery),Recovery>=0 && Recovery<1);
+   C.Check(Label+FString::Printf(TEXT(" site restored delta %.3f"),Recovery),Recovery>=0 && Recovery<1);
    Item->Destroy();
   }
  }

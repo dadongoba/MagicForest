@@ -30,5 +30,9 @@ private:
  bool Active=false;
  double EndsAt=0,NextCueAt=0,LastAt=-100;
  FName Pending,Last;
+ float Accent=1.f;
+ bool bWideBrim=false;
+ double PendingUntil=0;
+ UFUNCTION() void ApplyGesture();
  void Restore();
 };

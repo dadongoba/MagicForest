@@ -2,6 +2,18 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2027-01-01-01 双语界面、居民动作、林地变化与三日结算
+
+基于 UE 5.8 完整 Air 工程及增量仓 `main` 的 `e3c42c4`。前置批次 2026-12-30-01，另需保留其后该提交中的居民记忆和回复重试修正。详见[变更清单与验收边界](Docs/ForestQA-20270101.md)。
+
+- 调整中英文对话、背包与合成台等界面的换行和窄屏布局，修正三位居民的对话动作和排队。按结算结果计算普通采集点的可用数量，保留受保护点位和采集记录，调整地表与蘑菇、贝壳的状态表现。防止旧回执倒退日期，修复生成后日谈时切换语言可能一直等待的问题。
+- `Source/demo3_UE58/` 新增 `ForestDialogueLayoutChecks.cpp`、`ForestDisplayText.h`、`ForestGesture.h`、`ForestJourneyValidation.cpp`、`ForestJourneyValidation.h`、`ForestRecordedSites.inl`。
+- 同目录修改 `ForestAlchemy.cpp`、`ForestAlchemy.h`、`ForestAlchemyUI.cpp`、`ForestConversationUI.cpp`、`ForestDawnJournal.cpp`、`ForestElementCodex.cpp`、`ForestElementCodex.h`、`ForestElementRegions.cpp`、`ForestEndingArchive.cpp`、`ForestEnvironmentValidation.cpp`、`ForestEpilogue.cpp`、`ForestEpilogueBook.cpp`、`ForestFieldLayout.h`、`ForestFieldStyle.h`、`ForestFrontEnd.cpp`、`ForestGroundPattern.h`、`ForestHarvestMagic.cpp`、`ForestHarvestMagic.h`、`ForestInventoryUI.cpp`、`ForestLanguage.h`、`ForestLanguageLayoutCapture.cpp`、`ForestMajorDrawWidget.cpp`、`ForestMinimap.cpp`、`ForestNPCDialogueSubsystem.cpp`、`ForestNPCDialogueSubsystem.h`、`ForestNPCInteraction.cpp`、`ForestNPCInteraction.h`、`ForestNPCPerformance.cpp`、`ForestNPCPerformance.h`、`ForestNPCPerformanceAuthoring.cpp`、`ForestTutorial.cpp`、`ForestWhisperWidget.cpp`、`ForestWhisperWidget.h`、`ForestWorkbenchUI.cpp`、`ForestWorldZones.cpp`、`ForestZonePolicy.h`。
+- 修改 `Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/DailyMushroomSubsystem.cpp`，新增 `Content/Forest/Materials/M_ForestSpent.uasset`。
+- `Tools/Editor/` 新增 `check_dialogue_layout.py`、`check_journey.py`、`create_forest_spent.py`。 `Tools/Tests/` 新增 `ForestDisplayTextTests.cpp`、`ForestGestureTests.cpp`、`run_journey_checks.py`，修改 `ForestFieldLayoutTests.cpp`、`ForestGroundPatternTests.cpp`、`ForestZonePolicyTests.cpp`。新增 `Docs/ForestQA-20270101.md`，修改 `CHANGELOG.md`。
+- 按原路径合并源码、插件和材质后重编译。沿用完整工程的主地图、人物骨架和对话动画、植被与采集物、UI 美术及字体。无配置、关卡、存档格式变更，无删除、改名或迁移。
+- 本次 Mac 编辑器离屏验证通过，生成 304 张图（界面 140、动作 90、地块 74）。隔离世界内三日及结局收藏检查 314 项通过。另有 27 组离线测试、96 个历史点位回放、768 条旅程和 120 组后日谈切换检查通过。未加载完整大地图，未验证 Windows 实机游玩、打包或在线生成。待上传。
+
 ## 2026-12-30-01 从森林日常追问人物过去、首日迎接与长对话阅读
 
 基于 68702ca，前置批次 2026-12-29-11 已推至 main。详见[三位居民的经历与验收说明](Docs/ForestResidents-20261230.md)。

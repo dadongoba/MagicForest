@@ -14,6 +14,9 @@
 #include "Engine/GameInstance.h"
 #include "ForestUITheme.h"
 #include "ForestWorkbenchStyle.h"
+#include "ForestDisplayText.h"
+#include "Fonts/FontMeasure.h"
+#include "Rendering/SlateRenderer.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "ForestMajorArt.h"
 #include "ForestAlchemyGuide.h"
@@ -52,16 +55,7 @@ namespace WorkbenchUI
  // can supply line breaks. Keep word boundaries but never generate spacer rows.
  FString Paragraph(const FString& Source)
  {
-  const FString Value=ForestLanguage::Display(Source);
-  FString Result;Result.Reserve(Value.Len());
-  bool Space=false;
-  for(const TCHAR Ch:Value)
-  {
-   if(FChar::IsWhitespace(Ch) || Ch==0x2028 || Ch==0x2029){Space=true;continue;}
-   if(Space && !Result.IsEmpty() && !(Result[Result.Len()-1]>=0x3000 && Ch>=0x3000))Result+=TEXT(' ');
-   Space=false;Result+=Ch;
-  }
-  return Result;
+  return ForestDisplayText::Format(ForestLanguage::Display(Source));
  }
  TSharedRef<STextBlock> Text(const FString& S,int32 Size=16,FLinearColor Color=Light,float WrapWidth=0)
  {
@@ -167,8 +161,33 @@ void UForestBrewWidget::BuildWorkbench()
  Available.Sort([](const auto& L,const auto& R){const int LE=Element(L),RE=Element(R);if(LE!=RE)return LE<RE;if(L.Card.PipValue!=R.Card.PipValue)return L.Card.PipValue<R.Card.PipValue;return L.Key<R.Key;});
  auto Board=SNew(SOverlay);
  Board->AddSlot()[SNew(SImage).Image(Art(TEXT("BrewDusk.png"))).Visibility(EVisibility::HitTestInvisible)];
- // One authored canvas in Slate units. Text scrolls within its own area, never below the controls.
+ // On tall screens put the two shelves below the order row. The pot, trace,
+ // slot strip and actions keep their original scale relative to one another.
+ constexpr float Rail=418.f, BenchHeight=810.f;
+ const bool Stacked=bStackWorkbench;
+ const auto ShelfPointer=Stacked?EShape::CalloutDown:EShape::CalloutLeft;
+ const float CanvasWidth=Stacked?1440.f-Rail:1440.f;
+ const float CanvasHeight=Stacked?(Has?1260.f:1370.f):BenchHeight;
  auto Place=[&](float X,float Y,float W,float H,TSharedRef<SWidget> Widget){
+  if(Stacked)
+  {
+   if(X>=Rail) X-=Rail; // main work surface
+   else if(X==0 && Y==0 && W==Rail)
+   {
+    Y=BenchHeight;W=CanvasWidth;H=CanvasHeight-BenchHeight;
+   }
+   else if(!Has)
+   {
+    // Stack the request list below the introduction or delivery receipt.
+    X+=137.f;Y+=BenchHeight-14.f;W+=330.f;
+   }
+   else if(Y>=432.f)
+   {
+    // Fortunes, their guide, and the two footer links form the lower right shelf.
+    X+=547.f;Y+=BenchHeight-408.f;
+   }
+   else {X+=45.f;Y+=BenchHeight;}
+  }
   Board->AddSlot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(X,Y,0,0)
    [SNew(SBox).Visibility(EVisibility::SelfHitTestInvisible).WidthOverride(W).HeightOverride(H).Clipping(EWidgetClipping::ClipToBounds)[Widget]];
  };
@@ -194,7 +213,7 @@ void UForestBrewWidget::BuildWorkbench()
  const auto RequestTitle=[&](int32 Id){
   if(Preview || A->IsCommissionResolved(Id) || (Dialogue && Dialogue->CanShowFieldTitle(Id)))
    return SForestDawnJournal::TaskLabel(Id);
-  return L(TEXT("今日委托"),TEXT("Today’s request"));
+  return L(TEXT("今日委托"),TEXT("Today's request"));
  };
  const auto LessonText=[](ForestFirstBrew::Hint Hint){return FString(ForestFirstBrew::Copy(Hint,ForestLanguage::IsEnglish()));};
  Place(0,0,418,810,SNew(SBorder).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(ForestWorkbenchStyle::Color(TEXT("121B24F5"))));
@@ -289,7 +308,7 @@ void UForestBrewWidget::BuildWorkbench()
       +SOverlay::Slot().Padding(42,32,42,30)[Sheet]]];
   }
   Body->AddSlot().FillHeight(1)[SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::Both)
-   [SNew(SBox).WidthOverride(1440).HeightOverride(810)[Stack]]];
+   [SNew(SBox).WidthOverride(CanvasWidth).HeightOverride(CanvasHeight)[Stack]]];
  };
  // One compact language tab. It opens an overlay instead of adding a row
  // above the canvas and shrinking the controls below it.
@@ -385,7 +404,7 @@ void UForestBrewWidget::BuildWorkbench()
   {
    const FString Customer=Name(ForestOutcome::PersonaForCommission(Receipt->CommissionId));
    Place(500,91,820,43,Text(Phase+L(TEXT("  ·  林间小屋"),TEXT("  ·  The Cottage")),21,Gold));
-   Place(498,139,880,78,Text(FString::Format(*L(TEXT("给 {0} 的药已封好"),TEXT("{0}’s potion is sealed")),{Customer}),44,Light));
+   Place(498,139,880,78,Text(FString::Format(*L(TEXT("给 {0} 的药已封好"),TEXT("{0}'s potion is sealed")),{Customer}),44,Light));
    Place(500,233,668,1,Rule());
    auto Bottles=SNew(SHorizontalBox).Tag(TEXT("BrewDeliveryProgress"));
    for(int Index=0;Index<Progress.Total;++Index)
@@ -413,9 +432,9 @@ void UForestBrewWidget::BuildWorkbench()
     if(Progress.Ready)
     {
      Place(438,528,470,98,SNew(SOverlay).Tag(TEXT("BrewNextRequest"))
-      +SOverlay::Slot()[Paint(EShape::CalloutLeft)]
-      +SOverlay::Slot().VAlign(VAlign_Center).Padding(36,10,14,10)[Text(L(
-       TEXT("点左边亮起的名字，接着调下一瓶。"),TEXT("Choose a highlighted name to brew the next potion.")),20,Gold,408)]);
+      +SOverlay::Slot()[Paint(ShelfPointer)]
+      +SOverlay::Slot().VAlign(VAlign_Center).Padding(Stacked?22.f:36.f,10,14,Stacked?23.f:10.f)[Text(L(
+       TEXT("点一下亮起的名字，接着调下一瓶。"),TEXT("Choose a highlighted name to brew the next potion.")),20,Gold,408)]);
      Place(1242,40,160,45,Link(L(TEXT("离开  Esc"),TEXT("Leave  Esc")),Continue(0)));
     }
     else
@@ -444,15 +463,15 @@ void UForestBrewWidget::BuildWorkbench()
   Place(948,389,320,265,SNew(SImage).Image(Art(TEXT("BrewPot.png"))));
   Place(504,334,785,46,Text(L(TEXT("每位委托人各调一瓶。"),TEXT("Brew one potion for each person.")),22,Light));
   Place(504,373,779,54,Text(L(TEXT("全部交付后，破晓时翻开手札，就能看到每个人的故事。"),
-   TEXT("Deliver them all to read everyone’s story at dawn.")),21,Gold,756));
-  if(!Tutorial)Place(504,434,475,55,Text(Delivered?L(TEXT("在左侧选下一份委托。"),TEXT("Choose the next request on the left.")):
-   L(TEXT("点左边的名字，看看她需要什么。"),TEXT("Choose a name to begin.")),19,Muted,456));
+   TEXT("Deliver them all to read everyone's story at dawn.")),21,Gold,756));
+  if(!Tutorial)Place(504,434,475,55,Text(Delivered?L(TEXT("选择下一份委托。"),TEXT("Choose the next request.")):
+   L(TEXT("点一下名字，看看她需要什么。"),TEXT("Choose a name to begin.")),19,Muted,456));
   if(Tutorial && Rows>Delivered)
   {
    Glow(17,109,382,14+Rows*141);
    Place(442,451,411,128,SNew(SOverlay).Tag(TEXT("BrewGuideChoose"))
-    +SOverlay::Slot()[Paint(EShape::CalloutLeft)]
-    +SOverlay::Slot().Padding(33,14,18,14)[SNew(SVerticalBox)
+    +SOverlay::Slot()[Paint(ShelfPointer)]
+    +SOverlay::Slot().Padding(Stacked?20.f:33.f,14,18,Stacked?27.f:14.f)[SNew(SVerticalBox)
      +SVerticalBox::Slot().AutoHeight()[Text(L(TEXT("选择一份委托"),TEXT("Choose a request")),21,Gold)]
      +SVerticalBox::Slot().AutoHeight().Padding(0,3,0,0)[Text(L(TEXT("封瓶前可以换一份委托，材料会回到背包。"),
       TEXT("You can switch requests until you seal the potion.")),18,Light,349)]]);
@@ -461,7 +480,7 @@ void UForestBrewWidget::BuildWorkbench()
    TEXT("还有 {0} 份委托没接到，先去林中问问。"),TEXT("Requests still to hear in the forest: {0}.")),{Missed}),19,Muted,650));
   Mount();return;
  }
- Place(574,266,320,265,SNew(SImage).Image(Art(TEXT("BrewPot.png"))));
+ Place(574,266,320,265,SNew(SImage).Tag(TEXT("BrewLayoutPot")).Image(Art(TEXT("BrewPot.png"))));
  const auto Visuals=[](const TArray<FForestBrewChoice>& Items){
   TArray<FForestBrewVisual> Result;
   for(const auto& Item:Items)
@@ -473,13 +492,18 @@ void UForestBrewWidget::BuildWorkbench()
   }
   return Result;
  };
- auto Drop=[this,Visuals](FForestBrewChoice Choice){
-  return FOnClicked::CreateLambda([this,Visuals,Choice](){
+ auto Drop=[this,Visuals,Stacked](FForestBrewChoice Choice){
+  return FOnClicked::CreateLambda([this,Visuals,Choice,Stacked](){
    if(auto* System=Owner.Get())
    {
     const int32 Before=System->Sequence.Num();
     FVector2D Source=BrewGraph->GetCachedGeometry().AbsoluteToLocal(FSlateApplication::Get().GetCursorPos());
-    if(Source.X<0||Source.X>418||Source.Y<0||Source.Y>810)Source=FVector2D(214,310);
+    // The overlay uses the graph's own coordinate system even after reflow.
+    if(Stacked)
+    {
+     if(Source.X<418||Source.X>1440||Source.Y<810||Source.Y>1260)Source=FVector2D(660,1010);
+    }
+    else if(Source.X<0||Source.X>418||Source.Y<0||Source.Y>810)Source=FVector2D(214,310);
     bGuideExpanded=false;
     System->AddChoice(Choice);
     if(System->Sequence.Num()==Before+1)BrewGraph->Play(Visuals(System->Sequence),false,Source);
@@ -531,7 +555,7 @@ void UForestBrewWidget::BuildWorkbench()
   if(Count)Bag->AddSlot().AutoHeight().Padding(2,0,9,0)[Rule()];
  }
  if(!ItemCount)Bag->AddSlot().AutoHeight()[Text(L(TEXT("背包里没有可用的小物。"),TEXT("No keepsakes left in the bag.")),18,Muted,355)];
- Place(25,94,388,329,Scroll(Bag));
+ Place(25,94,388,329,SNew(SBox).Tag(TEXT("BrewLayoutItems"))[Scroll(Bag)]);
  Place(26,432,177,45,Text(L(TEXT("今日日运"),TEXT("Fortunes")),26,Gold));
  Place(219,432,184,48,Link(L(TEXT("查看牌效 ›"),TEXT("Card effects ›")),FOnClicked::CreateLambda([this](){
   bGuideExpanded=false;if(Owner.IsValid())Owner->OpenMajorGuide();return FReply::Handled();})));
@@ -676,7 +700,7 @@ void UForestBrewWidget::BuildWorkbench()
  else AddLine(Tips?LessonText(Hint):L(TEXT("从背包选取材料，点下方的槽位查看变化。"),TEXT("Choose from the bag. Select a slot below to see its effect.")),19,Light);
  if(Prompt)
  {
-  const bool Down=A->bConfirming || Coach.At==CoachStep::Order || Coach.At==CoachStep::Strength || Coach.At==CoachStep::Seal;
+  const bool Down=Stacked || A->bConfirming || Coach.At==CoachStep::Order || Coach.At==CoachStep::Strength || Coach.At==CoachStep::Seal;
   Place(1032,342,391,202,SNew(SBox).VAlign(VAlign_Top)
    [SNew(SBox).MaxDesiredHeight(202)[SNew(SOverlay).Tag(TEXT("BrewGuideStep"))
    +SOverlay::Slot()[Paint(Down?EShape::CalloutDown:EShape::CalloutLeft)]
@@ -706,7 +730,7 @@ void UForestBrewWidget::BuildWorkbench()
    +SOverlay::Slot()[Paint(EShape::Callout)]
    +SOverlay::Slot().Padding(18,16)[Scroll(Guide)]);
  }
- if(!A->bConfirming && !Sequence.IsEmpty())Place(927,567,112,42,Link(L(TEXT("↻ 重放"),TEXT("Replay")),
+ if(!A->bConfirming && !Sequence.IsEmpty())Place(927,567,112,42,Link(L(TEXT("重放"),TEXT("Replay")),
   FOnClicked::CreateLambda([this,Visuals](){if(Owner.IsValid())BrewGraph->Play(Visuals(Owner->Sequence),true);return FReply::Handled();})));
  auto Slots=SNew(SHorizontalBox);
  for(int32 I=0;I<SlotCount;++I)
@@ -724,8 +748,13 @@ void UForestBrewWidget::BuildWorkbench()
    if(Pip)Visual->AddSlot().HAlign(HAlign_Right).VAlign(VAlign_Top).Padding(0,0,5,0)
     [Text(FString::FromInt(C.Card.PipValue),18,Tints[Element(C)])];
    Tile->AddSlot().FillHeight(1)[Visual];
+   // Give the caption a left origin when it overflows. Centering an
+   // over-wide text run cuts off both ends before Slate can add the ellipsis.
    auto Caption=Text(C.Name,16,Light);
-   Caption->SetJustification(ETextJustify::Center);
+   const float CaptionRoom=(754.f-(SlotCount-1)*(SlotCount>4?16.f:26.f))/FMath::Max(1,SlotCount)-16.f;
+   if(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(
+      Paragraph(C.Name),ForestWorkbenchStyle::Font(16)).X<=CaptionRoom)
+    Caption->SetJustification(ETextJustify::Center);
    Tile->AddSlot().AutoHeight()[SNew(SBox).HeightOverride(24)[Caption]];
   }
   else Tile->AddSlot().FillHeight(1).HAlign(HAlign_Center).VAlign(VAlign_Center)[Text(FString::FromInt(I+1),24,Muted)];
@@ -754,7 +783,7 @@ void UForestBrewWidget::BuildWorkbench()
   if(Owner.IsValid()){Owner->bConfirming=false;Owner->Status.Reset();Refresh();}return FReply::Handled();})));
  else if(!A->Status.IsEmpty()&&!A->Status.StartsWith(TEXT("已放入调配槽"))&&!A->Status.StartsWith(TEXT("点击素材或大牌")))
   Place(1212,706,209,90,Scroll(Text(A->Status,15,Light,185)));
- Board->AddSlot()[BrewGraph.ToSharedRef()];
+ Board->AddSlot().Padding(Stacked?-Rail:0.f,0.f,0.f,0.f)[BrewGraph.ToSharedRef()];
  Mount();
 }
 
@@ -770,7 +799,7 @@ void UForestBrewWidget::SetWorkbenchLayoutPreview(FVector2D Size,bool Stress)
  {ForestLanguage::Translate(TEXT("星")),TEXT("The Star"),0,0,TEXT("XVII")},{ForestLanguage::Translate(TEXT("女祭司")),TEXT("The Priestess"),0,0,TEXT("II")},
  {ForestLanguage::Translate(TEXT("炉火纽扣")),TEXT("Hearthfire Button"),0,5,TEXT("")},{ForestLanguage::Translate(TEXT("皇帝")),TEXT("The Emperor"),0,0,TEXT("IV")},
  {ForestLanguage::Translate(TEXT("没有舌头的铜铃")),TEXT("Clapperless Copper Bell"),1,3,TEXT("")},{ForestLanguage::Translate(TEXT("烫金的线轴")),TEXT("Gilded Spool"),0,1,TEXT("")},{ForestLanguage::Translate(TEXT("装着小雨的瓶子")),TEXT("Bottled Drizzle"),2,6,TEXT("")},{ForestLanguage::Translate(TEXT("空心羽管")),TEXT("Hollow Quill"),1,2,TEXT("")}};
- for(int32 I=0;I<UE_ARRAY_COUNT(Items);++I){const auto& S=Items[I];FForestBrewChoice C;C.Key=FString(S.Card).IsEmpty()?FString::Printf(TEXT("fixture:%d"),I):FString(TEXT("major:"))+S.Card;
+ for(int32 I=0;I<static_cast<int32>(UE_ARRAY_COUNT(Items));++I){const auto& S=Items[I];FForestBrewChoice C;C.Key=FString(S.Card).IsEmpty()?FString::Printf(TEXT("fixture:%d"),I):FString(TEXT("major:"))+S.Card;
  C.Card.Type=FString(S.Card).IsEmpty()?EAlchemyCardType::Pip:EAlchemyCardType::Transform;C.Card.CardId=FName(S.Card);C.Card.Element=S.Element==0?EAlchemyElement::Fire:S.Element==1?EAlchemyElement::Wind:EAlchemyElement::Water;C.Card.PipValue=S.Value;C.Name=ForestLanguage::Pick(S.Z,S.E);
  if(Stress)C.Name=ForestLanguage::Pick(ForestLanguage::Translate(TEXT("这是一件名称非常长而且仍然必须完整保留但绝对不能推动取回与换序按钮移动的测试物品")),TEXT("A Very Long Item Name That Must Wrap Inside Its Own Scroll Area Without Moving Any Return Or Reorder Button"));
  C.Description=ForestLanguage::Pick(ForestLanguage::Translate(TEXT("排版示例，不写入背包或存档。")),TEXT("Layout sample; never saved or added to inventory."));PreviewChoices.Add(C);if(I>=12)A->Sequence.Add(C);}

@@ -299,7 +299,11 @@ void UForestHarvestMagic::RefreshFieldUI()
     }
    }
    else Task=Hint;
-   if(View->bCanClimb)Context=ForestLanguage::Pick(TEXT("靠近可攀爬面 · 按 F 抓附（可提前按）\n"),TEXT("Near a climbable surface · F to grab (can be pressed early)\n"))+Context;
+   if(View->bCanClimb)
+   {
+    const FString Climb=ForestLanguage::Pick(TEXT("靠近可攀爬面 · 按 F 抓附（可提前按）"),TEXT("Near a climbable surface · F to grab (can be pressed early)"));
+    Context=Context.IsEmpty()?Climb:Climb+TEXT("\n")+Context;
+   }
    if(View->bClimbing){Context=ForestLanguage::Pick(TEXT("攀爬中 · W 上爬 / S 下爬 / A D 横移 · F 松手 · 到达边缘自动登顶"),TEXT("Climbing · W Up / S Down / A D Sideways · F Let go · Climb over edges automatically"));Action.Reset();}
    if(View->bGathering){Context=ForestLanguage::Pick(TEXT("正在采集…"),TEXT("Gathering…"));Action.Reset();}
   }
@@ -359,6 +363,14 @@ void UForestHarvestMagic::RefreshFieldUI()
 }
 TMap<FString,int32> UForestHarvestMagic::ReadBag() const
 {
+#if WITH_EDITOR
+ if(bLayoutBag && Ledger)
+ {
+  TMap<FString,int32> Preview;
+  for(const auto& Item:Ledger->Items)Preview.Add(Item.InventoryKey,1);
+  return Preview;
+ }
+#endif
  TMap<FString,int32> Result;auto* Pawn=BagOwner.Get();if(!Pawn)return Result;auto* Map=FindFProperty<FMapProperty>(Pawn->GetClass(),TEXT("Backpack"));auto* Key=Map?CastField<FStrProperty>(Map->KeyProp):nullptr;auto* Value=Map?CastField<FIntProperty>(Map->ValueProp):nullptr;if(!Key || !Value)return Result;FScriptMapHelper H(Map,Map->ContainerPtrToValuePtr<void>(Pawn));for(int I=0;I<H.GetMaxIndex();++I)if(H.IsValidIndex(I))Result.Add(Key->GetPropertyValue(H.GetKeyPtr(I)),Value->GetPropertyValue(H.GetValuePtr(I)));return Result;
 }
 void UForestHarvestMagic::Adjust(const FString& Name,int32 Delta)
@@ -425,6 +437,8 @@ void UForestHarvestMagic::Setup()
  if(Migrated){Persist();RefreshLegacyHUD();}
  TArray<FString> Resume;for(const auto& Item:Ledger->Items)if(Item.bNamingPending && ReadBag().FindRef(Item.InventoryKey)>0)Resume.Add(Item.Id);
  for(const auto& Id:Resume)RequestItemName(Id);
+ // Hide the old Blueprint captions immediately instead of waiting for the first periodic update.
+ RefreshFieldUI();
 }
 void UForestHarvestMagic::DismissNotice()
 {

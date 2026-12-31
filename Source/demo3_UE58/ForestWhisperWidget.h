@@ -39,11 +39,17 @@ protected:
  virtual void NativeTick(const FGeometry& Geometry,float DeltaTime) override;
  virtual FReply NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent&) override;
 private:
+#if WITH_EDITOR
+ friend class UForestLanguageChecks;
+#endif
  friend class UForestWhisperTurn;
  bool IsCurrent() const;
  FForestWhisperLog& Log() const;
  void FocusEntry();
  void Redraw();
+ void DrawTranscript(const FString& Speaker);
+ void SizeTranscript(const FGeometry& G);
+ static FString SpeciesLabel(bool Shell,bool Fire);
  void ShowItems();
  void Send();
  void RequestTurn(bool bRewrite);

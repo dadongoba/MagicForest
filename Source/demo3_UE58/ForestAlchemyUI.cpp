@@ -1,5 +1,6 @@
 #include "ForestAlchemy.h"
 #include "ForestDawnJournal.h"
+#include "ForestDisplayText.h"
 #include "ForestEndingArchive.h"
 #include "ForestFrontEnd.h"
 #include "Engine/GameInstance.h"
@@ -23,6 +24,7 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "ForestFieldStyle.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Widgets/Input/SButton.h"
@@ -45,7 +47,12 @@ TSharedRef<SWidget> UForestArcanaNotice::RebuildWidget()
      +SOverlay::Slot()[SNew(ForestField::SWash).Kind(ForestField::EWash::Sidebar)]
      +SOverlay::Slot().Padding(24,14)
       [SAssignNew(Text,STextBlock).Font(ForestField::Font(21)).ColorAndOpacity(ForestField::Ivory)
-       .Justification(ETextJustify::Center).AutoWrapText(true).LineHeightPercentage(1.18f)]]]];
+       .Justification(ETextJustify::Center).WrapTextAt_Lambda([this](){
+        const auto Size=GetCachedGeometry().GetLocalSize();
+        if(Size.X<=0 || Size.Y<=0)return 662.f;
+        const auto M=ForestFieldLayout::Measure(Size.X,Size.Y);
+        return FMath::Max(1.f,FMath::Min(710.f,M.Width-48.f)-48.f);
+       }).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).LineHeightPercentage(1.18f)]]]];
 }
 TSharedRef<SWidget> UForestBrewWidget::RebuildWidget()
 {
@@ -68,7 +75,10 @@ void UForestBrewWidget::NativeTick(const FGeometry& Geometry,float DeltaTime)
  const bool Compact=Width<(Brewing?1080.f:900.f);
  Paper->SetPadding(Brewing?FMargin(0):Compact?FMargin(18,32,18,36):FMargin(32,40,32,44));
  const bool Narrow=Available.X<Available.Y*1.22f;
- const bool Reflow=Narrow!=bNarrowBook && EndingBook && EndingBook->GetVisibility().IsVisible();
+ const bool Stack=Brewing && Available.X<Available.Y*1.06f;
+ const bool Reflow=Stack!=bStackWorkbench ||
+   (Narrow!=bNarrowBook && EndingBook && EndingBook->GetVisibility().IsVisible());
+ bStackWorkbench=Stack;
  bNarrowBook=Narrow;
  if(bCompact!=Compact || Reflow){bCompact=Compact;Refresh();}
 }
@@ -118,7 +128,7 @@ void UForestBrewWidget::Refresh()
     Entries->AddSlot().AutoHeight()[Copy(Values,19,ForestField::Soft)];
     Entries->AddSlot().AutoHeight().Padding(0,8,0,12)[Copy(ForestLanguage::Display(R.Result.Verdict),20,ForestField::Gold)];
     A->EnsureEnglishHistory(R.ReceiptId);
-    FString Story=R.NarrativeFor(English);
+    FString Story=ForestDisplayText::Format(R.NarrativeFor(English),ForestDisplayText::ELayout::Book);
     if(Story.IsEmpty())Story=A->IsHistoryTranslationPending(R.ReceiptId)?
      Pick(TEXT("正在翻译这段故事……"),TEXT("Translating this story…")):
      Pick(TEXT("这段故事暂时无法读取。"),TEXT("This story is unavailable."));
@@ -145,7 +155,7 @@ void UForestBrewWidget::Refresh()
    if(V.Prose.IsEmpty())
    {
     const bool Pending=A->IsEpiloguePending();
-    V.Prose=Pending?ForestLanguage::Pick(TEXT("正在编织旅程的后日谈……"),TEXT("Weaving the journey’s epilogue…")):
+    V.Prose=Pending?ForestLanguage::Pick(TEXT("正在编织旅程的后日谈……"),TEXT("Weaving the journey's epilogue…")):
      ForestLanguage::Pick(TEXT("这一篇后日谈尚未生成。你可以重试，也可以先查看旅程记录。"),TEXT("This chapter is not ready. Retry, or read the journey record first."));
     if(!Pending)V.Retry=[this](){if(Owner.IsValid())Owner->StartEpilogue();};
    }
@@ -192,7 +202,7 @@ void UForestBrewWidget::Refresh()
    }
    Content->AddSlot().AutoHeight().Padding(0,18)[BrewUI::Text(ForestLanguage::Pick(ForestLanguage::Translate(TEXT("旅程在这里结束。每一份帮助与失误，都留在已经发生的事情里。")),TEXT("The journey ends here. Every kindness and every mistake remains part of what happened.")),16)];
   }
-  Body->AddSlot().FillHeight(1).Padding(0,8)[SNew(SScrollBox).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()[Content]];
+  Body->AddSlot().FillHeight(1).Padding(0,8)[SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle()).ScrollBarAlwaysVisible(true)+SScrollBox::Slot()[Content]];
   auto Nav=SNew(SHorizontalBox);
   Nav->AddSlot().AutoWidth()[BrewUI::Button(ForestLanguage::Pick(TEXT("旅程回顾"),TEXT("Journey record")),FOnClicked::CreateLambda([this](){bEndingHistory=!bEndingHistory;Refresh();return FReply::Handled();}))];
   {

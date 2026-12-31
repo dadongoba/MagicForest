@@ -3,6 +3,7 @@
 #include "ForestElementCodex.h"
 #include "ForestLanguage.h"
 #include "ForestFieldStyle.h"
+#include "ForestDisplayText.h"
 #include "ForestMorningStyle.h"
 #include "ForestMajorArt.h"
 #include "ForestFortuneText.h"
@@ -11,6 +12,7 @@
 #include "AlchemyGameplaySubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "Fonts/FontMeasure.h"
 #include "Brushes/SlateNoResource.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Widgets/Layout/SDPIScaler.h"
@@ -93,7 +95,7 @@ namespace ForestBag
 TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
 {
  using namespace ForestBag;
- auto Prompt=Type(20,Gold,Pick(TEXT("已收入背包"),TEXT("Added to your bag")));
+ auto Prompt=LiveLabel(20,Gold,TEXT("已收入背包"),TEXT("Added to your bag"));
  const auto IconSize=[this](){return FMath::Clamp(Layout.Width*.16f,108.f,242.f);};
  const auto Gap=[this](){return Layout.Width<900.f?14.f:46.f;};
  const auto ReceiptWidth=[this](){return FMath::Min(1536.f,Layout.Width-Layout.Margin*2.f);};
@@ -133,7 +135,7 @@ TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
    +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
     [SNew(SBorder).BorderImage(&Outline).Padding(FMargin(7,2))[Type(17,Ivory,Bag?TEXT("B"):TEXT("Esc"))]]
    +SHorizontalBox::Slot().AutoWidth().Padding(10,0,0,0).VAlign(VAlign_Center)
-    [Type(19,Ivory,Bag?Pick(TEXT("查看背包"),TEXT("Open bag")):Pick(TEXT("继续采集"),TEXT("Keep gathering")))];
+    [LiveLabel(19,Ivory,Bag?TEXT("查看背包"):TEXT("继续采集"),Bag?TEXT("Open bag"):TEXT("Keep gathering"))];
  };
  return SNew(SDPIScaler).DPIScale_Lambda([this](){return Layout.Scale;})
   [SNew(SOverlay)
@@ -153,7 +155,7 @@ TSharedRef<SWidget> UForestHarvestNoticeWidget::RebuildWidget()
              [Ring(SAssignNew(ElementImage,SBox),242)]]]
           +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
            [SNew(SBox).MaxDesiredHeight_Lambda([this](){return Layout.Height*.56f;})
-            [SNew(SScrollBox)+SScrollBox::Slot()[CopyColumn]]]
+            [SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle())+SScrollBox::Slot()[CopyColumn]]]
           +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
            [SNew(SVerticalBox).Visibility_Lambda([this](){return Layout.Width<1100?EVisibility::Collapsed:EVisibility::SelfHitTestInvisible;})
             +SVerticalBox::Slot().AutoHeight().Padding(30,0,0,20)[Shortcut(true)]
@@ -171,13 +173,14 @@ void UForestHarvestNoticeWidget::ShowItem(const FForestMagicItem& RawItem)
  ForestItemNarrativePolicy::LocalizeDisplay(Item,ForestLanguage::IsEnglish());
  const int32 E=Index(Item.Element);
  ElementImage->SetContent(ForestTheme::ItemIcon(E,Item.PipValue,137));
- ItemName->SetText(FText::FromString(ForestLanguage::Display(Item.Name)));
+ ItemName->SetText(FText::FromString(ForestDisplayText::Format(ForestLanguage::Display(Item.Name))));
  Attribute->SetColorAndOpacity(Gold);
  Attribute->SetText(FText::FromString(Element(E)+TEXT("  ")+FString::FromInt(Item.PipValue)));
  const bool Shell=Item.SourceMushroom==TEXT("Region_Water_Shell");
  const FString Source=Shell?Pick(TEXT("贝壳"),TEXT("shell")):Pick(TEXT("蘑菇"),TEXT("mushroom"));
  const FString Origin=FString::Format(*Pick(TEXT("{0}化作星尘，魔法书从中提炼出{1}。"),TEXT("The {0} crumbles into stardust. Your spellbook draws out {1}.")),{Source,Element(E)});
- Text->SetText(FText::FromString(Item.bNamingPending || Item.Description.IsEmpty()?Origin:Item.Description));
+ const FString Description=ForestDisplayText::Format(Item.Description);
+ Text->SetText(FText::FromString(Item.bNamingPending || Description.IsEmpty()?Origin:Description));
 }
 void UForestHarvestNoticeWidget::NativeTick(const FGeometry& G,float DT)
 {
@@ -254,7 +257,7 @@ void UForestMagicInventoryWidget::Refresh()
  DisplayOrder.Reset();
  auto Shelf=SNew(SVerticalBox);
  auto DetailHost=SAssignNew(Details,SBox);
- auto DetailScroll=SNew(SScrollBox);
+ auto DetailScroll=SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle());
  if(!bMajorsTab || !bCompact)DetailScroll->AddSlot()[DetailHost];
  if(bMajorsTab)
  {
@@ -283,20 +286,20 @@ void UForestMagicInventoryWidget::Refresh()
    SelectedMajor.Reset();bMajorArtExpanded=false;
    const bool Spent=Alchemy && Alchemy->GetTodayDrawCount()>0;
    BagBody->SetContent(SNew(SBox).VAlign(VAlign_Center)
-    [Copy(Spent?Pick(TEXT("今天抽到的日运都已用于调药。"),TEXT("You’ve used all the fortunes you drew today.")):
-     Pick(TEXT("今天还没有抽取日运。"),TEXT("You haven’t drawn a fortune today.")),24,Soft,true)]);
+    [Copy(Spent?Pick(TEXT("今天抽到的日运都已用于调药。"),TEXT("You've used all the fortunes you drew today.")):
+     Pick(TEXT("今天还没有抽取日运。"),TEXT("You haven't drawn a fortune today.")),24,Soft,true)]);
    return;
   }
   if(bCompact)
   {
    BagBody->SetContent(SNew(SVerticalBox)
     +SVerticalBox::Slot().FillHeight(.48f)[Art]
-    +SVerticalBox::Slot().FillHeight(.52f)[SNew(SScrollBox)+SScrollBox::Slot().Padding(0,12)[Shelf]]);
+    +SVerticalBox::Slot().FillHeight(.52f)[SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle())+SScrollBox::Slot().Padding(0,12)[Shelf]]);
   }
   else
   {
    BagBody->SetContent(SNew(SHorizontalBox)
-    +SHorizontalBox::Slot().FillWidth(.325f)[SNew(SScrollBox)+SScrollBox::Slot()[Shelf]]
+    +SHorizontalBox::Slot().FillWidth(.325f)[SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle())+SScrollBox::Slot()[Shelf]]
     +SHorizontalBox::Slot().FillWidth(.42f).Padding(12,0)[Art]
     +SHorizontalBox::Slot().FillWidth(.255f).VAlign(VAlign_Center)[DetailScroll]);
   }
@@ -312,13 +315,21 @@ void UForestMagicInventoryWidget::Refresh()
   if(ForestLanguage::IsEnglish())Owner->EnsureEnglishItem(Pair.Key);
   FForestMagicItem I;
   const bool Known=Owner->FindItem(Pair.Key,I);
-  Items.Add(FItemRow{Pair.Key,Known?I.Name:ForestLanguage::Display(Pair.Key),Known?Index(I.Element):3,Known?I.PipValue:0});
+  Items.Add(FItemRow{Pair.Key,ForestDisplayText::Format(Known?I.Name:ForestLanguage::Display(Pair.Key)),Known?Index(I.Element):3,Known?I.PipValue:0});
  }
  Items.Sort([](const FItemRow& A,const FItemRow& B){
   if(A.Group!=B.Group)return A.Group<B.Group;
   if(A.Value!=B.Value)return A.Value<B.Value;
   return A.Key<B.Key;
  });
+ // Keep the grid aligned across elements. Reserve room for the widest localized
+ // name up to a reasonable column width, then wrap at the existing font size.
+ const auto ItemFont=Font(17);
+ const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+ float CellWidth=bCompact?100.f:126.f;
+ for(const auto& Item:Items)
+  CellWidth=FMath::Max(CellWidth,float(Measure->Measure(Item.Name,ItemFont).X)+8.f);
+ CellWidth=FMath::Min(CellWidth,bCompact?164.f:184.f);
  for(int32 Group=0;Group<=3;++Group)
  {
   auto Row=SNew(SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,8));
@@ -337,14 +348,15 @@ void UForestMagicInventoryWidget::Refresh()
      .OnClicked_Lambda([this,Key](){Select(Key);return FReply::Handled();})
      .ToolTipText(FText::FromString(Item.Name))
      [SNew(SBorder).BorderImage_Lambda([this,Key](){return Selection(Selected==Key);}).Padding(FMargin(8,6))
-      [SNew(SBox).WidthOverride(bCompact?100.f:126.f)[SNew(SVerticalBox)
+      [SNew(SBox).WidthOverride(CellWidth)[SNew(SVerticalBox)
        +SVerticalBox::Slot().AutoHeight()[SNew(SOverlay)
         +SOverlay::Slot().HAlign(HAlign_Center)[Icon]
         +SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom)
          [Type(22,Ink,Group<3?FString::FromInt(Item.Value):FString())]]
        +SVerticalBox::Slot().AutoHeight().Padding(0,4,0,0)
-        [SNew(STextBlock).Font(Font(17)).ColorAndOpacity(Ivory).Justification(ETextJustify::Center)
-         .OverflowPolicy(ETextOverflowPolicy::Ellipsis).Text(FText::FromString(Item.Name))]]]]];
+        [SNew(STextBlock).Font(ItemFont).ColorAndOpacity(Ivory).Justification(ETextJustify::Center)
+         .WrapTextAt(CellWidth-4.f).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)
+         .Text(FText::FromString(Item.Name))]]]]];
   }
   if(Group==3 && !N)continue;
   Shelf->AddSlot().AutoHeight().Padding(0,8,8,9)
@@ -353,7 +365,7 @@ void UForestMagicInventoryWidget::Refresh()
     +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Rule()]];
   Shelf->AddSlot().AutoHeight().Padding(0,0,0,8)[Row];
  }
- auto Shelves=SNew(SScrollBox)+SScrollBox::Slot()[Shelf];
+ auto Shelves=SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle())+SScrollBox::Slot()[Shelf];
  if(bCompact)
   BagBody->SetContent(SNew(SVerticalBox)
    +SVerticalBox::Slot().FillHeight(1)[Shelves]
@@ -440,9 +452,9 @@ void UForestMagicInventoryWidget::Select(const FString& Key)
  auto Art=Ring(ForestTheme::ItemIcon(E,Item.PipValue,Side*.68f),Side);
  const auto Label=Element(E)+TEXT("  ")+FString::FromInt(Item.PipValue);
  auto Facts=SNew(SVerticalBox)
-  +SVerticalBox::Slot().AutoHeight()[Copy(Item.Name,bCompact?26:34,Ivory,!bCompact)]
+  +SVerticalBox::Slot().AutoHeight()[Copy(ForestDisplayText::Format(Item.Name),bCompact?26:34,Ivory,!bCompact)]
   +SVerticalBox::Slot().AutoHeight().Padding(0,8)[Copy(Label,23,Accent,!bCompact)]
-  +SVerticalBox::Slot().AutoHeight().Padding(0,6)[Copy(Item.Description,21,Ivory,!bCompact)]
+  +SVerticalBox::Slot().AutoHeight().Padding(0,6)[Copy(ForestDisplayText::Format(Item.Description),21,Ivory,!bCompact)]
   +SVerticalBox::Slot().AutoHeight().Padding(0,10,0,0)
    [Copy(FString::Format(*Pick(TEXT("采集于第 {0} 天"),TEXT("Gathered on day {0}")),{Item.HarvestDay}),17,Soft,!bCompact)];
  if(bCompact)

@@ -21,6 +21,11 @@
 namespace
 {
  const TCHAR* ZoneSlot=TEXT("ForestWorldZones_v1");
+ ForestGroundPattern::SectorEdge SectorEdgeFor(const FForestZoneLayout& Layout,const FForestWorldZone& Zone)
+ {
+  if(!Layout.PolygonOverrides.IsEmpty())return {};
+  return {Zone.EntryDirection.X,Zone.EntryDirection.Y,Layout.EntryHalfAngleDegrees};
+ }
  FName ChildId(const FString& Root,int Part){return FName(*(Root+(Part==0?TEXT("_entry_safe"):Part==1?TEXT("_gather_a"):TEXT("_gather_b"))));}
  bool InPolygon(FVector2D P,const TArray<FVector2D>& Points)
  {
@@ -261,28 +266,33 @@ void UForestWorldZones::ApplyResources()
   const bool Show=Z && !Z->bProtected && FForestZoneVisualPreset::Find(Visual,Layout.VisualPresets,P);
   P.ResolveRegionColor(Id);
   const bool Spatial=Show && P.GroundDamageSeverity>0;
+  const bool FromReceipt=!State.SourceReceiptId.IsEmpty() && State.ResourceAvailabilityScale<1.f;
   TArray<AForestElementResource*> Eligible;
   TSet<AForestElementResource*> Survive;
   int32 Count=0;
   for(auto* R:Pair.Value)
   {
-   const bool Protected=R->bZoneReserve || (Z && Z->bProtected);
-   const bool Allowed=ForestZonePolicy::Available(Protected,State.bHarvestEnabled,State.ResourceAvailabilityScale,
-       FCrc::StrCrc32(*R->ResourceId),R->ZoneOrdinal,State.MaxAvailableResources);
-   if(!Spatial || Protected)
-   {if(Allowed)Survive.Add(R);continue;}
+   if(R->bZoneReserve || (Z && Z->bProtected)){Survive.Add(R);continue;}
    if(State.MaxAvailableResources>=0 && R->ZoneOrdinal>=State.MaxAvailableResources)continue;
+   if(FromReceipt){Eligible.Add(R);continue;}
+   // Manual controls retain their stable per-ID filter, including visual previews.
+   const bool Allowed=ForestZonePolicy::Available(false,State.bHarvestEnabled,State.ResourceAvailabilityScale,
+       FCrc::StrCrc32(*R->ResourceId),R->ZoneOrdinal,State.MaxAvailableResources);
+   if(!Spatial){if(Allowed)Survive.Add(R);continue;}
    Eligible.Add(R);Count+=Allowed?1:0;
   }
-  // Same quota as the saved rules, reassigned to the healthiest sites. Collected
+  // A small sector can pass every ID roll on every day. Use the receipt's ratio
+  // once for that sector, then leave the healthiest sites available. Collected
   // entries still occupy their original slots so harvesting never rerolls neighbours.
+  if(FromReceipt)Count=ForestZonePolicy::ReceiptQuota(Eligible.Num(),State.bHarvestEnabled,State.ResourceAvailabilityScale);
   // The eroded sector edge cannot carry a full visual patch. Keep it healthy first.
+  const auto Edge=Z?SectorEdgeFor(Layout,*Z):ForestGroundPattern::SectorEdge{};
   const auto Risk=[&](const FVector& P)
   {
    if(!Z || Z->ProductionRadius<=0)return ForestGroundPattern::Field(P.X,P.Y);
    const auto Inside=[&](double X,double Y){return Locate(FVector(X,Y,P.Z))==Id;};
    const double Covered=ForestGroundPattern::Coverage(P.X,P.Y,Z->Center.X,Z->Center.Y,
-     Z->ProductionRadius,2.*Z->ProductionRadius/256,Inside);
+     Z->ProductionRadius,2.*Z->ProductionRadius/256,Inside,Edge);
    return ForestGroundPattern::Field(P.X,P.Y)-(1-Covered)*2.;
   };
   Eligible.Sort([&](const AForestElementResource& A,const AForestElementResource& B)
@@ -460,11 +470,12 @@ void UForestWorldZones::ApplyVisuals()
     auto* Masks=static_cast<FColor*>(Packed->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
     auto* Normals=static_cast<FColor*>(Normal->GetPlatformData()->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
     const bool Wet=Zone.ZoneId.ToString().StartsWith(TEXT("water"));
+    const auto SectorEdge=SectorEdgeFor(Layout,Zone);
     for(int32 V=0;V<Resolution;++V)for(int32 U=0;U<Resolution;++U)
     {
      const auto P=ForestGroundPattern::WorldPoint((U+.5)/Resolution,(V+.5)/Resolution,Radius,Zone.Center.X,Zone.Center.Y);
      const auto Inside=[&](double X,double Y){return Locate(FVector(X,Y,Zone.Center.Z))==Zone.ZoneId;};
-     const float Coverage=ForestGroundPattern::Coverage(P.X,P.Y,Zone.Center.X,Zone.Center.Y,Radius,2*Radius/Resolution,Inside);
+     const float Coverage=ForestGroundPattern::Coverage(P.X,P.Y,Zone.Center.X,Zone.Center.Y,Radius,2*Radius/Resolution,Inside,SectorEdge);
      const float Mottle=ForestGroundPattern::Mottle(P.X,P.Y,Disturbed);
      const auto Surface=ForestGroundPattern::Sample(P.X,P.Y,Preset.GroundDamageSeverity,Wet);
      const float Alpha=Coverage*LocalDamage(Zone.ZoneId,P.X,P.Y,Preset.GroundDamageSeverity);
@@ -493,7 +504,7 @@ void UForestWorldZones::ApplyVisuals()
 void UForestWorldZones::ApplyEnvironment()
 {
  auto* R=GetWorld()->GetSubsystem<UForestElementRegions>();if(!R)return;
- struct FArea {FName Id;FVector Center;float Radius;FForestZoneVisualPreset Preset;bool bWater;FLinearColor Plant;};
+ struct FArea {FName Id;FVector Center;float Radius;FForestZoneVisualPreset Preset;bool bWater;FLinearColor Plant;ForestGroundPattern::SectorEdge Edge;};
  TArray<FArea> Areas;FString Signature;FVector2D Min(MAX_dbl,MAX_dbl),Max(-MAX_dbl,-MAX_dbl);
  for(const auto& Z:Zones)
  {
@@ -508,7 +519,7 @@ void UForestWorldZones::ApplyEnvironment()
   else if(Type.StartsWith(TEXT("lush_preview")))Plant.G=P.PlantStrength;
   else if(Type.StartsWith(TEXT("disturbed")))Plant.B=P.PlantStrength;
   else if(Type.StartsWith(TEXT("inactive")))Plant.A=P.PlantStrength;
-  Areas.Add({Z.ZoneId,Z.Center,Radius,P,N.StartsWith(TEXT("water")),Plant});
+  Areas.Add({Z.ZoneId,Z.Center,Radius,P,N.StartsWith(TEXT("water")),Plant,SectorEdgeFor(Layout,Z)});
   Min.X=FMath::Min(Min.X,Z.Center.X-Radius);Min.Y=FMath::Min(Min.Y,Z.Center.Y-Radius);
   Max.X=FMath::Max(Max.X,Z.Center.X+Radius);Max.Y=FMath::Max(Max.Y,Z.Center.Y+Radius);
   Signature+=N+Id.ToString()+Z.Center.ToString()+FString::Printf(TEXT("/%.3f/%.3f/%.3f/%.3f/%.3f;"),Radius,P.FoliageWilt,P.FoliageDensityLoss,P.WaterTurbidity,P.WaterAgitation);
@@ -534,7 +545,7 @@ void UForestWorldZones::ApplyEnvironment()
   for(const auto& A:Areas)if(A.Id==Zone)
   {
    const auto Inside=[&](double WX,double WY){return Locate(FVector(WX,WY,0))==A.Id;};
-   const double C=ForestGroundPattern::Coverage(P.X,P.Y,A.Center.X,A.Center.Y,A.Radius,Span/Size,Inside);
+   const double C=ForestGroundPattern::Coverage(P.X,P.Y,A.Center.X,A.Center.Y,A.Radius,Span/Size,Inside,A.Edge);
    const double Damage=LocalDamage(A.Id,P.X,P.Y,A.Preset.GroundDamageSeverity);
    const float Strength=C*Damage;
    PlantPixels[Y*Size+X]=(A.Plant*float(Strength)).ToFColor(false);

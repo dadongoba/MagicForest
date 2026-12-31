@@ -344,7 +344,11 @@ void UForestAlchemy::Tick(float DT)
  if(!GetWorld() || !GetWorld()->IsGameWorld())return;if(!bReady){Setup();return;}if(!Player.IsValid() || !Player->GetPawn())return;
  if(bNarrativePending && GetWorld()->GetTimeSeconds()-ConsequenceStarted>45)HandleConsequence(ConsequenceRequest,false,TEXT("timeout"));
  if(PendingResult()){if(!IsWorkbenchOpen())OpenWorkbench();return;}
- if(EpilogueRequest && FPlatformTime::Seconds()-EpilogueStarted>40)HandleEpilogue(EpilogueRequest,false,TEXT("timeout"));
+ if(EpilogueRequest)
+ {
+  if(EpilogueRequest->bEnglishEpilogue!=ForestLanguage::IsEnglish())HandleEpilogue(EpilogueRequest,false,TEXT("language_changed"));
+  else if(FPlatformTime::Seconds()-EpilogueStarted>40)HandleEpilogue(EpilogueRequest,false,TEXT("timeout"));
+ }
  if(IsCampaignCompleted() && !bEpilogueAttempted && !PendingResult())StartEpilogue();
  if(IsCampaignCompleted()){Focus.Reset();if(Notice)Notice->SetVisibility(ESlateVisibility::Collapsed);if(!IsWorkbenchOpen())OpenWorkbench();return;}
  if(!SyncDay())return;ScanTime+=DT;SpawnTime+=DT;if(ScanTime>=.75f){ScanTime=0;Discover();}if(bNeedsCabinSpawn && SpawnTime>=.5f){SpawnTime=0;StartInCabin();}

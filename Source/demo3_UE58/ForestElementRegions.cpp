@@ -9,6 +9,8 @@
 #include "DailyMushroomSubsystem.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/Texture.h"
+#include "Misc/PackageName.h"
 #include "Engine/World.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
@@ -54,6 +56,11 @@ AForestElementResource::AForestElementResource()
  HighlightBase=Highlight.Object;
  static ConstructorHelpers::FObjectFinder<UMaterialInterface> Inactive(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
  InactiveBase=Inactive.Object;
+ if(FPackageName::DoesPackageExist(TEXT("/Game/Forest/Materials/M_ForestSpent")))
+ {
+  static ConstructorHelpers::FObjectFinder<UMaterialInterface> Spent(TEXT("/Game/Forest/Materials/M_ForestSpent.M_ForestSpent"));
+  if(Spent.Succeeded())InactiveBase=Spent.Object;
+ }
 }
 void AForestElementResource::SetHarvestHighlighted(bool Highlighted)
 {
@@ -122,16 +129,36 @@ void AForestElementResource::ApplyZoneAppearance(const FForestZoneVisualPreset* 
   if((!bWaterShell || Inactive) && Mesh->GetStaticMesh())
   {
    const auto& B=Mesh->GetStaticMesh()->GetBounds();
-   const double Base=RestLocation.Z+(B.Origin.Z-B.BoxExtent.Z)*OriginalZoneScale.Z;
-   const auto Adjusted=Mesh->GetStaticMesh()->GetBoundingBox().TransformBy(GetActorTransform());
-   SetActorLocation(RestLocation+FVector(0,0,Base-Adjusted.Min.Z));
+   if(!bWaterShell)
+   {
+    // Pivot at the stem. A tilted cap's bounding box can extend far below
+    // the stem and hoist the entire mushroom off the ground.
+    const FVector Foot(0,0,B.Origin.Z-B.BoxExtent.Z);
+    const FVector Ground=RestLocation+OriginalZoneRotation.RotateVector(Foot*OriginalZoneScale);
+    SetActorLocation(Ground-GetActorTransform().TransformVector(Foot));
+   }
+   else
+   {
+    const double Base=RestLocation.Z+(B.Origin.Z-B.BoxExtent.Z)*OriginalZoneScale.Z;
+    const auto Adjusted=Mesh->GetStaticMesh()->GetBoundingBox().TransformBy(GetActorTransform());
+    SetActorLocation(RestLocation+FVector(0,0,Base-Adjusted.Min.Z));
+   }
   }
   if(Inactive && InactiveBase)
   {
    ZoneMaterial=UMaterialInstanceDynamic::Create(InactiveBase,this);
-   const FLinearColor Spent=Dead?FLinearColor(.030f,.026f,.025f):
-     Lush?FLinearColor(.22f,.125f,.047f):Storm?FLinearColor(.065f,.09f,.17f):FLinearColor(.14f,.105f,.068f);
+   const FLinearColor Spent=Dead?FLinearColor(.055f,.047f,.043f):
+     Lush?FLinearColor(.22f,.125f,.047f):Storm?FLinearColor(.105f,.118f,.126f):FLinearColor(.19f,.136f,.075f);
    ZoneMaterial->SetVectorParameterValue(TEXT("Color"),Spent);
+   // Both mushroom meshes use the same atlas, and all three shells use
+   // the same diffuse map. Keep the markings visible after deactivation.
+   if(!OriginalZoneMaterials.IsEmpty() && OriginalZoneMaterials[0])
+   {
+    UTexture* Diffuse=nullptr;
+    const FName Parameter(bWaterShell?TEXT("Diffuse"):TEXT("Main_Color"));
+    if(OriginalZoneMaterials[0]->GetTextureParameterValue(FMaterialParameterInfo(Parameter),Diffuse) && Diffuse)
+     ZoneMaterial->SetTextureParameterValue(TEXT("Surface"),Diffuse);
+   }
    for(int32 I=0;I<Mesh->GetNumMaterials();++I)Mesh->SetMaterial(I,ZoneMaterial);
   }
   else if(HighlightBase)

@@ -5,6 +5,7 @@
 #include "ForestTutorialApproach.h"
 #include "ForestOpeningPolicy.h"
 #include "ForestFieldStyle.h"
+#include "ForestDisplayText.h"
 #include "Widgets/Layout/SDPIScaler.h"
 #include "Brushes/SlateNoResource.h"
 #include "ForestNPCPerformance.h"
@@ -164,7 +165,7 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
  };
  auto Selection=SNew(SVerticalBox)
   +SVerticalBox::Slot().FillHeight(1)
-   [SNew(SScrollBox)
+   [SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle())
     +SScrollBox::Slot()[NpcRow(TEXT("小说家"),TEXT("Novelist"),TEXT("Morganna"),TEXT("forest_witch"))]
     +SScrollBox::Slot().Padding(0,6)[NpcRow(TEXT("铁匠"),TEXT("Blacksmith"),TEXT("Natta"),TEXT("natta"))]
     +SScrollBox::Slot()[NpcRow(TEXT("传信人"),TEXT("Messenger"),TEXT("Fawnia"),TEXT("fawnia"))]]
@@ -174,15 +175,16 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
 
  // Independent scrolling keeps a selected keepsake and the cost visible even
  // when the inventory or its generated description exceeds one screen.
+ const auto DetailWidth=[this](){return FMath::Max(1.f,(LayoutWidth-16.f)*.42f-24.f);};
  auto Details=SNew(SVerticalBox)
   +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0,6)
    [SAssignNew(FinderIcon,SBox)]
   +SVerticalBox::Slot().AutoHeight()[SAssignNew(FinderItemName,STextBlock).Font(Font(25)).ColorAndOpacity(Ivory)
-    .AutoWrapText(true).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).Justification(ETextJustify::Center)]
+    .WrapTextAt_Lambda(DetailWidth).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).Justification(ETextJustify::Center)]
   +SVerticalBox::Slot().AutoHeight().Padding(0,7)[SAssignNew(FinderItemAttribute,STextBlock)
     .Font(Font(20)).ColorAndOpacity(Gold).Justification(ETextJustify::Center)]
   +SVerticalBox::Slot().AutoHeight().Padding(0,10)[SAssignNew(FinderItemDescription,STextBlock)
-    .Font(Font(20)).ColorAndOpacity(Soft).LineHeightPercentage(1.13f).AutoWrapText(true)
+    .Font(Font(20)).ColorAndOpacity(Soft).LineHeightPercentage(1.13f).WrapTextAt_Lambda(DetailWidth)
     .WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)];
  auto Back=SNew(SButton).ButtonStyle(&Link()).OnClicked(Cancel).ContentPadding(FMargin(12,10))
   [SNew(STextBlock).Text_Lambda([this](){return FText::FromString(bPresentingItem?
@@ -197,10 +199,10 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
   +SVerticalBox::Slot().FillHeight(1)
    [SNew(SHorizontalBox)
     +SHorizontalBox::Slot().FillWidth(.58f)
-     [SAssignNew(FinderList,SScrollBox)+SScrollBox::Slot()
+     [SAssignNew(FinderList,SScrollBox).Style(&ForestField::ReadingScrollStyle())+SScrollBox::Slot()
       [SAssignNew(FinderGrid,SWrapBox).UseAllottedSize(true).InnerSlotPadding(FVector2D(8,8))]]
     +SHorizontalBox::Slot().FillWidth(.42f).Padding(16,0,0,0)
-     [SAssignNew(FinderDetail,SScrollBox)+SScrollBox::Slot()[Details]]]
+     [SAssignNew(FinderDetail,SScrollBox).Style(&ForestField::ReadingScrollStyle())+SScrollBox::Slot()[Details]]]
   +SVerticalBox::Slot().AutoHeight().Padding(0,14)[Rule()]
   +SVerticalBox::Slot().AutoHeight()
    [SNew(SHorizontalBox)
@@ -233,15 +235,16 @@ TSharedRef<SWidget> UForestNPCInteractionWidget::RebuildWidget()
    [SAssignNew(Subtitle,STextBlock).Font(Font(19)).ColorAndOpacity(Soft).AutoWrapText(true)]
   +SVerticalBox::Slot().AutoHeight().Padding(0,17)[Rule()];
 
- // Travel is non-modal. Fit unusually long lines without stealing focus from movement.
- auto Travel=SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
+ // Only the story may scale. Keep the destination, fee and movement hint legible.
+ auto Travel=SNew(SBox).VAlign(VAlign_Center)
   [SNew(SVerticalBox)
    +SVerticalBox::Slot().AutoHeight()
     [SAssignNew(TravelTarget,STextBlock).Font(Font(21)).ColorAndOpacity(Gold).Justification(ETextJustify::Center)]
-   +SVerticalBox::Slot().AutoHeight().Padding(0,16)
-    [SAssignNew(TravelStory,STextBlock).Font(Font(26)).ColorAndOpacity(Ivory).LineHeightPercentage(1.14f)
+   +SVerticalBox::Slot().FillHeight(1).Padding(0,16)
+    [SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::DownOnly)
+     [SAssignNew(TravelStory,STextBlock).Font(Font(26)).ColorAndOpacity(Ivory).LineHeightPercentage(1.14f)
       .WrapTextAt_Lambda([this](){return LayoutWidth-12.f;}).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping)
-      .Justification(ETextJustify::Center)]
+      .Justification(ETextJustify::Center)]]
    +SVerticalBox::Slot().AutoHeight()
     [SAssignNew(TravelFee,STextBlock).Font(Font(17)).ColorAndOpacity(Soft)
       .WrapTextAt_Lambda([this](){return LayoutWidth-12.f;}).Justification(ETextJustify::Center)]
@@ -290,7 +293,7 @@ void UForestNPCInteractionWidget::NativeTick(const FGeometry& Geometry,float Del
  const float Limit=Panel==EPanel::Confirming?980.f:Panel==EPanel::Selecting?564.f:880.f;
  LayoutWidth=FMath::Max(40.f,FMath::Min(Limit,Reading.Width-2*Reading.Margin));
  PanelFrame->SetWidthOverride(LayoutWidth);
- const float Height=Panel==EPanel::Confirming?760.f:Panel==EPanel::Selecting?584.f:Reading.Response+32.f;
+ const float Height=Panel==EPanel::Confirming?760.f:Panel==EPanel::Selecting?584.f:Reading.Response+152.f;
  PanelFrame->SetHeightOverride(Panel==EPanel::Notice?FOptionalSize():FOptionalSize(FMath::Min(Height,Reading.Height-64.f)));
 }
 void UForestNPCInteractionWidget::HidePanel()
@@ -317,6 +320,9 @@ void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FSt
  bPresentingItem=false;
  SetPanel(KeepHistory?EPanel::History:EPanel::Conversation);
  auto* Dialogue=GetGameInstance()?GetGameInstance()->GetSubsystem<UForestNPCDialogueSubsystem>():nullptr;
+#if WITH_EDITOR
+ if(PreviewDialogue.IsValid())Dialogue=PreviewDialogue.Get();
+#endif
  const bool Menu=Dialogue && Dialogue->ShowsMessengerTopics();
  const FString Heading=Dialogue?Dialogue->MessengerHeading():FString();
  const FName Persona=ForestNPCPortraits::CanonicalId(FName(*Name));
@@ -334,7 +340,7 @@ void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FSt
  bool ResetReading=ChangedSpeaker;
  auto ShowText=[&ResetReading](const TSharedPtr<STextBlock>& Field,const FString& Line)
  {
-  const FString Trimmed=Line.TrimStartAndEnd();
+  const FString Trimmed=ForestDisplayText::Format(Line);
   if(Field->GetText().ToString()!=Trimmed)
   {
    ResetReading=true;
@@ -350,7 +356,7 @@ void UForestNPCInteractionWidget::ShowConversation(const FString& Name,const FSt
  const FString Note=Routine?TaskHint:Waiting?ForestLanguage::Pick(TEXT("……"),TEXT("…")):ForestLanguage::Display(Status);
  const bool NewSpeech=ResetReading;
  ShowText(DialogueNote,Note);
- const FString Question=Dialogue?Dialogue->MessengerQuestion().TrimStartAndEnd():FString();
+ const FString Question=Dialogue?ForestDisplayText::Format(Dialogue->MessengerQuestion()):FString();
  const bool Guided=Menu || !Question.IsEmpty();
  LessonAction->SetText(FText::FromString(Dialogue && Dialogue->IsMessengerNavigation()?
   ForestLanguage::Pick(TEXT("点击继续"),TEXT("Continue")):ForestLanguage::Pick(TEXT("点击回应"),TEXT("Reply"))));
@@ -375,7 +381,7 @@ void UForestNPCInteractionWidget::ShowFinderSelection()
  bPresentingItem=false;SelectedFee.Reset();SetPanel(EPanel::Selecting);
  Title->SetText(FText::FromString(ForestLanguage::Pick(TEXT("想去见谁？"),TEXT("Who are you looking for?"))));
  Subtitle->SetText(FText::FromString(ForestLanguage::Pick(TEXT("选好同伴，再选一件随身小物。启程时，你要交出它来引路。"),
-  TEXT("Choose a companion, then a keepsake. You’ll spend it when you set out."))));
+  TEXT("Choose a companion, then a keepsake. You'll spend it when you set out."))));
  SetKeyboardFocus();
 }
 void UForestNPCInteractionWidget::ShowFinderConfirmation(const FString& CharacterName,const TArray<FString>& Items)
@@ -390,15 +396,16 @@ void UForestNPCInteractionWidget::ShowFinderConfirmation(const FString& Characte
  Subtitle->SetText(FText::FromString(Pick(TEXT("确认启程后，这件小物就会从背包里消失。"),TEXT("The item leaves your bag when you set out."))));
  FinderTargetName->SetText(FText::FromString(FString::Format(*Pick(TEXT("去见 {0}"),TEXT("On the way to {0}")),{CharacterName})));
  ShowSelectedFee(TEXT(""));
+ const auto CardWidth=[this](){
+  const float Width=LayoutWidth*.58f-24.f;
+  const int32 Columns=FMath::Clamp(FMath::FloorToInt((Width+8.f)/144.f),2,4);
+  return (Width-8.f*(Columns-1))/Columns;
+ };
  for(const FString& Key:Items)
  {
   const auto View=ForestUI::ReadItem(GetWorld(),Key);
-  const FString Label=ForestLanguage::Display(View.Name);
-  FinderGrid->AddSlot()[SNew(SBox).WidthOverride_Lambda([this](){
-    const float Width=LayoutWidth*.58f-24.f;
-    const int32 Columns=FMath::Clamp(FMath::FloorToInt((Width+8.f)/144.f),2,4);
-    return (Width-8.f*(Columns-1))/Columns;
-   })
+  const FString Label=ForestDisplayText::Format(ForestLanguage::Display(View.Name));
+  FinderGrid->AddSlot()[SNew(SBox).WidthOverride_Lambda(CardWidth)
    [SNew(SButton).ButtonStyle(&Link()).ContentPadding(FMargin(5,7)).HAlign(HAlign_Fill)
     .ToolTipText(FText::FromString(Label))
     .OnClicked_Lambda([this,Key](){if(Manager.IsValid())Manager->SelectFeeItem(Key);return FReply::Handled();})
@@ -406,7 +413,8 @@ void UForestNPCInteractionWidget::ShowFinderConfirmation(const FString& Characte
      +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[ForestTheme::ItemIcon(View.Icon,View.Points,66)]
      +SVerticalBox::Slot().AutoHeight().Padding(0,5,0,2)
       [SNew(STextBlock).Text(FText::FromString(Label)).Font(Font(17)).ColorAndOpacity(Ivory)
-       .Justification(ETextJustify::Center).OverflowPolicy(ETextOverflowPolicy::Ellipsis).Clipping(EWidgetClipping::ClipToBounds)]
+       .Tag(TEXT("NpcFinderItemName")).WrapTextAt_Lambda([CardWidth](){return FMath::Max(1.f,CardWidth()-14.f);})
+       .WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).Justification(ETextJustify::Center)]
      +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Type(17,Gold,ForestLanguage::Display(View.Attribute))]
      +SVerticalBox::Slot().AutoHeight().Padding(4,6,4,0)
       [SNew(SBox).HeightOverride(2)[SNew(SImage).Image(FCoreStyle::Get().GetBrush("WhiteBrush"))
@@ -428,10 +436,11 @@ void UForestNPCInteractionWidget::ShowSelectedFee(const FString& FeeItem)
  }
  const auto View=ForestUI::ReadItem(GetWorld(),FeeItem);
  FinderIcon->SetContent(ForestTheme::ItemIcon(View.Icon,View.Points,116));
- FinderItemName->SetText(FText::FromString(ForestLanguage::Display(View.Name)));
+ const FString DisplayName=ForestDisplayText::Format(ForestLanguage::Display(View.Name));
+ FinderItemName->SetText(FText::FromString(DisplayName));
  FinderItemAttribute->SetText(FText::FromString(ForestLanguage::Display(View.Attribute)));
- FinderItemDescription->SetText(FText::FromString(ForestLanguage::Display(View.Description)));
- FinderFee->SetText(FText::FromString(bPresentingItem?FString():ForestLanguage::Display(View.Name)+TEXT("  ×1")));
+ FinderItemDescription->SetText(FText::FromString(ForestDisplayText::Format(ForestLanguage::Display(View.Description))));
+ FinderFee->SetText(FText::FromString(bPresentingItem?FString():DisplayName+TEXT("  ×1")));
 }
 void UForestNPCInteractionWidget::ShowTravel(const FString& CharacterName,const FString& FeeItem,const FString& Story,bool Arrived)
 {
@@ -444,8 +453,9 @@ void UForestNPCInteractionWidget::ShowTravel(const FString& CharacterName,const 
  TravelTarget->SetText(FText::FromString(Arrived?CharacterName:FString::Format(*ForestLanguage::Pick(TEXT("前往 {0} 身边"),TEXT("On the way to {0}")),{CharacterName})));
  TravelStory->SetText(FText::FromString(Story.IsEmpty()?
   (Arrived?ForestLanguage::Pick(TEXT("掌心还留着一点引路的魔法……"),TEXT("A trace of the guiding spell lingers in your palm…")):
-   ForestLanguage::Pick(TEXT("小物轻轻一颤，正为你辨认林间的方向……"),TEXT("The keepsake stirs, feeling out a path through the trees…"))):Story));
- TravelFee->SetText(FText::FromString(ForestLanguage::Display(FString::Format(ForestLanguage::Translate(TEXT("已交付　{0} ×1")),{*ForestUI::ReadItem(GetWorld(),FeeItem).Name}))));
+   ForestLanguage::Pick(TEXT("小物轻轻一颤，正为你辨认林间的方向……"),TEXT("The keepsake stirs, feeling out a path through the trees…"))):ForestDisplayText::Format(Story)));
+ const FString ItemName=ForestDisplayText::Format(ForestUI::ReadItem(GetWorld(),FeeItem).Name);
+ TravelFee->SetText(FText::FromString(ForestLanguage::Display(FString::Format(ForestLanguage::Translate(TEXT("已交付　{0} ×1")),{*ItemName}))));
 }
 void UForestNPCInteractionWidget::LessonClicked(int32 Choice)
 {
@@ -833,7 +843,7 @@ void UForestNPCInteractionWidget::ShowItemPresentation(const FString& Name,const
 {
  ShowFinderConfirmation(Name,Items);bPresentingItem=true;
  Title->SetText(FText::FromString(FString::Format(*ForestLanguage::Pick(TEXT("给 {0} 看看"),TEXT("Show {0} an item")),{Name})));
- Subtitle->SetText(FText::FromString(ForestLanguage::Pick(TEXT("挑一件随身小物给她看。看完后，小物仍在你的背包里。"),TEXT("Choose something to show her. You’ll keep the item."))));
+ Subtitle->SetText(FText::FromString(ForestLanguage::Pick(TEXT("挑一件随身小物给她看。看完后，小物仍在你的背包里。"),TEXT("Choose something to show her. You'll keep the item."))));
  if(Items.IsEmpty())Subtitle->SetText(FText::FromString(ForestLanguage::Pick(TEXT("背包是空的。"),TEXT("Your bag is empty."))));
  SetKeyboardFocus();
 }

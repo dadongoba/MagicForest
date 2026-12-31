@@ -1,5 +1,6 @@
 #include "ForestEpilogueBook.h"
 #include "ForestDawnPages.h"
+#include "ForestDisplayText.h"
 #include "ForestLanguage.h"
 #include "ForestWorkbenchStyle.h"
 #include "Brushes/SlateDynamicImageBrush.h"
@@ -35,7 +36,7 @@ namespace ForestEpilogueBook
   const auto Ink=Color(TEXT("1D3148")),Blue=Color(TEXT("395169")),Ivory=Color(TEXT("FBF2DE")),Gold=Color(TEXT("E6D0A1"));
   const int32 C=FMath::Clamp(V.Chapter,0,3);
   const FString Names[]={L(TEXT("森林与你"),TEXT("The Forest")),TEXT("Natta"),TEXT("Fawnia"),TEXT("Morganna")};
-  const FString Roles[]={L(TEXT("旅程终章"),TEXT("Journey’s End")),L(TEXT("铁匠"),TEXT("Blacksmith")),L(TEXT("传信人"),TEXT("Messenger")),L(TEXT("小说家"),TEXT("Novelist"))};
+  const FString Roles[]={L(TEXT("旅程终章"),TEXT("Journey's End")),L(TEXT("铁匠"),TEXT("Blacksmith")),L(TEXT("传信人"),TEXT("Messenger")),L(TEXT("小说家"),TEXT("Novelist"))};
   const FString Numerals[]={TEXT("I"),TEXT("II"),TEXT("III"),TEXT("IV")};
   const float Offset=V.Narrow?800.f:0.f;
   auto Board=SNew(SOverlay);
@@ -77,7 +78,7 @@ namespace ForestEpilogueBook
   // Use the actual Slate block to measure paragraph and sentence breaks, including English wrapping.
   auto Prose=SNew(STextBlock).Tag(TEXT("EndingProse")).Font(Font(23)).ColorAndOpacity(Ink)
     .WrapTextAt(555).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).LineHeightPercentage(1.18f);
-  FString Story=V.Prose.Replace(TEXT("\r\n"),TEXT("\n"));
+  const FString Story=ForestDisplayText::Format(V.Prose,ForestDisplayText::ELayout::Book);
   auto Fits=[&](int Begin,int End){
    Prose->SetText(FText::FromString(Story.Mid(Begin,End-Begin).TrimStartAndEnd()));
    Prose->SlatePrepass(1.f);

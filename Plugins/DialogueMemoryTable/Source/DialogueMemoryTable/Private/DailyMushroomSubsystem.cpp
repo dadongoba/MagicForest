@@ -129,6 +129,8 @@ bool UDailyMushroomSubsystem::ConfirmSynthesisForDay(const int32 ReceiptDay, con
     const AlchemyCampaign::State Before{CurrentDay, Save->LastConfirmedSynthesisDay, Save->bCampaignCompleted};
     auto After = Before;
     if (!AlchemyCampaign::Confirm(After, ReceiptDay)) return false;
+    // A replay acknowledges the original receipt. It cannot change the ending or rewind time.
+    if (ReceiptDay <= Before.Confirmed) return true;
     if (bEndJourney) { After.Day = ReceiptDay; After.Completed = true; }
     CurrentDay = After.Day;
     Save->LastConfirmedSynthesisDay = After.Confirmed;

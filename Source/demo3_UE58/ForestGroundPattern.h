@@ -8,8 +8,30 @@ namespace ForestGroundPattern
  struct Point {double X,Y;};
  inline Point WorldPoint(double U,double V,double Radius,double CenterX,double CenterY)
  {return {CenterX+(2*U-1)*Radius,CenterY+(2*V-1)*Radius};}
+ inline double Smooth(double A,double B,double X)
+ {const double T=std::clamp((X-A)/(B-A),0.0,1.0);return T*T*(3-2*T);}
+ // Distance into A or B from the nearer of the entry ray and the rear divider.
+ // Compute the angle once per sector. A zero axis leaves custom polygons alone.
+ struct SectorEdge
+ {
+  double Fx=0,Fy=0,Cos=0,Sin=0;
+  SectorEdge()=default;
+  SectorEdge(double X,double Y,double HalfAngleDegrees):Fx(X),Fy(Y)
+  {
+   const double Angle=HalfAngleDegrees*3.141592653589793/180.;
+   Cos=std::cos(Angle);Sin=std::sin(Angle);
+  }
+  double Weight(double X,double Y,double Radius,double Margin) const
+  {
+   if(Fx==0 && Fy==0)return 1;
+   const double Along=Fx*X+Fy*Y,Side=std::abs(Fx*Y-Fy*X);
+   const double Inset=std::min(Side,Side*Cos-Along*Sin);
+   // Four ground texels, in world units so the plant atlas fades over the same width.
+   return Smooth(Margin,Margin+Radius/32.,Inset);
+  }
+ };
  template<class Membership>
- double Coverage(double X,double Y,double CenterX,double CenterY,double Radius,double PixelSize,Membership Inside)
+ double Coverage(double X,double Y,double CenterX,double CenterY,double Radius,double PixelSize,Membership Inside,const SectorEdge& Edge={})
  {
   const double Distance=std::hypot(X-CenterX,Y-CenterY);
   if(Distance>=Radius || !Inside(X,Y))return 0;
@@ -17,7 +39,7 @@ namespace ForestGroundPattern
   const double Margin=PixelSize*2;
   for(int I=0;I<8;++I)
   {const double A=I*3.141592653589793/4;if(!Inside(X+std::cos(A)*Margin,Y+std::sin(A)*Margin))return 0;}
-  return std::clamp((Radius-Distance-Margin)/(PixelSize*3),0.0,1.0);
+  return Edge.Weight(X-CenterX,Y-CenterY,Radius,Margin)*std::clamp((Radius-Distance-Margin)/(PixelSize*3),0.0,1.0);
  }
  inline double Mottle(double X,double Y,bool Disturbed)
  {
@@ -25,15 +47,13 @@ namespace ForestGroundPattern
   const double Fine=std::sin(X*.021+Y*.015)*std::cos(Y*.017);
   return std::clamp(.7+(Disturbed?.28:.15)*Large+.06*Fine,.32,1.0);
  }
- // Same field at every grade: increasing severity expands existing damage instead of relocating it.
- inline double Smooth(double A,double B,double X)
- {const double T=std::clamp((X-A)/(B-A),0.0,1.0);return T*T*(3-2*T);}
  // The radii are less than half the spawn spacing, so no two patches compete.
  inline double AtHarvest(double Base,double DistanceSquared,double Radius,bool Spent)
  {
   const double Weight=1.-Smooth(.12,.99,DistanceSquared/(Radius*Radius));
   return Base+((Spent?1.:0.)-Base)*Weight;
  }
+ // The same field at every grade expands existing damage without relocating it.
  inline double Field(double X,double Y)
  {
   return .50+.26*std::sin(X*.0023+std::sin(Y*.0017))+

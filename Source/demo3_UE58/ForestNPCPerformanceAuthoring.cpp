@@ -1,4 +1,6 @@
 #include "ForestNPCPerformance.h"
+#include "ForestGesture.h"
+#include "Animation/AnimSingleNodeInstance.h"
 #include "Animation/AnimSequence.h"
 #include "Engine/SkeletalMesh.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -99,7 +101,35 @@ FString UForestNPCPerformance::CheckPerformance()
     Valid&=MaxAngle>.02f;
     for(FName Bone:{FName(TEXT("root")),FName(TEXT("pelvis")),FName(TEXT("foot_l")),FName(TEXT("foot_r"))})
     if(A->GetDataModel()->IsValidBoneTrackName(Bone))for(int Frame:{0,24,48})Valid&=A->GetDataModel()->GetBoneTrackTransform(Bone,FFrameNumber(Frame)).Equals(Idle->GetDataModel()->GetBoneTrackTransform(Bone,FFrameNumber(0)),.001);
-    Component->Last=NAME_None;Component->NextCueAt=0;Component->Cue(FName(*Action));Valid&=Component->Playing==A;Component->TickComponent(0,LEVELTICK_All,nullptr);Component->EndsAt=-1;Component->TickComponent(0,LEVELTICK_All,nullptr);Valid&=!Component->Playing && M->GetAnimationMode()==Mode;
+    Component->Last=NAME_None;Component->NextCueAt=0;Component->Cue(FName(*Action));Valid&=Component->Playing==A;
+    if(Action==TEXT("greet") || Action==TEXT("inspect") || Action==TEXT("explain"))
+    {
+     auto* Node=M->GetSingleNodeInstance();
+     Check(Action+TEXT(" pose callback is owned by dialogue"), Node && Node->PostEvaluateAnimEvent.IsBoundToObject(Component));
+     // Compare the evaluated component pose, not the authored source keys.
+     if(Node)
+     {
+      auto SampleAt=[&](float Time)
+      {
+       M->SetPosition(Time,false);
+       M->TickAnimation(0,false);
+       M->RefreshBoneTransforms();
+      };
+      SampleAt(0);
+      const FQuat Head=M->GetBoneQuaternion(TEXT("head"),EBoneSpaces::WorldSpace);
+      const FVector Foot=M->GetBoneLocation(TEXT("foot_l"),EBoneSpaces::WorldSpace);
+      const float Time=Action==TEXT("greet")?.5f:.8f;
+      SampleAt(Time);
+      const auto Pose=ForestGesture::Sample(Time/A->GetPlayLength(),Component->Accent,Action==TEXT("greet"),Action==TEXT("inspect"),Action==TEXT("explain"),Component->bWideBrim);
+      const FQuat Aim=FQuat(Actor->GetActorRightVector(),FMath::DegreesToRadians(Pose.Bow))*Head;
+      const FQuat Measured=M->GetBoneQuaternion(TEXT("head"),EBoneSpaces::WorldSpace);
+      Check(Action+TEXT(" nods in actor plane"),Aim.AngularDistance(Measured)<FMath::DegreesToRadians(1.5));
+      Check(Action+TEXT(" feet stay planted"),Foot.Equals(M->GetBoneLocation(TEXT("foot_l"),EBoneSpaces::WorldSpace),.15));
+      SampleAt(A->GetPlayLength());
+      Check(Action+TEXT(" releases head pose"),Head.AngularDistance(M->GetBoneQuaternion(TEXT("head"),EBoneSpaces::WorldSpace))<FMath::DegreesToRadians(.5));
+     }
+    }
+    Component->TickComponent(0,LEVELTICK_All,nullptr);Component->EndsAt=-1;Component->TickComponent(0,LEVELTICK_All,nullptr);Valid&=!Component->Playing && M->GetAnimationMode()==Mode;
    }
    Check(Action+TEXT(" compatible, feet/root fixed, timer restores"),Valid);
   }
@@ -138,14 +168,20 @@ FString UForestNPCPerformance::RenderPerformance()
   for(auto* Part:Parts){Part->SetDisablePostProcessBlueprint(true);Part->SetTextureForceResidentFlag(true);Part->SetComponentTickEnabled(false);Part->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;for(int I=0;I<Part->GetNumMaterials();++I)if(auto* M=Part->GetMaterial(I))M->CacheShaders(EMaterialShaderPrecompileMode::Synchronous);}
   FAssetCompilingManager::Get().FinishAllCompilation();if(GShaderCompilingManager)GShaderCompilingManager->FinishAllCompilation();
   const FVector Center=Actor->GetActorLocation()+FVector(0,0,45);const FVector Eye=Center+FVector(260,-55,20);Camera->SetActorLocationAndRotation(Eye,(Center-Eye).Rotation());
-  for(const FString Action:{TEXT("greet"),TEXT("explain"),TEXT("inspect")})for(int Frame=0;Frame<5;++Frame)
+  auto* Performance=Ensure(Actor);
+  for(const FString& Action:Actions)for(int Frame=0;Frame<5;++Frame)
   {
    auto* A=LoadObject<UAnimSequence>(nullptr,*(FString(TEXT("/Game/Characters/Dialogue/"))+S.Name+TEXT("/AS_")+Action+TEXT(".AS_")+Action));if(!A){OK=false;continue;}
-   Mesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);Mesh->SetAnimation(A);Mesh->SetPosition(float(Frame)*.4f,false);for(auto* Part:Parts){Part->TickAnimation(0,false);Part->RefreshBoneTransforms();Part->UpdateComponentToWorld();Part->UpdateBounds();}
+   if(Frame==0)
+   {
+    Performance->EndConversation();Performance->Active=true;Performance->Cue(FName(*Action));
+   }
+   if(Performance->Playing!=A){OK=false;continue;}
+   Mesh->SetPosition(float(Frame)*.4f,false);for(auto* Part:Parts){Part->TickAnimation(0,false);Part->RefreshBoneTransforms();Part->UpdateComponentToWorld();Part->UpdateBounds();}
    W->SendAllEndOfFrameUpdates();FlushRenderingCommands();Capture->CaptureScene();FlushRenderingCommands();TArray<FColor> Pixels;RT->GameThread_GetRenderTargetResource()->ReadPixels(Pixels);TArray64<uint8> PNG;FImageUtils::PNGCompressImageArray(512,640,Pixels,PNG);
    const FString File=FString::Printf(TEXT("%s_%s_%d.png"),S.Name,*Action,Frame);const bool Saved=FFileHelper::SaveArrayToFile(PNG,*(Dir/File));OK&=Saved;auto R=MakeShared<FJsonObject>();R->SetStringField(TEXT("file"),File);R->SetBoolField(TEXT("saved"),Saved);Rows.Add(MakeShared<FJsonValueObject>(R));
   }
-  Actor->Destroy();W->SendAllEndOfFrameUpdates();FlushRenderingCommands();
+  Performance->EndConversation();Actor->Destroy();W->SendAllEndOfFrameUpdates();FlushRenderingCommands();
  }
  W->DestroyWorld(false);return Result(OK,Rows);
 #else

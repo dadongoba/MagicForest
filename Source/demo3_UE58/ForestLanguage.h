@@ -35,5 +35,8 @@ public:
  UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString RunChecks();
  UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString CaptureLayoutChecks();
  UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString CaptureNpcLayoutChecks();
+#if WITH_EDITOR
+ UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString CaptureDialogueLayoutChecks();
+#endif
  UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString ExportConsequenceFixtures();
 };

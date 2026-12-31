@@ -1,5 +1,6 @@
 #include "ForestDawnJournal.h"
 #include "ForestDawnPages.h"
+#include "ForestDisplayText.h"
 #include "ForestNarrativePrompt.h"
 #include "ForestTerminationNotice.h"
 #include "ForestWorkbenchStyle.h"
@@ -17,6 +18,7 @@
 #include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "ForestFieldStyle.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Text/STextBlock.h"
@@ -193,7 +195,7 @@ void SForestDawnJournal::Rebuild()
   for(int32 Id:Required)if(Owner->IsCommissionResolved(Id))++Count;
   const float X=bSingle?137:890;
   const float Y=bSingle?405:234;
-  Put(*Canvas,155,bSingle?166:252,605,79,Fit(Pick(TEXT("今夜的委托"),TEXT("Tonight’s commissions")),35,Pine));
+  Put(*Canvas,155,bSingle?166:252,605,79,Fit(Pick(TEXT("今夜的委托"),TEXT("Tonight's commissions")),35,Pine));
   for(int32 I=0;I<Required.Num();++I)
   {
    const int32 Id=Required[I];
@@ -205,12 +207,12 @@ void SForestDawnJournal::Rebuild()
   }
   Put(*Canvas,X,Y,545,68,Fit(FString::Printf(TEXT("%d / %d"),Count,Required.Num()),33,Pine));
   const FString Progress=Count==Required.Num()?Pick(TEXT("天快亮了。药效正慢慢显现……"),TEXT("Dawn is near. The brews are taking effect…")):
-   Pick(TEXT("药已封好。等今晚的委托都交付了，破晓时再翻开手札，看看这几瓶药起了什么作用。"),TEXT("Your brew is sealed. Finish tonight’s commissions to see how the potions worked at dawn."));
+   Pick(TEXT("药已封好。等今晚的委托都交付了，破晓时再翻开手札，看看这几瓶药起了什么作用。"),TEXT("Your brew is sealed. Finish tonight's commissions to see how the potions worked at dawn."));
   Put(*Canvas,X,Y+79,548,142,Fit(Progress,24,Ink,540));
   if(Owner->bNarrativePending && Count<Required.Num())Put(*Canvas,X,Y+225,543,66,Fit(Pick(TEXT("正在封存……"),TEXT("Sealing…")),21,Brown));
   if(!Owner->bNarrativePending)
   {
-   Put(*Canvas,X,Y+225,543,66,Button(Pick(TEXT("继续今日委托  ›"),TEXT("Continue tonight’s work  ›")),[this](){if(Owner.IsValid())Owner->FinishResult();},24));
+   Put(*Canvas,X,Y+225,543,66,Button(Pick(TEXT("继续今日委托  ›"),TEXT("Continue tonight's work  ›")),[this](){if(Owner.IsValid())Owner->FinishResult();},24));
    Put(*Canvas,X,Y+298,548,69,Fit(ForestLanguage::Display(Owner->Status),17,Rust,530));
   }
  }
@@ -252,7 +254,7 @@ void SForestDawnJournal::Summary(SOverlay& P,const FForestBrewRecord& R)
    Put(P,70+170*I,84,50,50,SNew(SImage).Image(ForestTheme::ElementIcon(I)));
    Put(P,121+170*I,84,91,50,Button(Element(I),[this,I](){Guide=I;Rebuild();}));
   }
-  auto Scroll=SNew(SScrollBox);
+  auto Scroll=SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle());
   auto Explain=[&](const FString& What,int V)
   {
    Scroll->AddSlot().Padding(0,17,0,8)[Prose(What+TEXT("   ")+Element(Guide)+TEXT(" ")+ValueLabel(Book,Guide,V),24,592,Brown)];
@@ -269,7 +271,7 @@ void SForestDawnJournal::Summary(SOverlay& P,const FForestBrewRecord& R)
   return;
  }
  const FString Role=Row==0?Pick(TEXT("铁匠"),TEXT("Blacksmith")):Row==1?Pick(TEXT("传信人"),TEXT("Messenger")):Pick(TEXT("小说家"),TEXT("Novelist"));
- const FString Date=bFinal?Pick(TEXT("旅程终章"),TEXT("Journey’s end")):FString::Format(*Pick(TEXT("第 {0} 天 · 破晓"),TEXT("DAY {0} · DAWN")),{R.Day+1});
+ const FString Date=bFinal?Pick(TEXT("旅程终章"),TEXT("Journey's end")):FString::Format(*Pick(TEXT("第 {0} 天 · 破晓"),TEXT("DAY {0} · DAWN")),{R.Day+1});
  Put(P,21,0,193,193,SNew(SImage).Image(Art(Name)));
  Put(P,240,16,378,40,Fit(Date,20,Brown,0,HAlign_Left));
  Put(P,240,52,380,76,Fit(Pick(Desc.Task,Desc.TaskEn),bEnglish?35:42,Pine,0,HAlign_Left));
@@ -353,7 +355,7 @@ void SForestDawnJournal::Story(SOverlay& P,const FForestBrewRecord& R)
    Pick(TEXT("暂时无法翻译这篇故事。可以重试，或切换回原文。"),TEXT("Translation unavailable. Retry or switch to the original language."));
  else if(Text.IsEmpty() || R.bNarrativeFallback)
  {
-  Text=Pick(TEXT("这次没能读到她的故事。左页记下了药效，下面可以查看林地的变化。"),TEXT("Her story is unavailable. The left page records the brew’s effects. The changes in the woods are below."));
+  Text=Pick(TEXT("这次没能读到她的故事。左页记下了药效，下面可以查看林地的变化。"),TEXT("Her story is unavailable. The left page records the brew's effects. The changes in the woods are below."));
  }
  if(O.bDisconnected)
  {
@@ -361,10 +363,9 @@ void SForestDawnJournal::Story(SOverlay& P,const FForestBrewRecord& R)
    ForestTerminationNotice::Fallback(R,bEnglish):R.NoticeFor(bEnglish);
   Text+=TEXT("\n\n")+FinalNotice;
  }
- Text.ReplaceInline(TEXT("\r\n"),TEXT("\n"));
- SetStory(Text);
+ SetStory(ForestDisplayText::Format(Text,ForestDisplayText::ELayout::Book));
  // No UI-catalog rewriting of AI text. Allow scrolling only as a font fallback safety net.
- Put(P,0,243,623,216,SNew(SScrollBox)+SScrollBox::Slot()[Prose(Pages[StoryIndex],22,610)]);
+ Put(P,0,243,623,216,SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle())+SScrollBox::Slot()[Prose(Pages[StoryIndex],22,610)]);
  if(Pages.Num()>1)
  {
   Put(P,130,459,138,43,Button(Pick(TEXT("‹  前文"),TEXT("‹  Back")),[this](){StoryIndex=FMath::Max(0,StoryIndex-1);Rebuild();},20,Pine,StoryIndex>0));

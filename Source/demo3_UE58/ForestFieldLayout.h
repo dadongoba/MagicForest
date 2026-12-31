@@ -28,6 +28,28 @@ namespace ForestFieldLayout
   M.FieldWidth=std::min(404.f,M.Width*.41f);
   return M;
  }
+ // Wrapping must not depend on the previous line's measured text, especially
+ // when a short greeting is replaced by a long answer or history is toggled.
+ inline float HistoryInset(const FMetrics& M){return std::clamp(M.History*.084f,18.f,50.f);}
+ inline float HistoryWrap(const FMetrics& M)
+ {
+  return std::max(1.f,M.History-2*HistoryInset(M)-12.f-24.f); // row padding, scrollbar
+ }
+ inline float TalkMargin(const FMetrics& M,bool History)
+ {
+  return History?std::min(M.Margin,M.Width*.035f):M.Margin;
+ }
+ inline float TalkLeft(const FMetrics& M,bool History,bool Portrait)
+ {
+  return !History && Portrait && M.Portrait>0?M.Portrait+42.f:TalkMargin(M,History);
+ }
+ inline float TalkWrap(const FMetrics& M,bool History,bool Portrait,bool Reply=false)
+ {
+  const float Side=History && !M.FullHistory?M.History:0;
+  const float Width=M.Width-Side-TalkMargin(M,History)-TalkLeft(M,History,Portrait);
+  // The reply button has an action label and Enter keycap instead of a scrollbar.
+  return std::max(1.f,Width-(Reply?224.f:24.f));
+ }
  // Use the measured viewport, keeping one overlapping line for the reader.
  inline bool MoreText(float Offset,float End){return End-Offset>1.f;}
  inline float ReadOn(float Offset,float End,float Visible)

@@ -141,6 +141,9 @@ public:
  }
  void HandleResponse(UForestDialogueRequestContext* Context,bool Success,const FString& Text);
 private:
+#if WITH_EDITOR
+ friend class UForestLanguageChecks;
+#endif
  UPROPERTY() TObjectPtr<UForestConversationSave> Save;
  void RememberCommissionFacts(FName NpcId,int32 Day,int32 Id,const FString& Fingerprint,const TArray<FName>& Heard);
  UPROPERTY() TArray<TObjectPtr<UForestDialogueRequestContext>> Requests;

@@ -36,13 +36,13 @@ namespace
  {
   auto L=[](const TCHAR* C,const TCHAR* E){return ForestLanguage::Pick(C,E);};
   if(Id==TEXT("draw"))return {L(TEXT("林间小屋"),TEXT("The forest cabin")),
-   L(TEXT("你在一间陌生的林间小屋中醒来。\n晨光透过窗子，照在工作台上。有只药瓶在微微发亮。"),TEXT("You wake in an unfamiliar cabin in the woods. Morning light falls across the worktable. One of the bottles has a faint glow of its own.")),
+   L(TEXT("你在一间陌生的林间小屋中醒来。\n晨光透过窗子，照在工作台上。\n有只药瓶在微微发亮。"),TEXT("You wake in an unfamiliar cabin in the woods. Morning light falls across the worktable. One of the bottles has a faint glow of its own.")),
    L(TEXT("走近发光的药瓶"),TEXT("Approach the glowing bottle"))};
   if(Id==TEXT("touch"))return {L(TEXT("晨间占卜"),TEXT("Morning fortunes")),
    L(TEXT("按照女巫的惯例，每天清晨都要占卜一回。\n每只发光的药瓶里都藏着一张日运牌。"),TEXT("A witch begins each morning by telling her fortune. Each bottle holds a single card."))+
    (Remaining==3?L(TEXT("\n今天，命运会赋予你哪三种力量呢？"),TEXT("\nWhat three powers will be yours today?")):FString()),FString()};
   if(Id==TEXT("next"))return {L(TEXT("晨间占卜"),TEXT("Morning fortunes")),
-   L(TEXT("刚才那只药瓶已经暗了下去。"),TEXT("The bottle you touched has gone dark."))+
+   L(TEXT("刚才那只药瓶已经暗了下去。\n"),TEXT("The bottle you touched has gone dark."))+
    (Remaining==1?L(TEXT("还差最后一张日运。"),TEXT(" Just one more fortune to draw.")):
     FString::Format(*L(TEXT("今天还可以抽 {0} 张日运。"),TEXT(" You can draw {0} more fortunes today.")),{Remaining})),
    L(TEXT("走近另一只发光的药瓶"),TEXT("Approach another glowing bottle"))};
@@ -50,10 +50,10 @@ namespace
   {
    const int32 Count=FMath::Max(0,Remaining);
    const FString Quantity=ForestLanguage::IsEnglish()?(Count==1?FString::Printf(TEXT("<Count>%d more fortune</>"),Count):FString::Printf(TEXT("<Count>%d more fortunes</>"),Count)):FString::Printf(TEXT("<Count>%d 张日运</>"),Count);
-   return {L(TEXT("晨间占卜"),TEXT("Morning fortunes")),FString::Format(*L(TEXT("工作台上还有其他药瓶。\n今天还可以抽取 {0}，不妨再去碰一碰运气。"),TEXT("There are other bottles on the worktable. You can draw {0} today. Why not try your luck again?")),{Quantity}),L(TEXT("走近另一只发光的药瓶"),TEXT("Approach another glowing bottle"))};
+   return {L(TEXT("晨间占卜"),TEXT("Morning fortunes")),FString::Format(*L(TEXT("工作台上还有其他药瓶。\n今天还可以抽取 {0}，\n不妨再去碰一碰运气。"),TEXT("There are other bottles on the worktable. You can draw {0} today. Why not try your luck again?")),{Quantity}),L(TEXT("走近另一只发光的药瓶"),TEXT("Approach another glowing bottle"))};
   }
   return {L(TEXT("出门看看"),TEXT("Time to head outside")),
-   L(TEXT("晨间的占卜结束了。\n你还不认识这片森林里的居民。初来乍到，也该出门和邻居们打声招呼了。"),TEXT("Your morning reading is over. You haven’t met anyone in these woods yet. Even a witch ought to go out and say hello to her neighbours.")),
+   L(TEXT("晨间的占卜结束了。\n你还不认识这片森林里的居民。初来乍到，也该出门和邻居们打声招呼了。"),TEXT("Your morning reading is over. You haven't met anyone in these woods yet. Even a witch ought to go out and say hello to her neighbours.")),
    L(TEXT("走出小屋，探索森林"),TEXT("Step outside and explore the forest"))};
  }
  const FSlateStyleSet& NarrativeTextStyles()
@@ -309,7 +309,7 @@ FString UForestTutorial::CaptureChecks()
  {
   TSharedRef<SWidget> Slate=SNullWidget::NullWidget;
   if(Id==TEXT("first_card")){auto* Widget=NewObject<UForestMajorDrawWidget>(W);Widget->Configure(TEXT("0"),ForestLanguage::Pick(TEXT("愚者"),TEXT("The Fool")),1,3,true);Widget->Initialize();Slate=Widget->TakeWidget();Widget->NativeTick(FGeometry::MakeRoot(FVector2f(Size),FSlateLayoutTransform()),.7);}
-  else{const auto N=Note(Id);auto* Widget=NewObject<UForestTutorialWidget>(W);Widget->Heading=N.Title;Widget->Drawn=(Id==TEXT("draw")||Id==TEXT("touch"))?0:Id==TEXT("more")?1:Id==TEXT("next")?2:3;Widget->Prose=N.Body;Widget->Next=N.Next;Widget->Initialize();Slate=Widget->TakeWidget();Widget->NativeTick(FGeometry::MakeRoot(FVector2f(Size),FSlateLayoutTransform()),0);}
+  else{auto* Widget=NewObject<UForestTutorialWidget>(W);Widget->Drawn=(Id==TEXT("draw")||Id==TEXT("touch"))?0:Id==TEXT("more")?1:Id==TEXT("next")?2:3;const auto N=Note(Id,3-Widget->Drawn);Widget->Heading=N.Title;Widget->Prose=N.Body;Widget->Next=N.Next;Widget->Initialize();Slate=Widget->TakeWidget();Widget->NativeTick(FGeometry::MakeRoot(FVector2f(Size),FSlateLayoutTransform()),0);}
   auto* RT=FWidgetRenderer::CreateTargetFor(Size,TF_Bilinear,true);for(int Pass=0;Pass<4;++Pass){Slate->SlatePrepass();Renderer.DrawWidget(RT,Slate,Size,0);FlushRenderingCommands();}
   TArray<FColor> Pixels;RT->GameThread_GetRenderTargetResource()->ReadPixels(Pixels);TArray64<uint8> PNG;FImageUtils::PNGCompressImageArray(Size.X,Size.Y,Pixels,PNG);const FString File=FString::Printf(TEXT("%s_%s_%d_%d.png"),*Locale,*Id.ToString(),int(Size.X),int(Size.Y));bool Passed=FFileHelper::SaveArrayToFile(PNG,*(Dir/File));
   TFunction<TSharedPtr<SWidget>(TSharedRef<SWidget>)> Find=[&](TSharedRef<SWidget> Node)->TSharedPtr<SWidget>{if(Node->GetTag()==(Id==TEXT("first_card")?TEXT("FirstFortuneGuide"):TEXT("TutorialNext")))return Node;auto* Children=Node->GetChildren();for(int I=0;I<Children->Num();++I)if(auto R=Find(Children->GetChildAt(I)))return R;return nullptr;};

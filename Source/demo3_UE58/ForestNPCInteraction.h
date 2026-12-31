@@ -33,6 +33,10 @@ protected:
  virtual void NativeTick(const FGeometry&,float) override;
  virtual FReply NativeOnPreviewKeyDown(const FGeometry& Geometry,const FKeyEvent& Event) override;
 private:
+#if WITH_EDITOR
+ // The disposable test world never initializes a real game instance or save slots.
+ TWeakObjectPtr<UForestNPCDialogueSubsystem> PreviewDialogue;
+#endif
  TSharedPtr<SWidget> Root,DialogueLayer,HistoryLayer,TalkColumn,InputRow;
  TSharedPtr<STextBlock> Speaker,Occupation,TopicHeading,DialogueNote;
  TSharedPtr<SVerticalBox> HistoryLines;

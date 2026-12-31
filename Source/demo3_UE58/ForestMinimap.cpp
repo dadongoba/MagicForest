@@ -139,7 +139,7 @@ namespace
     }
     const FVector2D Close=Wide?FVector2D(1260,740):FVector2D(52,1060);
     static const FSlateRoundedBoxBrush Key(FLinearColor::Transparent,4.f,Gold.CopyWithNewOpacity(.6f),1.f);
-    FSlateDrawElement::MakeBox(Out,Layer+4,G.ToPaintGeometry(FVector2D(36,33),FSlateLayoutTransform(Close)),&Key);
+    FSlateDrawElement::MakeBox(Out,Layer+4,G.ToPaintGeometry(FVector2D(36,33),FSlateLayoutTransform(Close)),&Key,ESlateDrawEffect::None,FLinearColor(.018f,.055f,.046f,.90f));
     AtlasText(TEXT("M"),Close+FVector2D(9,2),19,Gold,Layer+4);
     AtlasText(Pick(TEXT("收起地图"),TEXT("Close map")),Close+FVector2D(52,2),20,Cream,Layer+4);
    }

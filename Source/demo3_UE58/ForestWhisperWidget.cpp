@@ -10,6 +10,7 @@
 #include "ForestLanguage.h"
 #include "ForestUITheme.h"
 #include "ForestFieldStyle.h"
+#include "ForestDisplayText.h"
 #include "ForestFieldLayout.h"
 #include "Widgets/Layout/SDPIScaler.h"
 #include "DialogueAIServiceSubsystem.h"
@@ -164,6 +165,10 @@ void UForestWhisperWidget::NativeTick(const FGeometry& G,float Delta)
   Pending=nullptr;Reply(false,FString());
   Expired->Cancel();
  }
+ SizeTranscript(G);
+}
+void UForestWhisperWidget::SizeTranscript(const FGeometry& G)
+{
  const FVector2D Size=G.GetLocalSize();
  if(Frame && Size.X>0 && Size.Y>0)
  {
@@ -174,8 +179,12 @@ void UForestWhisperWidget::NativeTick(const FGeometry& G,float Delta)
 }
 FString UForestWhisperWidget::CreatureName() const
 {
+ return SpeciesLabel(Target->bWaterShell,Target->Element==EAlchemyElement::Fire);
+}
+FString UForestWhisperWidget::SpeciesLabel(bool Shell,bool Fire)
+{
  using ForestWhisper::L;
- return Target->bWaterShell?L(TEXT("漂浮贝壳"),TEXT("Floating shell")):Target->Element==EAlchemyElement::Fire?
+ return Shell?L(TEXT("漂浮贝壳"),TEXT("Floating shell")):Fire?
   L(TEXT("火纹蘑菇"),TEXT("Fire mushroom")):L(TEXT("风息蘑菇"),TEXT("Wind mushroom"));
 }
 FString UForestWhisperWidget::SelectedName() const
@@ -265,7 +274,7 @@ TSharedRef<SWidget> UForestWhisperWidget::RebuildWidget()
       +SHorizontalBox::Slot().FillWidth(1).Padding(18,0).VAlign(VAlign_Center)[ForestField::Rule()]
       +SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SAssignNew(Counter,STextBlock).Font(Font(19)).ColorAndOpacity(Soft)]]
      +SVerticalBox::Slot().AutoHeight().Padding(0,12)
-     [SAssignNew(TranscriptBox,SBox).MaxDesiredHeight(216)[SAssignNew(Transcript,SScrollBox)
+     [SAssignNew(TranscriptBox,SBox).MaxDesiredHeight(216)[SAssignNew(Transcript,SScrollBox).Style(&ForestField::ReadingScrollStyle())
        +SScrollBox::Slot().HAlign(HAlign_Fill)[SAssignNew(Body,SVerticalBox)]]]
      +SVerticalBox::Slot().AutoHeight()
      [SAssignNew(ReferenceLabel,STextBlock).Font(Font(19)).ColorAndOpacity(Gold)
@@ -305,7 +314,7 @@ void UForestWhisperWidget::ShowItems()
   FForestMagicItem I;
   if(Pair.Value<=0 || !Bag->FindItem(Pair.Key,I) || I.Element!=Target->Element)continue;
   ++Found;
-  Row(Pair.Key,I.Name+TEXT("   ·   ")+ForestLanguage::Display(UForestHarvestMagic::ElementText(I.Element))+TEXT(" ")+FString::FromInt(I.PipValue));
+  Row(Pair.Key,ForestDisplayText::Format(I.Name)+TEXT("   ·   ")+ForestLanguage::Display(UForestHarvestMagic::ElementText(I.Element))+TEXT(" ")+FString::FromInt(I.PipValue));
  }
  Body->AddSlot().AutoHeight().Padding(0,7)[Label(Found?
   L(TEXT("只展示同元素的小物，不会消耗。"),TEXT("Only matching items are shown. You keep the item.")):
@@ -314,15 +323,20 @@ void UForestWhisperWidget::ShowItems()
 void UForestWhisperWidget::Redraw()
 {
  if(!IsCurrent() || !Body)return;
+ DrawTranscript(CreatureName());
+}
+void UForestWhisperWidget::DrawTranscript(const FString& Speaker)
+{
  using namespace ForestWhisper;
  const auto& History=Log();
  const int32 Left=Limit-History.Answers.Num();
- Heading->SetText(FText::FromString(bSelecting?L(TEXT("展示小物"),TEXT("Show an item")):CreatureName()));
+ Heading->SetText(FText::FromString(bSelecting?L(TEXT("展示小物"),TEXT("Show an item")):Speaker));
  Counter->SetText(FText::FromString(FString::Format(*L(TEXT("还会回答 {0} 次"),TEXT("Replies left  {0}")),{Left})));
  Body->ClearChildren();
  auto Line=[this](const FString& Text,FLinearColor Color,int32 Size){
-  if(!Text.TrimStartAndEnd().IsEmpty())Body->AddSlot().AutoHeight().HAlign(HAlign_Fill).Padding(0,3,10,3)
-   [ForestWhisper::Label(Text,Size+5,Color,ForestWhisper::ProseWidth(this,36.f))];
+  const FString Prose=ForestDisplayText::Format(Text);
+  if(!Prose.IsEmpty())Body->AddSlot().AutoHeight().HAlign(HAlign_Fill).Padding(0,3,10,3)
+   [ForestWhisper::Label(Prose,Size+5,Color,ForestWhisper::ProseWidth(this,36.f))];
  };
  Entry->SetEnabled(!Scope && Left>0 && !bSelecting);
  ReferenceLabel->SetVisibility(EVisibility::Collapsed);
@@ -335,7 +349,7 @@ void UForestWhisperWidget::Redraw()
  for(int32 I=0;I<History.Answers.Num();I++)
  {
   const FString Shown=History.References[I].IsEmpty()?FString():TEXT("  ·  ")+History.References[I];
-  Line(L(TEXT("你  "),TEXT("You  "))+History.Questions[I]+Shown,Soft,15);
+  Line(L(TEXT("你："),TEXT("You: "))+History.Questions[I]+Shown,Soft,15);
   Line(History.Answers[I],Cream,17);
  }
  Line(LastChat,Soft,15);
@@ -345,7 +359,7 @@ void UForestWhisperWidget::Redraw()
  if(!SelectedName().IsEmpty() && Left>0)
  {
   ReferenceLabel->SetVisibility(EVisibility::HitTestInvisible);
-  ReferenceLabel->SetText(FText::FromString(L(TEXT("展示中  "),TEXT("Showing  "))+SelectedName()));
+  ReferenceLabel->SetText(FText::FromString(L(TEXT("展示中  "),TEXT("Showing  "))+ForestDisplayText::Format(SelectedName())));
  }
  Transcript->ScrollToEnd();
 }
@@ -430,7 +444,7 @@ void UForestWhisperWidget::Send()
  if(Question.Len()>220){Feedback=L(TEXT("慢些说，挑一件事问就好。"),TEXT("A little shorter, please. Ask about one thing."));Redraw();return;}
  NextRequest=FPlatformTime::Seconds()+.45;
  Entry->SetText(FText::GetEmpty());
- LastChat=L(TEXT("你  "),TEXT("You  "))+Question;
+ LastChat=L(TEXT("你："),TEXT("You: "))+Question;
  Feedback.Reset();
  if(Arithmetic(Question)){Finish(Kind::Abstract,0,{});return;}
  if(Direct(Question)){Finish(Kind::Direct,0,{});return;}

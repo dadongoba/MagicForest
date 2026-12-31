@@ -135,10 +135,13 @@ void UForestAlchemy::RequestEpilogueStory(UForestConsequenceRequest* C)
 }
 void UForestAlchemy::HandleEpilogue(UForestConsequenceRequest* C,bool Success,const FString& Text)
 {
- if(!C || C!=EpilogueRequest || !Save || C->EpilogueIndex!=Save->EpiloguesFor(ForestLanguage::IsEnglish()).Num())return;
+ // A late callback must never retire a newer request for the same chapter.
+ if(!C || C!=EpilogueRequest || !Save)return;
  auto Fail=[&](){C->Owner.Reset();EpilogueRequest=nullptr;Status=ForestLanguage::Pick(TEXT("这篇后日谈尚未完成。可以重试，已保存的篇章不会重写。"),TEXT("This chapter is unfinished. Retry to continue; saved chapters will be kept."));RefreshUI();};
- if(C->bEnglishEpilogue!=ForestLanguage::IsEnglish()){Fail();return;}
- if(!Success){Fail();return;}
+ // Each language advances independently. Release the active request on a switch,
+ // even if the other language has a different number of completed chapters.
+ if(!Success || C->bEnglishEpilogue!=ForestLanguage::IsEnglish() ||
+    C->EpilogueIndex!=Save->EpiloguesFor(C->bEnglishEpilogue).Num()){Fail();return;}
  if(C->EpilogueEditBegin!=INDEX_NONE)
  {
   const FString Replacement=Text.TrimStartAndEnd();

@@ -38,6 +38,30 @@ int main()
  assert(Coverage(-1200,1500,0,0,4000,31.25,Inside)==0);
  // Near a sector edge stays empty rather than leaking under bilinear sampling.
  assert(Coverage(-2000,1,0,0,4000,31.25,Inside)==0);
+ // Cross the entry and rear edges of both gathering sectors. The original
+ // two-texel safety margin remains clear, then four ground texels ease in.
+ for(const double Radius:{4000.,6000.})for(const int Side:{-1,1})
+ for(const bool EntryEdge:{false,true})for(const int Resolution:{256,1024})
+ {
+  const SectorEdge Edge(1,0,60);
+  const double Pixel=2*Radius/Resolution,Width=Radius/32.;
+  const auto Member=[&](double X,double Y){
+   return ForestZonePolicy::Classify(X,Y,.5)==(Side>0?ForestZonePolicy::Part::A:ForestZonePolicy::Part::B);
+  };
+  double Last=0;
+  for(int I=-8;I<=8;++I)
+  {
+   const double D=2*Pixel+I*Width/4;
+   const double X=EntryEdge?Radius/4-D*std::sqrt(.75):-Radius/2;
+   const double Y=Side*(EntryEdge?Radius/2*std::sqrt(.75)+D/2:D);
+   const auto C=Coverage(X,Y,0,0,Radius,Pixel,Member,Edge);
+   if(I<=0)assert(C<1.e-10);
+   if(I==2)assert(std::abs(C-.5)<1.e-10);
+   if(I>=4)assert(C>1-1.e-10);
+   assert(C+1.e-10>=Last && C-Last<=.344);
+   Last=C;
+  }
+ }
  // Severity must expand the same scars, preserve protected boundaries, and change more than tint.
  double Area[4]={};int Relief=0;
  for(int V=0;V<256;++V)for(int U=0;U<256;++U)

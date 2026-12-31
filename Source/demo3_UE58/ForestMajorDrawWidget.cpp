@@ -17,6 +17,7 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "ForestFieldStyle.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
@@ -131,7 +132,7 @@ void UForestMajorDrawWidget::Refresh()
         [SNew(SBorder).Padding(1).BorderImage(ForestTheme::Fill()).BorderBackgroundColor(Gold)
          [SNew(SBox).WidthOverride(CardWidth).HeightOverride(CardHeight)[Face]]];
     Spark.Reset();
-    if(Brush)for(int32 Index=0;Index<UE_ARRAY_COUNT(ForestFortune::Ids);++Index)
+    if(Brush)for(int32 Index=0;Index<static_cast<int32>(UE_ARRAY_COUNT(ForestFortune::Ids));++Index)
     {
         if(ShownCardId!=FName(ForestFortune::Ids[Index]))continue;
         auto Light=SNew(SArcanaLight).Index(Index);
@@ -159,8 +160,8 @@ void UForestMajorDrawWidget::Refresh()
     {
         Details->AddSlot().AutoHeight().Padding(0,0,0,16)
             [Label(ForestLanguage::Pick(
-                TEXT("瓶口的微光在你掌心化作一张塔罗牌。这就是女巫今天的第一张「日运」。\n\n牌已收进背包。先翻开魔法书，认一认这张牌吧。等到夜里调药时，再来查它的用法。"),
-                TEXT("The glow settles into your palm as a tarot card, your first fortune of the day.\n\nIt’s safe in your bag. Open your spellbook to get to know this card. You can look up how to use it tonight, when you brew.")),19)];
+                TEXT("瓶口的微光在你掌心化作一张塔罗牌。这就是女巫今天的第一张「日运」。牌已收进背包。先翻开魔法书，认一认这张牌吧。等到夜里调药时，再来查它的用法。"),
+                TEXT("The glow settles into your palm as a tarot card, your first fortune of the day. It's safe in your bag. Open your spellbook to get to know this card. You can look up how to use it tonight, when you brew.")),19)];
     }
     if(!bShowFirstDrawGuide || (ShownLimit>0 && ShownDrawn>=ShownLimit))
     {
@@ -176,7 +177,7 @@ void UForestMajorDrawWidget::Refresh()
         +SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(46,0,64,0)[Details]);
 
     Body->AddSlot().FillHeight(1.f).Padding(0,bCompact?4.f:56.f,0,0)
-      [SNew(SScrollBox).ScrollBarAlwaysVisible(false)
+      [SNew(SScrollBox).Style(&ForestField::ReadingScrollStyle()).ScrollBarAlwaysVisible(false)
        +SScrollBox::Slot()[SNew(SBox).MinDesiredHeight(bCompact?0.f:590.f).VAlign(VAlign_Center)[Main]]];
     auto Actions=SNew(SWrapBox).UseAllottedSize(true).HAlign(HAlign_Right).InnerSlotPadding(FVector2D(12,4));
     Actions->AddSlot()[DrawAction(TEXT("J"),ForestLanguage::Pick(TEXT("查看日运图鉴"),TEXT("Open fortune guide")),

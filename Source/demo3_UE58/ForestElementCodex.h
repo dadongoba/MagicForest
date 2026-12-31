@@ -16,6 +16,9 @@ UCLASS()
 class DEMO3_UE58_API UForestElementCodexWidget : public UUserWidget
 {
  GENERATED_BODY()
+#if WITH_EDITOR
+ friend class UForestLanguageChecks;
+#endif
 public:
  TWeakObjectPtr<UForestElementCodex> Owner;
  void StartReading(bool FromWorkbench);
@@ -37,6 +40,9 @@ UCLASS()
 class DEMO3_UE58_API UForestTaskJournalWidget : public UUserWidget
 {
  GENERATED_BODY()
+#if WITH_EDITOR
+ friend class UForestLanguageChecks;
+#endif
 public:
  TWeakObjectPtr<UForestElementCodex> Owner;
 protected:

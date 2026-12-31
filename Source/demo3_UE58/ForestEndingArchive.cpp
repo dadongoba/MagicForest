@@ -10,8 +10,9 @@ void UForestEndingArchive::Initialize(FSubsystemCollectionBase& Collection)
 {
  Super::Initialize(Collection);Collection.InitializeDependency<UDialogueSessionStorage>();
  // The only permanent game-result slot. Never import an in-progress legacy save.
- Gallery=Cast<UForestEndingGallerySave>(UGameplayStatics::LoadGameFromSlot(EndingGallerySlotName,0));
- if(!Gallery){if(UGameplayStatics::DoesSaveGameExist(EndingGallerySlotName,0)){Readable=false;Status=ForestLanguage::Pick(TEXT("结局收藏无法读取，已保留原文件，未覆盖。"),TEXT("The ending gallery could not be read. Its original file has been preserved."));}Gallery=NewObject<UForestEndingGallerySave>(this);}
+ const bool bHasGallery=UGameplayStatics::DoesSaveGameExist(EndingGallerySlotName,0);
+ if(bHasGallery)Gallery=Cast<UForestEndingGallerySave>(UGameplayStatics::LoadGameFromSlot(EndingGallerySlotName,0));
+ if(!Gallery){if(bHasGallery){Readable=false;Status=ForestLanguage::Pick(TEXT("结局收藏无法读取，已保留原文件，未覆盖。"),TEXT("The ending gallery could not be read. Its original file has been preserved."));}Gallery=NewObject<UForestEndingGallerySave>(this);}
  Gallery->Endings.RemoveAll([](const auto& E){return E.RunId.IsEmpty()||(!Complete(E.Chinese)&&!Complete(E.English));});
 }
 const TArray<FForestEndingSnapshot>& UForestEndingArchive::Entries()const{return Gallery->Endings;}

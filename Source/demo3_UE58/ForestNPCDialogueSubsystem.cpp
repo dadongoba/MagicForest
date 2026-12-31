@@ -152,9 +152,9 @@ namespace ForestMessengerCopy
   const auto L=ForestLanguage::Pick;
   switch(Index)
   {
-   case 0:return L(TEXT("Fawnia 的小船"),TEXT("Fawnia’s boat"));
+   case 0:return L(TEXT("Fawnia 的小船"),TEXT("Fawnia's boat"));
    case 1:return L(TEXT("森林里的魔法"),TEXT("Forest magic"));
-   case 2:return L(TEXT("女巫的药方"),TEXT("A witch’s recipe"));
+   case 2:return L(TEXT("女巫的药方"),TEXT("A witch's recipe"));
    default:return {};
   }
  }
@@ -264,7 +264,7 @@ FString UForestNPCDialogueSubsystem::MessengerLine() const
 {
  using namespace ForestMessenger;
  const auto L=ForestLanguage::Pick;
- const auto* Clock=GetWorld()->GetSubsystem<UForestDayCycle>();
+ const auto* Clock=GetWorld()?GetWorld()->GetSubsystem<UForestDayCycle>():nullptr;
  const bool Night=Clock && Clock->IsBrewingTime(1);
  switch(Lesson)
  {
@@ -295,7 +295,7 @@ FString UForestNPCDialogueSubsystem::MessengerLine() const
     TEXT("If only! Mushrooms don’t read spellbooks. How would they know the scale witches use? They know what they can do, though. You’ll have to work out the points yourself."));
   case EStep::Questions:
    return L(TEXT("可别像我一样，见了谁都先问声好！每株蘑菇、每枚贝壳一天只肯回你两句。哪怕只回了句「你好」，也就剩一句啦。想知道风有多大，就直接问它能不能吹起风筝。手边要是有件藏着风的小物，也可以拿给它瞧瞧，问问谁的本事更大。"),
-    TEXT("Don’t do what I do and say hello to everyone! Each mushroom or shell only answers twice a day. A little “hello” back and you’ve only got one reply left. Want to know how strong the wind is? Ask if it can lift a kite. Or show it a trinket that holds wind and ask which is stronger."));
+    TEXT("Don’t do what I do and say hello to everyone! Each mushroom or shell only answers twice a day. A little \"hello\" back and you’ve only got one reply left. Want to know how strong the wind is? Ask if it can lift a kite. Or show it a trinket that holds wind and ask which is stronger."));
   case EStep::Extract:
    return L(TEXT("你不是带着一本魔法书吗？听说女巫采集的时候，魔法书会把里面的元素提炼出来，变成一件小小的魔法物品。至于会变成什么……我倒是一直挺好奇的。下次有机会，让我也瞧瞧吧！"),
             TEXT("You’ve got a spellbook with you, haven’t you? I hear that when a witch gathers something, her book draws out the element and turns it into a little magical object. I’ve always wondered what those look like… Show me one sometime, will you?"));

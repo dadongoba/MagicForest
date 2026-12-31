@@ -74,6 +74,9 @@ UCLASS()
 class DEMO3_UE58_API UForestHarvestNoticeWidget : public UUserWidget
 {
  GENERATED_BODY()
+#if WITH_EDITOR
+ friend class UForestLanguageChecks;
+#endif
 public:
  TWeakObjectPtr<UForestHarvestMagic> Owner;
  TSharedPtr<STextBlock> Text;
@@ -108,6 +111,9 @@ UCLASS()
 class DEMO3_UE58_API UForestMagicInventoryWidget : public UUserWidget
 {
  GENERATED_BODY()
+#if WITH_EDITOR
+ friend class UForestLanguageChecks;
+#endif
 public:
  TWeakObjectPtr<UForestHarvestMagic> Owner;
  virtual TSharedRef<SWidget> RebuildWidget() override;
@@ -139,6 +145,10 @@ UCLASS()
 class DEMO3_UE58_API UForestHarvestMagic : public UTickableWorldSubsystem
 {
  GENERATED_BODY()
+#if WITH_EDITOR
+ friend class UForestLanguageChecks;
+ bool bLayoutBag=false;
+#endif
 public:
  virtual void Tick(float DeltaTime) override;
  virtual TStatId GetStatId() const override;

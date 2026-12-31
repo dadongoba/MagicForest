@@ -39,6 +39,25 @@ int main()
  assert(!Available(false,true,1,0,2,2));
  assert(Available(true,false,0,0xffffffff,150,0)); // Entry/reserve protection.
  assert(!Available(false,true,std::numeric_limits<double>::quiet_NaN(),0,0,-1));
+ // The DemoMap capture contains only six wind A sites, all of which used to
+ // survive the 80% per-ID filter. Fire A used to retain 4/11 at both 60% and 40%.
+ assert(ReceiptQuota(6,true,.8f)==5);
+ assert(ReceiptQuota(11,true,.6f)==7 && ReceiptQuota(11,true,.4f)==4);
+ assert(ReceiptQuota(5,true,.8f)==4 && ReceiptQuota(5,true,.6f)==3);
+ assert(1+ReceiptQuota(21,true,.85f)==19); // Wind B has one protected site.
+ assert(ReceiptQuota(10,true,.85f)==9); // Half a site rounds up.
+ assert(ReceiptQuota(12,false,1)==0 && ReceiptQuota(12,true,0)==0);
+ assert(ReceiptQuota(12,true,std::numeric_limits<double>::quiet_NaN())==0);
+ for(int Sites=0;Sites<=150;++Sites)
+ {
+  int Last=0;
+  for(int Percent:{0,40,60,80,85,100})
+  {
+   const auto Count=ReceiptQuota(Sites,true,Percent/100.f);
+   assert(Count>=Last && Count<=Sites && Count==(Sites*Percent+50)/100);
+   Last=Count;
+  }
+ }
  // A neighbouring zone's state is independent: closing A does not close B.
  assert(!Available(false,false,1,0,0,-1));
  assert(Available(false,true,1,0,0,-1));
@@ -50,5 +69,5 @@ int main()
  assert(!VisibleInactive.Hidden && !VisibleInactive.Collision && !VisibleInactive.Tick);
  const auto SpentAfterReset=ResourcePresentation(true,true,true,true);
  assert(SpentAfterReset.Hidden && !SpentAfterReset.Collision && !SpentAfterReset.Tick);
- std::cout<<"PASS: neutral candidates, sector boundaries, independent controls, reserves, caps\n";
+ std::cout<<"PASS: sector boundaries, independent controls, reserves, caps and 906 receipt quotas\n";
 }

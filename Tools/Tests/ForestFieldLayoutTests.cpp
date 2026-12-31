@@ -17,6 +17,19 @@ int main()
   const float Left=M.Portrait>0?M.Portrait+42.f:M.Margin;
   assert(M.Width-Left-M.Margin >= 500);
   assert(M.Portrait<=.45f*M.Height);
+  // A tiny previous answer cannot affect a new line's wrap width. Check both
+  // side-by-side and single-pane history, with and without portrait art.
+  assert(HistoryWrap(M)>=238.f && HistoryWrap(M)+2*HistoryInset(M)+36.f<=M.History+.01f);
+  for(bool History:{false,true})for(bool Art:{false,true})
+  {
+   const float Available=M.Width-(History && !M.FullHistory?M.History:0.f)-
+    TalkMargin(M,History)-TalkLeft(M,History,Art);
+   assert(TalkWrap(M,History,Art)>=456.f);
+   assert(TalkWrap(M,History,Art,true)>=256.f);
+   assert(TalkWrap(M,History,Art)+24.f<=Available+.01f);
+   assert(TalkWrap(M,History,Art,true)+224.f<=Available+.01f);
+   if(History)assert(TalkWrap(M,true,true)==TalkWrap(M,true,false));
+  }
   // Test a typed reply, one taught line, three topics, and the completed
   // menu with all three topic buttons plus the switch to free conversation.
   for(bool Topics:{false,true})for(bool Reply:{false,true})

@@ -88,6 +88,9 @@ UCLASS()
 class DEMO3_UE58_API UForestBrewWidget : public UUserWidget
 {
  GENERATED_BODY()
+#if WITH_EDITOR
+ friend class UForestLanguageChecks;
+#endif
 public:
  TWeakObjectPtr<UForestAlchemy> Owner;
  void Refresh();
@@ -115,6 +118,7 @@ private:
  TSharedPtr<SBox> Frame;
  TSharedPtr<SBorder> Paper;
  bool bCompact=false;
+ bool bStackWorkbench=false;
  bool bGuideExpanded=false;
  bool bHideBrewTips=false;
  bool bLanguageSettingsOpen=false;
@@ -163,6 +167,10 @@ UCLASS()
 class DEMO3_UE58_API UForestAlchemy : public UTickableWorldSubsystem
 {
  GENERATED_BODY()
+#if WITH_EDITOR
+ friend class UForestLanguageChecks;
+ friend class UForestJourneyValidation;
+#endif
 public:
  virtual void Tick(float DeltaTime) override;
  virtual void Deinitialize() override;
