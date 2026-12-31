@@ -1,4 +1,5 @@
 #include "ForestAlchemy.h"
+#include "ForestDisplayText.h"
 #include "ForestEndingArchive.h"
 #include "ForestFrontEnd.h"
 #include "DialogueSessionStorage.h"
@@ -427,7 +428,9 @@ void UForestAlchemy::Tick(float DT)
   const auto* Actions=Player->GetPawn()->FindComponentByClass<UForestIsometricPlayer>();
   if((Actions && Actions->bGathering) || (Harvest && Harvest->IsNoticeVisible()))ToastUntil=0;
   const FString Message=GetWorld()->GetTimeSeconds()<ToastUntil?Toast:FString();
-  Notice->Text->SetText(FText::FromString(ForestLanguage::Display(Message)));Notice->SetVisibility(Message.IsEmpty() || OtherMenuOpen() || IsWorkbenchOpen()?ESlateVisibility::Collapsed:ESlateVisibility::HitTestInvisible);
+  const auto Shown=ForestDisplayText::Format(ForestLanguage::Display(Message),ForestDisplayText::ELayout::Rows);
+  if(Notice->Text->GetText().ToString()!=Shown)Notice->Text->SetText(FText::FromString(Shown));
+  Notice->SetVisibility(Message.IsEmpty() || OtherMenuOpen() || IsWorkbenchOpen()?ESlateVisibility::Collapsed:ESlateVisibility::HitTestInvisible);
  }
 }
 void UForestAlchemy::Tell(const FString& Message){Toast=Message;ToastUntil=GetWorld()->GetTimeSeconds()+5;Status=Message;}

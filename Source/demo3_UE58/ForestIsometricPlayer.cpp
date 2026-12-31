@@ -232,7 +232,7 @@ void UForestIsometricPlayer::ApplyTemplateView()
  Camera->SetActive(!First);
  // Standard TP_ThirdPerson centered follow camera and controller-driven boom.
  Boom->SetUsingAbsoluteRotation(Overhead);Boom->bUsePawnControlRotation=Third;
- bFramingDialogue=false;DialogueBlend=0.f;
+ bFramingDialogue=false;DialogueBlend=0.f;PendingDialoguePartner.Reset();
  Boom->TargetOffset=Overhead?FVector(0,0,70):FVector::ZeroVector;
  Boom->SocketOffset=FVector::ZeroVector;
  Boom->bDoCollisionTest=Third;Boom->ProbeSize=12.f;
@@ -361,10 +361,15 @@ void UForestIsometricPlayer::TickComponent(float DT,ELevelTick Type,FActorCompon
  {
   // Speakers stop to talk. Sample once so idle gestures cannot shake the camera.
   // The finder also holds a road NPC, so IsInteracting alone is insufficient.
-  DialogueMidpoint=FVector::ZeroVector;
+  DialogueMidpoint=FVector::ZeroVector;PendingDialoguePartner.Reset();
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+  DefaultClearSpeakers=FramedClearSpeakers=-1;
+#endif
+  DialogueExtraPitch=DialogueExtraYaw=0.f;
   for(TActorIterator<AForestRoadAIController> It(GetWorld());It;++It)
-   if(const APawn* Npc=It->GetPawn();Npc && It->IsInteracting())
+   if(APawn* Npc=It->GetPawn();Npc && It->IsInteracting())
    {
+    PendingDialoguePartner=Npc;
     DialogueMidpoint=((Npc->GetActorLocation()-C->GetActorLocation())*.5).GetClampedToMaxSize(125.);
     break;
    }
@@ -455,10 +460,62 @@ void UForestIsometricPlayer::UpdateViewAndMovement(float DT,bool Blocked)
   // angles intact and restore the original boom exactly when the blend ends.
   DialogueBlend=FMath::FInterpConstantTo(DialogueBlend,bFramingDialogue?1.f:0.f,DT,4.f);
   const float Weight=FMath::SmoothStep(0.f,1.f,DialogueBlend);
-  View.Pitch-=Weight*FMath::Clamp(View.Pitch+80.,0.,9.);
+  const double Tilt=FMath::Clamp(View.Pitch+80.,0.,9.);
   const FIntPoint Size=Viewport && Viewport->Viewport?Viewport->Viewport->GetSizeXY():FIntPoint::ZeroValue;
   const float Aspect=Size.Y>0?FMath::Clamp(float(Size.X)/Size.Y,1.f,3.f):16.f/9.f;
   const float HalfHeight=Boom->TargetArmLength*FMath::Tan(FMath::DegreesToRadians(Camera->FieldOfView*.5f))/Aspect;
+  // Pick once on entry. Moving a hand, leaf or hat must never cause orbit jitter.
+  // Test the actual off-centre projection, including the space for the text panel.
+  if(bFramingDialogue && PendingDialoguePartner.IsValid())
+  {
+   APawn* Other=PendingDialoguePartner.Get();
+   PendingDialoguePartner.Reset();
+   FCollisionQueryParams Query(SCENE_QUERY_STAT(ForestDialogueSight),true,C);
+   Query.AddIgnoredActor(Other);
+   FCollisionObjectQueryParams Objects;
+   Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+   Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+   const FVector Origin=C->GetActorLocation();
+   const auto Clear=[&](FVector Target,FVector Eye)
+   {
+    TArray<FHitResult> Hits;
+    GetWorld()->SweepMultiByObjectType(Hits,Target,Eye,FQuat::Identity,Objects,FCollisionShape::MakeSphere(12.f),Query);
+    for(const FHitResult& Hit:Hits)
+    {
+     auto* Part=Cast<UStaticMeshComponent>(Hit.GetComponent());
+     if(!Part || !Part->IsVisible() || IsCameraRoof(Part) || (Part->GetOwner() && Part->GetOwner()->IsHidden()))continue;
+     if(Part->GetCollisionResponseToChannel(ECC_Camera)==ECR_Block ||
+        Part->GetCollisionResponseToChannel(ECC_Visibility)==ECR_Block)return false;
+    }
+    return true;
+   };
+   int32 Best=-1;
+   const auto Probe=[&](double PitchDelta,double YawDelta)
+   {
+    const FRotator Candidate(View.Pitch-Tilt+PitchDelta,View.Yaw+YawDelta,0);
+    const FVector Eye=Origin+DialogueMidpoint-FRotationMatrix(Candidate).GetUnitAxis(EAxis::Z)*(HalfHeight*.32f)
+                      -Candidate.Vector()*Boom->TargetArmLength;
+    const int32 Score=int32(Clear(Origin+FVector(0,0,30),Eye))+
+                      int32(Clear(Other->GetActorLocation()+FVector(0,0,30),Eye));
+    if(Score>Best){Best=Score;DialogueExtraPitch=PitchDelta;DialogueExtraYaw=YawDelta;}
+   };
+   Probe(0.,0.);
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+   DefaultClearSpeakers=Best;
+#endif
+   // Tilt first. Rotating around a speaker is a last resort near walls.
+   if(Best<2)Probe(-84.-(View.Pitch-Tilt),0.);
+   for(const double Offset:{35.,-35.,70.,-70.,105.,-105.})
+   {
+    if(Best==2)break;
+    Probe(0.,Offset);
+   }
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+   FramedClearSpeakers=Best;
+#endif
+  }
+  View.Pitch+=Weight*(DialogueExtraPitch-Tilt);
+  View.Yaw+=Weight*DialogueExtraYaw;
   const FVector Up=FRotationMatrix(View).GetUnitAxis(EAxis::Z);
   Boom->TargetOffset=FMath::Lerp(FVector(0,0,70),DialogueMidpoint-Up*(HalfHeight*.32f),Weight);
  }

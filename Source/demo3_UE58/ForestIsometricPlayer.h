@@ -5,6 +5,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "ForestIsometricPlayer.generated.h"
 
+class APawn;
 class ACharacter;
 class APlayerController;
 class UCameraComponent;
@@ -35,6 +36,9 @@ class DEMO3_UE58_API UForestIsometricPlayer : public UActorComponent
  GENERATED_BODY()
 public:
  UForestIsometricPlayer();
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+ int32 DefaultClearSpeakers=-1,FramedClearSpeakers=-1;
+#endif
  virtual void BeginPlay() override;
  virtual void TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* ThisTickFunction) override;
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -123,6 +127,8 @@ private:
  bool bMenuWasOpen=false;
  bool bFramingDialogue=false;
  float DialogueBlend=0.f;
+ float DialogueExtraPitch=0.f,DialogueExtraYaw=0.f;
+ TWeakObjectPtr<APawn> PendingDialoguePartner;
  FVector DialogueMidpoint=FVector::ZeroVector;
  float ObservationYaw=0,ObservationPitch=0;
  float CameraIdleSeconds=0;

@@ -29,6 +29,8 @@ int main()
  Check(u"Fawnia’s note",u"Fawnia's note",ELayout::Book);
  Check(u"‘She’s here.’",u"‘She's here.’",ELayout::Rows);
  Check(u"‘她来了。’",u"‘她来了。’");
+ Check(u"Today’s commissions",u"Today's commissions",ELayout::Rows);
+ Check(u"Draw today’s fortunes.\n\nE   Draw",u"Draw today's fortunes.\nE   Draw",ELayout::Rows);
  for(const Text& Break:{Text(u"\r"),Text(u"\n"),Text(u"\r\n"),Text(u"\u2028"),Text(u"\u2029"),Text(u"\u0085")})
  {
   const Text Blank=Break+u" \t\u3000\u00a0"+Break+Break;

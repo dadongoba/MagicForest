@@ -369,6 +369,8 @@ bool UForestJourneyValidation::TickLive(UWorld* W)
    auto* Node=It->GetMesh()?It->GetMesh()->GetSingleNodeInstance():nullptr;
    R.Log(TEXT("greeting clip ")+GetNameSafe(Node?Node->GetCurrentAsset():nullptr));break;
   }
+  if(const auto* Rig=P->FindComponentByClass<UForestIsometricPlayer>())
+   R.Log(FString::Printf(TEXT("sight c%d %d->%d"),Id,Rig->DefaultClearSpeakers,Rig->FramedClearSpeakers));
   R.Move(EPhase::Accept,FString::Printf(TEXT("talk_%d"),Id),R.Day==1,.67);break;
  }
  case EPhase::Accept:

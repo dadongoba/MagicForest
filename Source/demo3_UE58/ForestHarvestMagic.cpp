@@ -1,4 +1,5 @@
 #include "ForestHarvestMagic.h"
+#include "ForestDisplayText.h"
 #include "ForestWhisperWidget.h"
 #include "DailyResourceValuePolicy.h"
 #include "ForestFortuneText.h"
@@ -108,7 +109,8 @@ namespace HarvestMagic
  using ForestTheme::Font;using ForestTheme::Fill;
  void SetFieldText(const TSharedPtr<STextBlock>& Label,const FString& Value)
  {
-  if(Label->GetText().ToString()!=Value)Label->SetText(FText::FromString(Value));
+  const auto Shown=ForestDisplayText::Format(Value,ForestDisplayText::ELayout::Rows);
+  if(Label->GetText().ToString()!=Shown)Label->SetText(FText::FromString(Shown));
  }
 
 
