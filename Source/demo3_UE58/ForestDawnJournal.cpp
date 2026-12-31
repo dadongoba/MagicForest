@@ -279,6 +279,8 @@ void SForestDawnJournal::Summary(SOverlay& P,const FForestBrewRecord& R)
  Put(P,0,199,623,103,Fit(Pick(Desc.Goal,Desc.GoalEn),22,Ink,615,HAlign_Left));
  Put(P,0,309,623,44,InkBox(Color(TEXT("a4723026"))));
  const int32 Col[]={0,122,308,494,623};
+ // Keep the neighbouring English effect names distinct even at full width.
+ for(int32 C=1;C<4;++C)Put(P,Col[C],309,1.4f,224,InkBox(Rule));
  const TCHAR* const Zh[]={TEXT("药性"),TEXT("她需要"),TEXT("你调出"),TEXT("差异")};
  const TCHAR* const En[]={TEXT("Element"),TEXT("Needed"),TEXT("Brewed"),TEXT("Difference")};
  for(int32 C=0;C<4;++C)Put(P,Col[C],309,Col[C+1]-Col[C],44,Fit(Pick(Zh[C],En[C]),20,Brown));
@@ -296,8 +298,8 @@ void SForestDawnJournal::Summary(SOverlay& P,const FForestBrewRecord& R)
   Put(P,0,Y,623,1,InkBox(Rule));
   Put(P,4,Y+6,48,48,SNew(SImage).Image(ForestTheme::ElementIcon(I)));
   Put(P,52,Y,70,60,Fit(Element(I),21));
-  Put(P,123,Y,181,60,Fit(ValueLabel(Book,I,Target[I]),22));
-  Put(P,310,Y,181,60,Fit(ValueLabel(Book,I,Actual[I]),22));
+  Put(P,Col[1]+9,Y,Col[2]-Col[1]-18,60,Fit(ValueLabel(Book,I,Target[I]),22));
+  Put(P,Col[2]+9,Y,Col[3]-Col[2]-18,60,Fit(ValueLabel(Book,I,Actual[I]),22));
   Put(P,494,Y,129,60,Fit(Difference(Delta),21,Delta?Rust:Pine));
   Put(P,0,Y,623,60,SNew(SButton).ButtonStyle(&FCoreStyle::Get().GetWidgetStyle<FButtonStyle>("NoBorder"))
    .ToolTipText(FText::FromString(Pick(TEXT("查阅药性图鉴"),TEXT("Compare effects"))))

@@ -41,18 +41,21 @@ TSharedRef<SWidget> UForestArcanaNotice::RebuildWidget()
    const auto Size=GetCachedGeometry().GetLocalSize();
    return Size.X>0 && Size.Y>0?ForestFieldLayout::Measure(Size.X,Size.Y).Scale:1.f;
   })
-  [SNew(SOverlay)+SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(24)
-   [SNew(SBox).MaxDesiredWidth(710)
+  [SNew(SVerticalBox)
+   +SVerticalBox::Slot().FillHeight(.24f)[SNullWidget::NullWidget]
+   +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(24,0)
+   [SNew(SBox).MaxDesiredWidth(560)
     [SNew(SOverlay)
      +SOverlay::Slot()[SNew(ForestField::SWash).Kind(ForestField::EWash::Sidebar)]
      +SOverlay::Slot().Padding(24,14)
       [SAssignNew(Text,STextBlock).Font(ForestField::Font(21)).ColorAndOpacity(ForestField::Ivory)
        .Justification(ETextJustify::Center).WrapTextAt_Lambda([this](){
         const auto Size=GetCachedGeometry().GetLocalSize();
-        if(Size.X<=0 || Size.Y<=0)return 662.f;
+        if(Size.X<=0 || Size.Y<=0)return 512.f;
         const auto M=ForestFieldLayout::Measure(Size.X,Size.Y);
-        return FMath::Max(1.f,FMath::Min(710.f,M.Width-48.f)-48.f);
-       }).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).LineHeightPercentage(1.18f)]]]];
+        return FMath::Max(1.f,FMath::Min(560.f,M.Width-48.f)-48.f);
+       }).WrappingPolicy(ETextWrappingPolicy::AllowPerCharacterWrapping).LineHeightPercentage(1.18f)]]]
+   +SVerticalBox::Slot().FillHeight(.76f)[SNullWidget::NullWidget]];
 }
 TSharedRef<SWidget> UForestBrewWidget::RebuildWidget()
 {

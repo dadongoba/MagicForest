@@ -121,15 +121,16 @@ namespace WorkbenchUI
  {
   if(S.bIgnored)return L(ForestLanguage::Translate(TEXT("这口锅已封蜡，本项没有生效。调整顺序可让它在封蜡前参与反应。")),TEXT("This cauldron is sealed with wax, so this step had no effect. Move it before the seal to let it take effect."));
   FString Out;
-  if(C.Card.Type==EAlchemyCardType::Pip)Out=C.Name+L(ForestLanguage::Translate(TEXT("加入")),TEXT(" is added to the "))+(S.bSubBefore?L(ForestLanguage::Translate(TEXT("副锅。")),TEXT("side cauldron.")):L(ForestLanguage::Translate(TEXT("主锅。")),TEXT("main cauldron.")));
-  else Out=C.Description;
+  if(C.Card.Type!=EAlchemyCardType::Pip)Out=C.Description;
+  else if(!S.bSubAfter && !S.bMerged)
+    Out=C.Name+L(TEXT("加入主锅。"),TEXT(" enters the main pot."));
   if(C.Card.Type==EAlchemyCardType::Prefix || C.Card.Type==EAlchemyCardType::Court)Out+=L(ForestLanguage::Translate(TEXT("\n这是给下一项的修饰，本步不直接代表最终变化。")),TEXT("\nThis modifies the next item; this step alone does not show the final effect."));
   if(C.Card.Type==EAlchemyCardType::Bracket)Out+=L(ForestLanguage::Translate(TEXT("\n已开启独立副锅；主锅暂时保留原药性。")),TEXT("\nA separate side cauldron is open. The main cauldron keeps its current properties."));
-  if(S.bSubAfter)Out+=L(ForestLanguage::Translate(TEXT("\n副锅：")),TEXT("\nSide cauldron: "))+Vector(S.ActiveBefore)+TEXT(" → ")+Vector(S.ActiveAfter);
+  if(S.bSubAfter)Out+=L(ForestLanguage::Translate(TEXT("\n副锅：")),TEXT("\nSide cauldron: "))+Vector(S.ActiveBefore)+TEXT(" → ")+Vector(S.ActiveAfter)+L(TEXT("。"),TEXT("."));
   if(S.bMerged)Out+=L(ForestLanguage::Translate(TEXT("\n副锅本步算得：")),TEXT("\nSide cauldron result: "))+Vector(S.SubResult)+L(ForestLanguage::Translate(TEXT("，已并回主锅。")),TEXT("; merged into the main cauldron."));
-  if(S.bFinalMerge)Out+=L(ForestLanguage::Translate(TEXT("\n排列已结束，尚未满的副锅结果也会并回主锅。")),TEXT("\nAt the end of the sequence, an unfinished side cauldron also merges into the main one."));
+  if(S.bFinalMerge)Out+=L(ForestLanguage::Translate(TEXT("\n排列已结束，尚未满的副锅结果也会并回主锅。")),TEXT("\nAt the end, even a partial brew joins the main pot."));
   if(Same(S.MainBefore,S.MainAfter) && !S.bSubAfter && C.Card.Type==EAlchemyCardType::Transform)Out+=L(ForestLanguage::Translate(TEXT("\n本步主锅数值没有变化，请结合前置修饰、锁定与当前药性检查。")),TEXT("\nThe main cauldron did not change this step. Check earlier modifiers, locks and current properties."));
-  return Out;
+  return Out.TrimStartAndEnd();
  }
 }
 void UForestBrewWidget::BuildWorkbench()

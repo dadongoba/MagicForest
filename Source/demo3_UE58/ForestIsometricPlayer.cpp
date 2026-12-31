@@ -464,7 +464,15 @@ void UForestIsometricPlayer::UpdateViewAndMovement(float DT,bool Blocked)
  }
  Boom->SetWorldRotation(View);
  PC->SetControlRotation(FRotator(0,Yaw,0));
- if(!ActionBusy() && C->GetVelocity().SizeSquared2D()>9)
+ // The overhead rig rotates the mesh separately from the capsule. Face the
+ // current speaker even when the approach ended with the player's back turned.
+ if(bFramingDialogue && !ActionBusy() && !bSwimming && !DialogueMidpoint.IsNearlyZero() &&
+    C->GetCharacterMovement()->IsMovingOnGround())
+ {
+  const FRotator Facing(0,DialogueMidpoint.Rotation().Yaw-90,0);
+  C->GetMesh()->SetWorldRotation(FMath::RInterpTo(C->GetMesh()->GetComponentRotation(),Facing,DT,9.f));
+ }
+ else if(!ActionBusy() && C->GetVelocity().SizeSquared2D()>9)
  {
   const FRotator Facing(0,C->GetVelocity().Rotation().Yaw-90,0);
   C->GetMesh()->SetWorldRotation(FMath::RInterpTo(C->GetMesh()->GetComponentRotation(),Facing,DT,12));

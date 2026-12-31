@@ -70,7 +70,7 @@ void AForestElementResource::SetHarvestHighlighted(bool Highlighted)
   if(!HighlightBase)return;
   SavedOverlay=Mesh->GetOverlayMaterial();
   if(!HighlightOverlay)HighlightOverlay=UMaterialInstanceDynamic::Create(HighlightBase,this);
-  const FLinearColor Color=Element==EAlchemyElement::Fire?FLinearColor(4,1.2f,.25f):Element==EAlchemyElement::Wind?FLinearColor(1.2f,4,1.5f):FLinearColor(.5f,2.5f,4);
+  const FLinearColor Color=Element==EAlchemyElement::Fire?FLinearColor(4,1.2f,.25f):Element==EAlchemyElement::Wind?FLinearColor(1.2f,4,1.5f):FLinearColor(.075f,.66f,1.25f);
   HighlightOverlay->SetVectorParameterValue(TEXT("Color"),Color);HighlightOverlay->SetVectorParameterValue(TEXT("EmissiveColor"),Color);
   Mesh->SetOverlayMaterial(HighlightOverlay);
  }
@@ -148,7 +148,9 @@ void AForestElementResource::ApplyZoneAppearance(const FForestZoneVisualPreset* 
   {
    ZoneMaterial=UMaterialInstanceDynamic::Create(InactiveBase,this);
    const FLinearColor Spent=Dead?FLinearColor(.055f,.047f,.043f):
-     Lush?FLinearColor(.22f,.125f,.047f):Storm?FLinearColor(.105f,.118f,.126f):FLinearColor(.19f,.136f,.075f);
+     Lush?FLinearColor(.22f,.125f,.047f):Storm?FLinearColor(.105f,.118f,.126f):
+     bWaterShell?FLinearColor(.038f,.055f,.074f):
+     Element==EAlchemyElement::Fire?FLinearColor(.068f,.042f,.047f):FLinearColor(.19f,.136f,.075f);
    ZoneMaterial->SetVectorParameterValue(TEXT("Color"),Spent);
    // Both mushroom meshes use the same atlas, and all three shells use
    // the same diffuse map. Keep the markings visible after deactivation.

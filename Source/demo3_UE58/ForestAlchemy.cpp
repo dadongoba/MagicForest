@@ -421,6 +421,11 @@ void UForestAlchemy::Tick(float DT)
  if(Input && Input->KeyBindings.Num())Input->KeyBindings[0].bConsumeInput=Focus.IsValid();
  if(Notice && Notice->Text.IsValid())
  {
+  // Once gathering starts let the resource own the player's attention. Do not
+  // bring an old acceptance notice back after dismissing the pickup text.
+  const auto* Harvest=GetWorld()->GetSubsystem<UForestHarvestMagic>();
+  const auto* Actions=Player->GetPawn()->FindComponentByClass<UForestIsometricPlayer>();
+  if((Actions && Actions->bGathering) || (Harvest && Harvest->IsNoticeVisible()))ToastUntil=0;
   const FString Message=GetWorld()->GetTimeSeconds()<ToastUntil?Toast:FString();
   Notice->Text->SetText(FText::FromString(ForestLanguage::Display(Message)));Notice->SetVisibility(Message.IsEmpty() || OtherMenuOpen() || IsWorkbenchOpen()?ESlateVisibility::Collapsed:ESlateVisibility::HitTestInvisible);
  }
@@ -463,7 +468,7 @@ bool UForestAlchemy::RecordConversationAcceptance(FName NpcId,int32 ExpectedDay)
  if(!Save || IsNpcDisconnected(NpcId) || IsCampaignCompleted() || PendingResult() || Id<=0 || GetDay()!=ExpectedDay || !Dialogue || !Dialogue->IsWaiting() || Dialogue->GetActiveNpcId()!=NpcId)return false;
  if(IsCommissionAccepted(Id))return true;
  Save->AcceptedCommissions.Add(Id);if(!Persist()){Save->AcceptedCommissions.Remove(Id);Status=TEXT("接取保存失败，尚未登记，请重试。");return false;}
- Tell(ForestLanguage::Pick(TEXT("委托已记入手札。夜里在小屋调药，封瓶即交付。"),TEXT("Commission recorded. Brew in your cabin at night and seal the bottle to deliver it.")));return true;
+ Tell(ForestLanguage::Pick(TEXT("已记入手札。今晚回小屋调药，封瓶即可交付。"),TEXT("Request recorded. Brew at home tonight and seal the bottle to deliver it.")));return true;
 }
 FString UForestAlchemy::TaskStatusForNpc(FName NpcId) const
 {
@@ -726,7 +731,7 @@ void UForestAlchemy::FinishResult()
  const FString PendingId=Save->PendingResultId;Save->PendingResultId.Reset();Save->PendingAdvanceFromDay=0;
  if(!Persist()){Save->PendingResultId=PendingId;Save->PendingAdvanceFromDay=ReceiptDay;Status=TEXT("换天已记录，结算归档失败，请重试。");RefreshUI();return;}
  if(IsCampaignCompleted()){Status.Reset();Sequence.Reset();RefreshUI();return;}
- CloseWorkbench();SyncDay();Tell(TEXT("新的一天从小屋开始，药瓶与今日大牌已经更新。"));
+ CloseWorkbench();SyncDay();Tell(ForestLanguage::Pick(TEXT("天亮了。去工作台旁抽取今天的日运吧。"),TEXT("Morning has come. Draw today’s fortunes from the bottles on the worktable.")));
 }
 
 void UForestAlchemy::RefreshHarvestItem(const FForestMagicItem& Item)
