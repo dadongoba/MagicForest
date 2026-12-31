@@ -29,6 +29,9 @@ public:
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  virtual void Destroyed() override;
 private:
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+ friend struct ForestLiveZones;
+#endif
  friend class UForestEnvironmentValidation;
  void RestoreMaterials();
  UPROPERTY() TObjectPtr<UTexture2D> Mask;

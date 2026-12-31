@@ -189,10 +189,13 @@ void UForestFieldHUDWidget::NativeTick(const FGeometry& Geometry,float DeltaTime
  {
   const bool English=ForestLanguage::IsEnglish();
   const TCHAR* Value=English?TEXT("WASD  Move"):TEXT("WASD  移动");
+  const bool CanDrawHere=A && A->HasBottleFocus();
   if(Keys==EShortcuts::Draw)
-   Value=English?TEXT("E  Draw a fortune by a bottle\nWASD  Move"):TEXT("靠近药瓶按 E 抽取日运\nWASD  移动");
+   Value=CanDrawHere?(English?TEXT("E  Draw a fortune\nWASD  Move"):TEXT("E  抽取日运\nWASD  移动")):
+    (English?TEXT("WASD  Approach the glowing bottle"):TEXT("WASD  走近发光的药瓶"));
   else if(Keys==EShortcuts::DrawAndRead)
-   Value=English?TEXT("E  Draw a fortune by a bottle\nJ  Read your fortune"):TEXT("靠近药瓶按 E 抽取日运\nJ  查阅日运牌");
+   Value=CanDrawHere?(English?TEXT("E  Draw a fortune\nJ  Read your fortune"):TEXT("E  抽取日运\nJ  查阅日运牌")):
+    (English?TEXT("WASD  Approach another bottle\nJ  Read your fortune"):TEXT("WASD  走近另一只药瓶\nJ  查阅日运牌"));
   HarvestMagic::SetFieldText(Context,FString());
   ShowKeys(Value);
  }

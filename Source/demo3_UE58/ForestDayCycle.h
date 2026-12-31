@@ -27,6 +27,9 @@ public:
 #endif
 
 private:
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+ friend class UForestJourneyValidation;
+#endif
  friend class FForestDayLightingTest;
  ForestDay::FClock Clock;
  TOptional<double> PreviewSeconds;

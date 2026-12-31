@@ -1,4 +1,8 @@
 #include "ForestFrontEnd.h"
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+#include "ForestJourneyValidation.h"
+#endif
+
 #include "DialogueGatewayPolicy.h"
 #include "ForestGatewayFeedback.h"
 #include "ForestEpilogueBook.h"
@@ -315,7 +319,11 @@ void UForestFrontEnd::Start(bool Fresh)
 void UForestFrontEnd::Quit(){GetGameInstance()->GetSubsystem<UDialogueAIServiceSubsystem>()->CancelAllRequests();GetGameInstance()->GetSubsystem<UDialogueSessionStorage>()->Discard();if(auto* PC=Player.Get())UKismetSystemLibrary::QuitGame(PC,PC,EQuitPreference::Quit,false);}
 void UForestFrontEnd::Deinitialize(){Close();Super::Deinitialize();}
 void UForestFrontEndWorld::Tick(float)
-{auto* PC=UGameplayStatics::GetPlayerController(this,0);if(!PC||!PC->GetPawn())return;auto* F=GetWorld()->GetGameInstance()->GetSubsystem<UForestFrontEnd>();if(!F)return;if(!F->HasRun || (PC->WasInputKeyJustPressed(EKeys::F9)&&!OtherMenu(GetWorld())))F->Show(GetWorld());}
+{
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+ if(UForestJourneyValidation::TickLive(GetWorld()))return;
+#endif
+ auto* PC=UGameplayStatics::GetPlayerController(this,0);if(!PC||!PC->GetPawn())return;auto* F=GetWorld()->GetGameInstance()->GetSubsystem<UForestFrontEnd>();if(!F)return;if(!F->HasRun || (PC->WasInputKeyJustPressed(EKeys::F9)&&!OtherMenu(GetWorld())))F->Show(GetWorld());}
 TStatId UForestFrontEndWorld::GetStatId()const{RETURN_QUICK_DECLARE_CYCLE_STAT(UForestFrontEndWorld,STATGROUP_Tickables);}
 TSharedRef<SWidget> UForestFrontEndWidget::RebuildWidget(){SetIsFocusable(true);auto R=SNew(SOverlay)+SOverlay::Slot()[SNew(SScaleBox).Stretch(EStretch::ScaleToFill)[SNew(SImage).Image(Cover())]]+SOverlay::Slot()[SAssignNew(Root,SVerticalBox)];Refresh();return R;}
 void UForestFrontEndWidget::Refresh()

@@ -9,5 +9,8 @@ class DEMO3_UE58_API UForestJourneyValidation : public UBlueprintFunctionLibrary
 {
  GENERATED_BODY()
 public:
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+ static bool TickLive(UWorld* World);
+#endif
  UFUNCTION(BlueprintCallable,Category="Forest|Development") static FString RunChecks();
 };

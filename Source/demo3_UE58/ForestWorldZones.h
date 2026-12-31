@@ -99,6 +99,9 @@ public:
  void FinishResourceRegion(const FString& AnchorId);
  void RegisterResource(AForestElementResource* Resource,const FString& AnchorId,int32 ProductionOrdinal);
 private:
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+ friend struct ForestLiveZones;
+#endif
  friend class UForestEnvironmentValidation;
  UPROPERTY() TObjectPtr<UForestWorldZoneSave> Save;
  UPROPERTY() TArray<FForestWorldZone> Zones;

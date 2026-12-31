@@ -2,6 +2,15 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2027-01-01-02 小屋出生视野、日运按键与 Windows 三日联调入口
+
+基于已推送并核对的 `cc5d460`，先合入 2027-01-01-01。云端 UE 5.9 在上一批完整地图中能进入英文小屋，但柜台遮挡人物，未靠近时仍有 E 提示。
+
+- 修改 `Source/demo3_UE58/` 下的 `ForestAlchemy.cpp`、`ForestHarvestMagic.cpp`、`ForestWorkbenchStyle.h`、`ForestTutorial.cpp`。有合适的过道出生点才选用，保留碰撞检查和原点回退。E 只在药瓶可交互时提示。沿用原字体与字号，更新字体构造方式。
+- 新增 `ForestLiveJourney.cpp`、`ForestLiveZones.h`，修改同目录的 `ForestJourneyValidation.h`、`ForestFrontEnd.cpp`、`ForestAlchemy.h`、`ForestDayCycle.h`、`ForestElementRegions.h`、`ForestNPCDialogueSubsystem.h`、`ForestNPCInteraction.h`、`ForestWorldZones.h`、`ForestZoneEnvironment.h`、`ForestZoneVisuals.h` 和 `Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/DialogueAIServiceSubsystem.cpp`。联调仅在显式指定的 Windows 开发测试会话启用。
+- 新增 `Tools/Tests/run_confirm_brew_checks.py`、`Tools/Tests/inspect_live_zones.py`。更新本文件和[验收记录](Docs/ForestQA-20270101.md)。按路径合入后重新编译，依赖原地图及工作台药瓶，无资产或配置替换，无删除、迁移。
+- 本批 UE 5.8 编译、10 组离屏检查、离线 99 次交付与 30 次拒绝重试均通过。Windows 三日实景、在线生成与打包待测。待上传。
+
 ## 2027-01-01-01 双语界面、居民动作、林地变化与三日结算
 
 基于 UE 5.8 完整 Air 工程及增量仓 `main` 的 `e3c42c4`。前置批次 2026-12-30-01，另需保留其后该提交中的居民记忆和回复重试修正。详见[变更清单与验收边界](Docs/ForestQA-20270101.md)。
@@ -12,7 +21,7 @@
 - 修改 `Plugins/DialogueMemoryTable/Source/DialogueMemoryTable/Private/DailyMushroomSubsystem.cpp`，新增 `Content/Forest/Materials/M_ForestSpent.uasset`。
 - `Tools/Editor/` 新增 `check_dialogue_layout.py`、`check_journey.py`、`create_forest_spent.py`。 `Tools/Tests/` 新增 `ForestDisplayTextTests.cpp`、`ForestGestureTests.cpp`、`run_journey_checks.py`，修改 `ForestFieldLayoutTests.cpp`、`ForestGroundPatternTests.cpp`、`ForestZonePolicyTests.cpp`。新增 `Docs/ForestQA-20270101.md`，修改 `CHANGELOG.md`。
 - 按原路径合并源码、插件和材质后重编译。沿用完整工程的主地图、人物骨架和对话动画、植被与采集物、UI 美术及字体。无配置、关卡、存档格式变更，无删除、改名或迁移。
-- 本次 Mac 编辑器离屏验证通过，生成 304 张图（界面 140、动作 90、地块 74）。隔离世界内三日及结局收藏检查 314 项通过。另有 27 组离线测试、96 个历史点位回放、768 条旅程和 120 组后日谈切换检查通过。未加载完整大地图，未验证 Windows 实机游玩、打包或在线生成。待上传。
+- 本次 Mac 编辑器离屏验证通过，生成 304 张图（界面 140、动作 90、地块 74）。隔离世界内三日及结局收藏检查 314 项通过。另有 27 组离线测试、96 个历史点位回放、768 条旅程和 120 组后日谈切换检查通过。未加载完整大地图，该批上传前未验证 Windows 实机游玩、打包或在线生成。已上传并核对 cc5d460。
 
 ## 2026-12-30-01 从森林日常追问人物过去、首日迎接与长对话阅读
 

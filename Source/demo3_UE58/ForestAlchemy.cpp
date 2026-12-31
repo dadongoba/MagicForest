@@ -158,8 +158,43 @@ void UForestAlchemy::StartInCabin()
  }
  // Level instances may have generated package names. Only accept a start in the same indoor level as a cauldron.
  if(!Start)for(TActorIterator<APlayerStart> It(GetWorld());It;++It)for(auto& Weak:Cauldrons)if(auto* C=Weak.Get())if(It->GetLevel()==C->GetLevel() && FVector::DistSquared(It->GetActorLocation(),C->GetActorLocation())<FMath::Square(1200.f))Start=*It;
- if(!Start)return;const FRotator Facing(0,Start->GetActorRotation().Yaw,0);
- if(Pawn->TeleportTo(Start->GetActorLocation(),Facing,false,false))
+ if(!Start)return;
+ // The tagged MainMap start is on the carpet side of the lattice counter.
+ // Prefer the cabin's own authored aisle marker when the bound bottle homes
+ // confirm a short walk-up. Rest positions are stable even during bottle flight.
+ APlayerStart* Aisle=nullptr;
+ if(Start->ActorHasTag(TEXT("Forest.CabinSpawn")) && Pawn->FindComponentByClass<UForestIsometricPlayer>())
+ {
+  const float Reach=FMath::Clamp(GetDefault<UForestAlchemyRules>()->InteractionDistance,50.f,500.f);
+  const auto NearestHome=[this](const APlayerStart* Marker)
+  {
+   double Best=TNumericLimits<double>::Max();
+   for(const auto& B:Bottles)
+    if(B.Actor.IsValid())Best=FMath::Min(Best,FVector::Dist2D(Marker->GetActorLocation(),B.Home.GetLocation()));
+   return Best;
+  };
+  const double TaggedGap=NearestHome(Start);
+  if(TaggedGap>Reach+100.f && TaggedGap<750.f)
+  {
+   for(TActorIterator<APlayerStart> It(GetWorld());It;++It)
+   {
+    if(*It==Start || It->ActorHasTag(TEXT("Forest.CabinSpawn")))continue;
+    const FVector Delta=It->GetActorLocation()-Start->GetActorLocation();
+    if(Delta.Size2D()>750.f || FMath::Abs(Delta.Z)>120.f)continue;
+    const double Gap=NearestHome(*It);
+    if(Gap<Reach+30.f || Gap>Reach+100.f)continue;
+    // Generated level names vary. Match the actual workbench's level, not a PIE start.
+    if(!Bottles.ContainsByPredicate([&](const FBottle& B){return B.Actor.IsValid() && B.Actor->GetLevel()==It->GetLevel();}))continue;
+    Aisle=*It;break;
+   }
+  }
+ }
+ const auto Teleport=[Pawn](APlayerStart* Marker){
+  return Pawn->TeleportTo(Marker->GetActorLocation(),FRotator(0,Marker->GetActorRotation().Yaw,0),false,false);
+ };
+ if(Aisle && Teleport(Aisle))Start=Aisle;
+ else if(!Teleport(Start))return;
+ const FRotator Facing(0,Start->GetActorRotation().Yaw,0);
  {
   PC->StopMovement();PC->SetControlRotation(Facing);bNeedsCabinSpawn=false;bCabinSpawnReady=true;CabinPresence.Reset(1);CabinProbeAfter=GetWorld()->GetTimeSeconds()+.5;
   CabinFloors.Reset();

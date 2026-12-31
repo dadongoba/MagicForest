@@ -49,6 +49,9 @@ public:
  bool ConfigureGround(const FVector& Center,float Radius,UTexture2D* ColorMask,UTexture2D* PackedMask,UTexture2D* NormalMask,const FForestZoneVisualPreset& Preset);
  virtual void Tick(float DeltaTime) override;
 private:
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+ friend struct ForestLiveZones;
+#endif
  UPROPERTY() TObjectPtr<UDecalComponent> Ground;
  UPROPERTY() TObjectPtr<UMaterialInterface> GroundBase;
  UPROPERTY() TObjectPtr<UTexture2D> FlatNormal;

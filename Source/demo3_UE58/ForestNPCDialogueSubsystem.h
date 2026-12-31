@@ -142,6 +142,9 @@ public:
  void HandleResponse(UForestDialogueRequestContext* Context,bool Success,const FString& Text);
 private:
 #if WITH_EDITOR
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+ friend class UForestJourneyValidation;
+#endif
  friend class UForestLanguageChecks;
 #endif
  UPROPERTY() TObjectPtr<UForestConversationSave> Save;

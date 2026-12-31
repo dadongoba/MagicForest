@@ -1,4 +1,9 @@
 #include "DialogueAIServiceSubsystem.h"
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#endif
+
 #include "DialogueGatewayPolicy.h"
 #include "AlchemyDialogueReplyGate.h"
 #include "DialogueOutputLanguage.h"
@@ -27,6 +32,9 @@ void UDialogueAIServiceSubsystem::SetGatewayConfig(
 {
     GatewayBaseUrl = NormalizeBaseUrl(InBaseUrl);
     ApiKey = InApiKey.TrimStartAndEnd();
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+    if(FParse::Param(FCommandLine::Get(),TEXT("ForestLiveJourney")))ApiKey.Reset();
+#endif
     GatewayModel = DialogueGatewayPolicy::ModelFor(GatewayBaseUrl,InModel);
 }
 

@@ -103,6 +103,9 @@ public:
  bool CollectResource(ACharacter* Character,bool bSwimming,AForestElementResource* Resource);
  FString GetHarvestHint(const ACharacter* Character,bool bSwimming) const;
 private:
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+ friend struct ForestLiveZones;
+#endif
  // Hard asset references on the CDO also make these assets visible to the cooker.
  UPROPERTY() TObjectPtr<UStaticMesh> FireMushroom;
  UPROPERTY() TObjectPtr<UStaticMesh> WindMushroom;

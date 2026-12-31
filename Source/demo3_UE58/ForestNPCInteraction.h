@@ -137,6 +137,9 @@ private:
  double NextDoorCheck=0;
  bool CanReach(ACharacter* Character) const;
  FString CharacterName(const ACharacter* Character) const;
+#if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+ friend class UForestJourneyValidation;
+#endif
  FName PersonaId(const ACharacter* Character) const;
  bool OpenInteraction(ACharacter* Character,bool bFirstDayTutorial);
  void UpdateFirstDayTutorial();
