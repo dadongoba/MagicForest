@@ -94,6 +94,7 @@ namespace ForestLive
  struct FRun
  {
   TWeakObjectPtr<UWorld> World;
+  TUniquePtr<TGuardValue<FString>> LocaleScope;
   EPhase Phase=EPhase::Boot;
   double Start=FPlatformTime::Seconds(),Next=0,Limit=Start+90.,ShotLimit=0;
   int32 Day=1,Index=0,Done=0,Actual=0,Supplied=0,Majors=0,Shots=0,Step=0;
@@ -149,6 +150,7 @@ namespace ForestLive
    if(!ZonesOK && Reason.IsEmpty())Reason=TEXT("zone checks failed");
    Log(Reason.IsEmpty()?FString(TEXT("PASS")):TEXT("FAIL ")+Reason);
    if(!Report())UE_LOG(LogTemp,Error,TEXT("[ForestLiveJourney] no report written"));
+   LocaleScope.Reset();
    FPlatformMisc::RequestExit(false);
   }
   void Move(EPhase To,const FString& What,bool Capture=false,double Delay=.25)
@@ -231,10 +233,9 @@ bool UForestJourneyValidation::TickLive(UWorld* W)
     return Fail(TEXT("refused existing journey"));
   FString Language;
   if(!FParse::Value(FCommandLine::Get(),TEXT("-culture="),Language))Language=TEXT("zh-Hans");
-  // The game owns a separate locale. Confirm only within the claimed test profile.
-  if(!FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(GGameUserSettingsIni),
-                              FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir())) ||
-     !ForestLanguage::Confirm(Language) || ForestLanguage::Current()!=Language)
+  // Keep locale selection in this run. UE's ini key may not be an absolute path.
+  R.LocaleScope=ForestLanguage::ScopedTestLanguage(Language);
+  if(!R.LocaleScope || ForestLanguage::Current()!=Language)
     return Fail(TEXT("isolated language setting"));
   R.Log(TEXT("locale ")+Language);
   ForestLanguage::DismissInitialChoice();D->SetOfflineTestMode(true);

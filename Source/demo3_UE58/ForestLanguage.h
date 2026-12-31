@@ -23,6 +23,10 @@ namespace ForestLanguage
  bool Confirm(const FString& Locale);
  FString Pick(const TCHAR* Chinese,const TCHAR* English);
 #if WITH_EDITOR
+#if WITH_DEV_AUTOMATION_TESTS
+ // Process-local only. No writes to GameUserSettings.
+ TUniquePtr<TGuardValue<FString>> ScopedTestLanguage(const FString& Locale);
+#endif
  void WithPreviewLanguage(const FString& Locale,TFunctionRef<void()> Work);
 #endif
 }

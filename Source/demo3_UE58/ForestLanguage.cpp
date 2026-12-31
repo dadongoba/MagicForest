@@ -50,6 +50,13 @@ namespace ForestLanguage
   return TEXT("zh-Hans");
  }
 #if WITH_EDITOR
+#if WITH_DEV_AUTOMATION_TESTS
+ TUniquePtr<TGuardValue<FString>> ScopedTestLanguage(const FString& Locale)
+ {
+  if(!Valid(Locale))return nullptr;
+  return MakeUnique<TGuardValue<FString>>(PreviewLocale,Locale);
+ }
+#endif
  void WithPreviewLanguage(const FString& Locale,TFunctionRef<void()> Work){check(Valid(Locale));TGuardValue<FString> Preview(PreviewLocale,Locale);Work();}
 #endif
  namespace
