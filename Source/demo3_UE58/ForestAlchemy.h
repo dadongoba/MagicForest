@@ -128,6 +128,7 @@ private:
  TSharedPtr<SForestDawnJournal> DawnJournal;
  bool bEndingPreview=false;
  TArray<FForestBrewRecord> PreviewRecords;
+ bool bEndingPageChosen=false;
  int32 EndingPageIndex=0;
  int32 EndingTextPage=0;
  TSharedPtr<SBox> EndingBook;
@@ -153,6 +154,7 @@ public:
  TWeakObjectPtr<UForestAlchemy> Owner;
  FString ReceiptId;
  bool bEpilogue=false,bEpilogueReview=false,bEpiloguePlanning=false,bEpiloguePlanReview=false;
+ double EpilogueStarted=0;
  int32 EpilogueIndex=0,EpilogueRepairs=0,EpiloguePlanRepairs=0;
  int32 EpilogueLengthRepairs=0,EpilogueAuditRetries=0;
  int32 EpilogueEditBegin=INDEX_NONE,EpilogueEditEnd=INDEX_NONE;
@@ -242,7 +244,7 @@ public:
  void RequestEpilogueStory(UForestConsequenceRequest* Context);
  void HandleEpilogue(UForestConsequenceRequest* Context,bool Success,const FString& Text);
  FString EpilogueText(int32 Page) const;
- bool IsEpiloguePending() const{return EpilogueRequest!=nullptr;}
+ bool IsEpiloguePending() const{return !EpilogueRequests.IsEmpty();}
  void HandleConsequence(UForestConsequenceRequest* Context,bool bSuccess,const FString& Text);
  bool bNarrativePending=false;
  void RefreshUI();
@@ -259,9 +261,12 @@ private:
  UPROPERTY() TArray<TObjectPtr<UForestConsequenceRequest>> HistoryTranslationRequests;
  TSet<FString> HistoryTranslationAttempts;
  UPROPERTY() TObjectPtr<UForestConsequenceRequest> ConsequenceRequest;
- UPROPERTY() TObjectPtr<UForestConsequenceRequest> EpilogueRequest;
+ UPROPERTY() TArray<TObjectPtr<UForestConsequenceRequest>> EpilogueRequests;
  bool bEpilogueAttempted=false;
- double EpilogueStarted=0;
+ bool CanPrepareEpilogue() const;
+ void PollEpilogues();
+ void StartEpilogueChapter(int32 Index);
+ void RefreshEpilogue();
  UPROPERTY() TObjectPtr<UForestAlchemySave> Save;
  UPROPERTY() TObjectPtr<UInputComponent> Input;
  UPROPERTY() TObjectPtr<UForestBrewWidget> Workbench;

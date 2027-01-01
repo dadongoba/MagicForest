@@ -135,6 +135,9 @@ FString UForestJourneyValidation::RunChecks()
       Store->RunId()!=ArchivedRun);
   }
 
+  const bool Live=Probe && Path==TEXT("complete");
+  double Start=0;
+  ON_SCOPE_EXIT { if(Live){AI->CancelAllRequests();AI->SetGatewayConfig(FString(),FString(),FString());} };
   for(const TCHAR* Tag:{TEXT("Forest.Region.Fire"),TEXT("Forest.Region.Wind"),TEXT("Forest.Region.Water")})
   {
    auto* Anchor=W->SpawnActor<AActor>();
@@ -223,6 +226,16 @@ FString UForestJourneyValidation::RunChecks()
         (!Disconnect || !Pending->NoticeFor(bEnglish).IsEmpty())))return false;
     const bool Last=Index+1==Required.Num();
     if(!Check(Step+TEXT(" whole-day gate"),A->IsDayResolved(Day)==Last && A->RequiredCommissions(Day)==Required))return false;
+    const bool Warm=Day==3 && Last;
+    if(!Check(Step+TEXT(" only final settled journal can prepare"),A->CanPrepareEpilogue()==Warm))return false;
+    if(Warm && Live)
+    {
+     AI->SetGatewayConfig(TEXT("https://api.deepseek.com/v1"),FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_EPILOGUE_TEST_KEY")),TEXT("deepseek-flash"));
+     Start=FPlatformTime::Seconds();
+     A->PollEpilogues();A->PollEpilogues();
+     if(!Check(TEXT("three in flight before leaving journal, no premature archive"),
+        A->EpilogueRequests.Num()==3 && !A->IsCampaignCompleted() && A->PendingResult() && !Archive->Capture(A,true)))return false;
+    }
     A->FinishResult();++Delivered;
     const bool Final=Last && Day==LastDay;
     const int32 After=Last && !Final?Day+1:Day;
@@ -254,38 +267,43 @@ FString UForestJourneyValidation::RunChecks()
   if(!Check(Path+TEXT(" final day, ending and no fourth day"),Delivered==Count && Ending.LastDay==LastDay &&
       Ending.Early==(LastDay<3) && Ending.Terminated==Lost && Ending.Completed+Ending.Deviated==Count &&
       A->IsCampaignCompleted() && A->RequiredCommissions(4).IsEmpty() && !Daily->ConfirmSynthesisForDay(4)))return false;
-  A->StartEpilogue();
-  // With no chapters and no key the real archive refuses to save, including manual retries.
-  if(!Check(Path+TEXT(" offline epilogue is retryable, incomplete ending cannot be archived"),
-     !A->IsEpiloguePending() && !A->Status.IsEmpty() && A->CompletedEpilogues(false).IsEmpty() &&
-     A->CompletedEpilogues(true).IsEmpty() && !Archive->Capture(A,true)))return false;
-  if(Probe && Path==TEXT("complete"))
+  if(Live)
   {
-   // Explicit, private commandlet only. The regular validation path remains offline.
-   AI->SetGatewayConfig(TEXT("https://api.deepseek.com/v1"),FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_EPILOGUE_TEST_KEY")),TEXT("deepseek-flash"));
-   ON_SCOPE_EXIT { AI->CancelAllRequests();AI->SetGatewayConfig(FString(),FString(),FString()); };
-   const double Start=FPlatformTime::Seconds();
-   A->StartEpilogue();
-   double Last=-1;
+   double Last[4]={-1,-1,-1,-1};
+   bool Ready[4]={};
    while(A->IsEpiloguePending())
    {
-    const auto* C=A->EpilogueRequest.Get();
-    if(Last!=A->EpilogueStarted)
+    A->PollEpilogues();
+    for(const auto& Active:A->EpilogueRequests)
     {
-     Last=A->EpilogueStarted;
+     const auto* C=Active.Get();
+     const int32 I=C->EpilogueIndex;
+     if(Last[I]==C->EpilogueStarted)continue;
+     Last[I]=C->EpilogueStarted;
      const TCHAR* Stage=C->bEpiloguePlanning?TEXT("plan"):C->bEpiloguePlanReview?TEXT("plan_review"):
       C->EpilogueEditBegin!=INDEX_NONE?TEXT("length_edit"):C->bEpilogueFactAudit?TEXT("audit"):
       C->bEpilogueReview?TEXT("review"):TEXT("draft");
+     if(I==3 && !Check(TEXT("forest follows all three reviewed chapters"),Ready[0] && Ready[1] && Ready[2]))return false;
      auto Event=MakeShared<FJsonObject>();
      Event->SetStringField(TEXT("stage"),Stage);
-     Event->SetNumberField(TEXT("chapter"),C->EpilogueIndex);
-     Event->SetNumberField(TEXT("seconds"),Last-Start);
+     Event->SetNumberField(TEXT("chapter"),I);
+     Event->SetNumberField(TEXT("seconds"),Last[I]-Start);
      ProbeStages.Add(MakeShared<FJsonValueObject>(Event));
-     UE_LOG(LogTemp,Display,TEXT("ForestEpilogueProbe %d %s %.2fs"),C->EpilogueIndex,Stage,Last-Start);
+     UE_LOG(LogTemp,Display,TEXT("ForestEpilogueProbe %d %s %.2fs"),I,Stage,Last[I]-Start);
     }
-    if(FPlatformTime::Seconds()-Last>40 || FPlatformTime::Seconds()-Start>480)
-     return Check(TEXT("epilogue request deadline"),false);
+    if(FPlatformTime::Seconds()-Start>480)return Check(TEXT("epilogue request deadline"),false);
     FHttpModule::Get().GetHttpManager().Tick(.02f);
+    for(int32 I=0;I<4;++I)
+    {
+     if(Ready[I] || A->EpilogueText((I+1)%4).IsEmpty())continue;
+     Ready[I]=true;
+     auto Event=MakeShared<FJsonObject>();
+     Event->SetStringField(TEXT("stage"),TEXT("ready"));
+     Event->SetNumberField(TEXT("chapter"),I);
+     Event->SetNumberField(TEXT("seconds"),FPlatformTime::Seconds()-Start);
+     ProbeStages.Add(MakeShared<FJsonValueObject>(Event));
+     UE_LOG(LogTemp,Display,TEXT("ForestEpilogueProbe %d ready %.2fs"),I,FPlatformTime::Seconds()-Start);
+    }
     FPlatformProcess::Sleep(.02f);
    }
    const bool EnglishProbe=ProbeLocale==TEXT("en");
@@ -296,6 +314,11 @@ FString UForestJourneyValidation::RunChecks()
    for(const auto& Story:Restored->EpiloguesFor(EnglishProbe))ProbeStories.Add(MakeShared<FJsonValueString>(Story));
    return true;
   }
+  A->StartEpilogue();
+  // With no chapters and no key the real archive refuses to save, including manual retries.
+  if(!Check(Path+TEXT(" offline epilogue is retryable, incomplete ending cannot be archived"),
+     !A->IsEpiloguePending() && !A->Status.IsEmpty() && A->CompletedEpilogues(false).IsEmpty() &&
+     A->CompletedEpilogues(true).IsEmpty() && !Archive->Capture(A,true)))return false;
   if(!TestArchive || Path!=TEXT("complete"))return true;
 
   // No earlier scenario may publish a snapshot. These short samples stand in

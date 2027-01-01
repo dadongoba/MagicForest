@@ -97,9 +97,7 @@ def epilogue(idx,prior=None):
    if all(verdict.get(k) is True for k in ['causal_valid','history_consistent','character_consistent','resolution_supported']):break
    plan_user=facts+'\n旧构思：\n'+raw+'\n修正复核问题，仍只输出构思JSON：\n'+verdict['reason']
   else:raise ValueError('plan_rejected')
-  counts=[count(p) for p in (prior or [])] if idx<3 else []
-  low=max([600 if ZH else 400]+[(n*100+114)//115 for n in counts])
-  high=min([800 if ZH else 500]+[n*115//100 for n in counts])
+  low,high=((620,713) if ZH else (410,471)) if idx<3 else ((600,800) if ZH else (400,500))
   aim=(low+high)//2
   system=fn('ForestSystem' if idx==3 else 'PersonaSystem')
   if not ZH:

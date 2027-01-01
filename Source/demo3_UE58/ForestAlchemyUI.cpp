@@ -149,23 +149,39 @@ void UForestBrewWidget::Refresh()
   {
    auto* Archive=GetWorld()->GetGameInstance()->GetSubsystem<UForestEndingArchive>();
    ForestEpilogueBook::FVolume V;
+   int32 Ready=0,First=INDEX_NONE;
+   for(int32 Page=0;Page<4;++Page)
+   {
+    V.Ready[Page]=!A->EpilogueText(Page).IsEmpty();
+    if(!V.Ready[Page])continue;
+    if(First==INDEX_NONE)First=Page;
+    ++Ready;
+   }
+   // Prefer the forest for a complete book. Once reading, never move the bookmark
+   // as other chapters arrive, including when returning from the journey record.
+   if(!bEndingPageChosen && First!=INDEX_NONE)
+   {
+    EndingPageIndex=First;EndingTextPage=0;bEndingPageChosen=true;
+   }
    V.Chapter=EndingPageIndex;
    V.Narrow=bNarrowBook;
    V.Prose=A->EpilogueText(V.Chapter);
-   V.Status=Archive->Status;
+   const bool Pending=A->IsEpiloguePending();
+   V.Status=Ready==4?Archive->Status:FString::Format(*(Pending?
+    ForestLanguage::Pick(TEXT("已写成 {0} / 4 篇"),TEXT("{0} / 4 chapters ready")):
+    ForestLanguage::Pick(TEXT("已写成 {0} / 4 篇 · 余篇可重试"),TEXT("{0} / 4 ready · Retry unfinished chapters"))),{Ready});
    if(V.Status.IsEmpty() && Ending.Early)
     V.Status=FString::Format(ForestLanguage::Translate(TEXT("旅程止于第 {0} 天")),{Ending.LastDay});
    if(V.Prose.IsEmpty())
    {
-    const bool Pending=A->IsEpiloguePending();
     V.Prose=Pending?ForestLanguage::Pick(TEXT("正在编织旅程的后日谈……"),TEXT("Weaving the journey's epilogue…")):
      ForestLanguage::Pick(TEXT("这一篇后日谈尚未生成。你可以重试，也可以先查看旅程记录。"),TEXT("This chapter is not ready. Retry, or read the journey record first."));
-    if(!Pending)V.Retry=[this](){if(Owner.IsValid())Owner->StartEpilogue();};
    }
-   V.Navigate=[this](int32 Chapter,int32 Page){EndingPageIndex=Chapter;EndingTextPage=Page;Refresh();};
+   if(!Pending && Ready<4)V.Retry=[this](){if(Owner.IsValid())Owner->StartEpilogue();};
+   V.Navigate=[this](int32 Chapter,int32 Page){bEndingPageChosen=true;EndingPageIndex=Chapter;EndingTextPage=Page;Refresh();};
    V.Close=[this](){UForestFrontEnd::Open(this);};
    V.History=[this](){bEndingHistory=true;Refresh();};
-   V.Save=[this](){
+   if(Ready==4)V.Save=[this](){
     if(!Owner.IsValid())return;
     auto* Store=GetWorld()->GetGameInstance()->GetSubsystem<UForestEndingArchive>();
     if(!Store->Capture(Owner.Get(),true)&&Store->Status.IsEmpty())

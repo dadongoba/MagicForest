@@ -401,13 +401,8 @@ void UForestAlchemy::Tick(float DT)
  if(!UForestFrontEnd::Playing(this))return;
  if(!GetWorld() || !GetWorld()->IsGameWorld())return;if(!bReady){Setup();return;}if(!Player.IsValid() || !Player->GetPawn())return;
  if(bNarrativePending && GetWorld()->GetTimeSeconds()-ConsequenceStarted>45)HandleConsequence(ConsequenceRequest,false,TEXT("timeout"));
+ PollEpilogues();
  if(PendingResult()){if(!IsWorkbenchOpen())OpenWorkbench();return;}
- if(EpilogueRequest)
- {
-  if(EpilogueRequest->bEnglishEpilogue!=ForestLanguage::IsEnglish())HandleEpilogue(EpilogueRequest,false,TEXT("language_changed"));
-  else if(FPlatformTime::Seconds()-EpilogueStarted>40)HandleEpilogue(EpilogueRequest,false,TEXT("timeout"));
- }
- if(IsCampaignCompleted() && !bEpilogueAttempted && !PendingResult())StartEpilogue();
  if(IsCampaignCompleted()){Focus.Reset();if(Notice)Notice->SetVisibility(ESlateVisibility::Collapsed);if(!IsWorkbenchOpen())OpenWorkbench();return;}
  if(!SyncDay())return;
  ScanTime+=DT;if(ScanTime>=.75f){ScanTime=0;Discover();}
@@ -637,7 +632,7 @@ void UForestAlchemy::ConfirmBrew()
  Sequence.Reset();SelectedSlot=INDEX_NONE;bConfirming=false;Status.Reset();GenerateConsequence();RefreshUI();
 }
 TStatId UForestAlchemy::GetStatId() const{RETURN_QUICK_DECLARE_CYCLE_STAT(UForestAlchemy,STATGROUP_Tickables);}
-void UForestAlchemy::Deinitialize(){for(auto& Request:HistoryTranslationRequests)if(Request)Request->Owner.Reset();HistoryTranslationRequests.Reset();HistoryTranslationAttempts.Reset();if(EpilogueRequest)EpilogueRequest->Owner.Reset();EpilogueRequest=nullptr;if(ConsequenceRequest)ConsequenceRequest->Owner.Reset();ConsequenceRequest=nullptr;CloseMajorDrawReveal();if(Workbench)Workbench->RemoveFromParent();if(Player.IsValid() && Input)Player->PopInputComponent(Input);if(Notice)Notice->RemoveFromParent();Super::Deinitialize();}
+void UForestAlchemy::Deinitialize(){for(auto& Request:HistoryTranslationRequests)if(Request)Request->Owner.Reset();HistoryTranslationRequests.Reset();HistoryTranslationAttempts.Reset();for(auto& Request:EpilogueRequests)Request->Owner.Reset();EpilogueRequests.Reset();if(ConsequenceRequest)ConsequenceRequest->Owner.Reset();ConsequenceRequest=nullptr;CloseMajorDrawReveal();if(Workbench)Workbench->RemoveFromParent();if(Player.IsValid() && Input)Player->PopInputComponent(Input);if(Notice)Notice->RemoveFromParent();Super::Deinitialize();}
 
 const FForestBrewRecord* UForestAlchemy::PendingResult() const
 {

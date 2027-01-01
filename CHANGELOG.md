@@ -2,6 +2,15 @@
 
 本文件记录增量仓库每次提交上传的内容。最新更新放在最前面；每次上传前必须把本条记录与对应文件一起提交。验证状态应区分“本次验证”“历史记录”与“未验证”。
 
+## 2027-01-01-08 第三天结算时并行撰写人物后日谈
+
+基于已核对的 `1c0c465`，前置批次 2027-01-01-07。应用到含 DialogueMemoryTable 的完整 demo3_UE58 工程，按原路径合入后重新编译 UE 5.8。无需迁移已有收藏、替换地图或增加配置。提交时待推送，状态以远端提交号为准。
+
+- 修改 `Source/demo3_UE58/` 的 `ForestAlchemy.h`、`ForestAlchemy.cpp`、`ForestEpilogue.cpp`。最后一份日结文本就绪后并行启动三个人物篇。独立计时，按索引保存，全部通过后生成森林篇。
+- 修改同目录的 `ForestAlchemyUI.cpp`、`ForestEpilogueBook.h`、`ForestEpilogueBook.cpp`。先读已完成篇章，保留阅读位置，四篇齐全后显示保存入口。
+- 修改同目录的 `ForestJourneyValidation.cpp` 及 `Tools/Tests/` 的 `run_journey_checks.py`、`run_english_story_live.py`，更新[后日谈验收说明](Docs/EpilogueQA-20270101.md)和本文件。
+- Mac UE 编译、隔离收藏读写、离线回归、DeepSeek 中英文离屏实测通过。未测试 Windows 实机翻页、完整联网游玩和真实玩家阅读时长。未带入轻量版文件、测试凭据或生成文本。
+
 ## 2027-01-01-07 后日谈先校正篇幅，分开处理正文和复核错误
 
 基于已上传核对的 `f07ab5a`，前置批次 2027-01-01-06。适用 demo3_UE58 完整工程及其现有 DialogueMemoryTable 插件。按原路径合入并编译，无资源、关卡、配置和存档迁移。提交时待上传。

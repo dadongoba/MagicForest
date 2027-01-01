@@ -95,7 +95,6 @@ namespace ForestEpilogueBook
   TextPage=FMath::Clamp(TextPage,0,Pages.Num()-1);
   Prose->SetText(FText::FromString(Pages[TextPage]));
   Put(864,226,565,423,Prose);
-  if(V.Retry)Link(967,464,346,54,L(TEXT("重试生成后日谈"),TEXT("Retry this chapter")),Ivory,V.Retry,1);
   const auto Go=V.Navigate;
   const int32 Current=TextPage;
   Link(928,669,137,57,L(TEXT("上一页"),TEXT("Previous")),Blue,[Go,C,Current](){Go(C,Current-1);},0,Current>0);
@@ -104,16 +103,20 @@ namespace ForestEpilogueBook
   for(int32 I=0;I<4;++I)
   {
    const float W=I==C?109:79;
-   Link(1593-W,235+I*77,W,60,Numerals[I],I==C?Gold:Ivory,[Go,I](){Go(I,0);},I==C?3:2);
+   Link(1593-W,235+I*77,W,60,Numerals[I],I==C?Gold:Ivory,[Go,I](){Go(I,0);},I==C?3:2,V.Ready[I]);
   }
   Link(1322,0,150,60,V.History?L(TEXT("合上书"),TEXT("Close book")):L(TEXT("返回"),TEXT("Back")),Ivory,V.Close,1);
   if(!V.Status.IsEmpty())Put(887,728,485,39,Label(V.Status,18,Blue));
   float X=V.Narrow?815:106;
   if(V.History)Link(X,824,168,54,L(TEXT("旅程回顾"),TEXT("Journey record")),Ivory,V.History);
   if(V.Save)Link(X+172,824,196,54,L(TEXT("保存结局快照"),TEXT("Save snapshot")),Ivory,V.Save);
-  if(C>0)Link(1202,824,157,54,L(TEXT("‹  上一章"),TEXT("‹  Prev. chapter")),Ivory,[Go,C](){Go(C-1,0);});
-  if(C<3)Link(1365,824,168,54,L(TEXT("下一章  ›"),TEXT("Next chapter  ›")),Gold,[Go,C](){Go(C+1,0);});
-  else if(V.Quit)Link(1365,824,168,54,L(TEXT("退出游戏"),TEXT("Quit game")),Gold,V.Quit);
+  if(V.Retry)Link(X+172,824,196,54,L(TEXT("重试未完成篇章"),TEXT("Retry missing")),Ivory,V.Retry,1);
+  int32 Prev=C-1,Next=C+1;
+  while(Prev>=0 && !V.Ready[Prev])--Prev;
+  while(Next<4 && !V.Ready[Next])++Next;
+  if(Prev>=0)Link(1202,824,157,54,L(TEXT("‹  上一章"),TEXT("‹  Prev. chapter")),Ivory,[Go,Prev](){Go(Prev,0);});
+  if(Next<4)Link(1365,824,168,54,L(TEXT("下一章  ›"),TEXT("Next chapter  ›")),Gold,[Go,Next](){Go(Next,0);});
+  else if(V.Quit && V.Save)Link(1365,824,168,54,L(TEXT("退出游戏"),TEXT("Quit game")),Gold,V.Quit);
   return SNew(SScaleBox).Stretch(EStretch::ScaleToFit).StretchDirection(EStretchDirection::Both)
    [SNew(SBox).WidthOverride(1600-Offset).HeightOverride(900)[Board]];
  }

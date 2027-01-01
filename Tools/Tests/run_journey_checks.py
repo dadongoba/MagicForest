@@ -36,7 +36,7 @@ def production():
     # for the source generator, network and story review that follow the guards.
     start = extract(epilogue, "UForestAlchemy::StartEpilogue")
     handle = extract(epilogue, "UForestAlchemy::HandleEpilogue")
-    tick = extract(alchemy, "UForestAlchemy::Tick")
+    launch = extract(epilogue, "UForestAlchemy::StartEpilogueChapter")
     return "".join([
         "void UForestAlchemy::BindGate(){World.Daily.DayCompletionGate.fn=" + gate + ";}\n",
         extract(daily, "UDailyMushroomSubsystem::ConfirmSynthesisForDay"),
@@ -49,12 +49,14 @@ def production():
         )),
         extract(ending, "ForestEnding::Calculate"),
         extract(epilogue, "UForestAlchemy::EpilogueText"),
-        start[:start.index("auto* AI=")],
-        start[start.index("auto* C=NewObject<"):start.index("C->ReceiptId=")], "}\n",
-        handle[:handle.index("if(C->EpilogueEditBegin")], "++AcceptedCallbacks; }\n",
-        "void UForestAlchemy::Poll(){\n",
-        tick[tick.index("if(EpilogueRequest"):tick.index("if(IsCampaignCompleted() && !bEpilogueAttempted")],
-        "}\n",
+        extract(epilogue,"UForestAlchemy::CanPrepareEpilogue"),
+        extract(epilogue,"UForestAlchemy::PollEpilogues"),
+        extract(epilogue,"UForestAlchemy::RefreshEpilogue"),
+        start[:start.index("auto* AI=")],start[start.index(" bool Missing="):],
+        launch[:launch.index(" auto* AI=")], "}\n",
+        handle[:handle.index("if(C->EpilogueEditBegin")],
+        "C->EpilogueCandidate=Text; ++AcceptedCallbacks;\n",
+        handle[handle.index(" auto& Stories=Save->EpiloguesFor"):],
         gallery[gallery.index("namespace{"):gallery.index("void UForestEndingArchive::Initialize")],
         extract(gallery, "UForestEndingArchive::Capture"),
     ])
@@ -96,6 +98,9 @@ template<class T> struct TArray : std::vector<T> {
     using std::vector<T>::vector;
     void Reset(){this->clear();}
     void Add(const T& x){this->push_back(x);}
+    void SetNum(int n){this->resize(n);}
+    bool Contains(const T& x)const{return std::find(this->begin(),this->end(),x)!=this->end();}
+    void RemoveSingle(const T& x){this->erase(std::find(this->begin(),this->end(),x));}
     int Num()const{return int(this->size());}
     bool IsEmpty()const{return this->empty();}
     bool IsValidIndex(int i)const{return i>=0 && i<Num();}
@@ -112,6 +117,8 @@ namespace ForestLanguage {
 }
 struct FForestBrewRecord {
     int Day,CommissionId;
+    FString NarrativeFor(bool)const{return "story";}
+    FString NoticeFor(bool)const{return "notice";}
     FString ReceiptId;
     struct {bool bValid=true;FString Verdict="fixture";} Result;
     struct {
@@ -171,17 +178,26 @@ struct UForestConsequenceRequest {
     } Owner;
     bool bEpilogue=false,bEnglishEpilogue=false;
     int EpilogueIndex=-1;
+    double EpilogueStarted=0;
+    FString EpilogueCandidate;
 };
 struct UForestAlchemy {
     std::deque<UForestConsequenceRequest> Requests;
     template<class T>T* NewObject(UForestAlchemy*){return &Requests.emplace_back();}
-    UForestConsequenceRequest* EpilogueRequest=nullptr;
+    TArray<UForestConsequenceRequest*> EpilogueRequests;
     bool bEpilogueAttempted=false;
-    double EpilogueStarted=0;
     int AcceptedCallbacks=0,Refreshes=0;
     void StartEpilogue();
+    bool CanPrepareEpilogue()const;
+    bool IsEpiloguePending()const{return !EpilogueRequests.IsEmpty();}
+    void StartEpilogueChapter(int);
     void HandleEpilogue(UForestConsequenceRequest*,bool,const FString&);
-    void Poll();
+    void PollEpilogues();
+    void RefreshEpilogue();
+    UForestConsequenceRequest* Find(int i)const{
+        for(auto c:EpilogueRequests)if(c->EpilogueIndex==i)return c;
+        return nullptr;
+    }
     mutable Environment World;
     Environment* GetWorld()const{return &World;}
     struct {
@@ -366,49 +382,85 @@ void checkSwitch(bool fromEnglish,int done,int other,int trigger){
     second.assign(other,"other");
     FPlatformTime::Now=100;
     A.StartEpilogue();
-    auto* first=A.EpilogueRequest;
-    assert(first && first->EpilogueIndex==done && first->bEnglishEpilogue==fromEnglish);
+    auto* first=A.Find(done);
+    assert(first && first->bEnglishEpilogue==fromEnglish);
     ForestLanguage::English=!fromEnglish;
     if(trigger==0)A.HandleEpilogue(first,true,"late response");
-    else if(trigger==1)A.HandleEpilogue(first,false,"failed");
-    else A.Poll(); // No response yet. Returning from the menu must expose retry.
-    assert(!A.EpilogueRequest && !first->Owner.Value && A.Refreshes==1 && !A.AcceptedCallbacks);
+    if(trigger==1)A.HandleEpilogue(first,false,"failed");
+    A.PollEpilogues();
+    assert(!A.IsEpiloguePending() && !first->Owner.Value && !A.AcceptedCallbacks);
     A.StartEpilogue();
-    auto* next=A.EpilogueRequest;
-    assert((other==4 && !next) || (next && next->EpilogueIndex==other && next!=first));
+    auto* next=A.Find(other);
+    assert((other==4 && !A.IsEpiloguePending()) || (next && next!=first));
     A.HandleEpilogue(first,false,"stale failure");
-    assert(A.EpilogueRequest==next && A.Refreshes==1);
+    assert(A.Find(other)==next);
     ForestLanguage::English=fromEnglish;
-    A.Poll();
-    assert(!A.EpilogueRequest);
+    A.PollEpilogues();
+    assert(!A.IsEpiloguePending());
     A.StartEpilogue();
-    auto* retry=A.EpilogueRequest;
-    assert(retry && retry->EpilogueIndex==done && retry->bEnglishEpilogue==fromEnglish);
+    auto* retry=A.Find(done);
+    assert(retry && retry!=first);
     A.HandleEpilogue(first,true,"late response to the same chapter");
-    assert(A.EpilogueRequest==retry && !A.AcceptedCallbacks);
+    assert(A.Find(done)==retry && !A.AcceptedCallbacks);
     FPlatformTime::Now=139;
-    A.Poll();
-    assert(A.EpilogueRequest==retry);
+    A.PollEpilogues();
+    assert(A.Find(done)==retry);
     FPlatformTime::Now=141;
-    A.Poll();
-    assert(!A.EpilogueRequest && !retry->Owner.Value);
+    A.PollEpilogues();
+    assert(!A.IsEpiloguePending() && !retry->Owner.Value);
     A.StartEpilogue();
-    auto* fresh=A.EpilogueRequest;
+    auto* fresh=A.Find(done);
     A.HandleEpilogue(retry,true,"after timeout");
-    assert(fresh && A.EpilogueRequest==fresh && !A.AcceptedCallbacks);
+    assert(fresh && A.Find(done)==fresh && !A.AcceptedCallbacks);
+    assert(original==TArray<FString>(done,"saved") && second==TArray<FString>(other,"other"));
     A.HandleEpilogue(fresh,true,"new response");
-    assert(A.AcceptedCallbacks==1 && original==TArray<FString>(done,"saved") && second==TArray<FString>(other,"other"));
-    original.Add("advance");
-    A.HandleEpilogue(fresh,true,"wrong chapter");
-    assert(!A.EpilogueRequest && A.AcceptedCallbacks==1);
+    A.HandleEpilogue(fresh,true,"duplicate");
+    assert(A.AcceptedCallbacks==1 && original[done]=="new response");
+}
+void checkOrder(int* order,int failure){
+    UForestAlchemy A;
+    A.World.Daily.Data.bCampaignCompleted=true;
+    FPlatformTime::Now=100;
+    A.PollEpilogues();A.StartEpilogue();
+    assert(A.EpilogueRequests.Num()==3 && !A.Find(3));
+    auto* slow=A.Find(order[0]);
+    if(failure==1){
+        A.Find(order[1])->EpilogueStarted=A.Find(order[2])->EpilogueStarted=120;
+        FPlatformTime::Now=141;A.PollEpilogues();
+        assert(!slow->Owner.Value && A.EpilogueRequests.Num()==2);
+    }
+    for(int i=0;i<3;++i){
+        int k=order[i];
+        if(failure==2 && !i)A.FailWrite=1;
+        A.HandleEpilogue(A.Find(k),true,std::to_string(k));
+        if(!failure || i)assert(A.EpilogueText(k+1)==std::to_string(k));
+        if(i<2)assert(!A.Find(3));
+    }
+    if(failure){
+        A.PollEpilogues();
+        assert(!A.IsEpiloguePending() && A.EpilogueText(order[0]+1).IsEmpty());
+        A.StartEpilogue();
+        assert(A.EpilogueRequests.Num()==1 && A.Find(order[0]));
+        A.HandleEpilogue(slow,true,"stale");
+        A.HandleEpilogue(A.Find(order[0]),true,std::to_string(order[0]));
+    }
+    assert(A.EpilogueRequests.Num()==1 && A.Find(3));
+    A.HandleEpilogue(A.Find(3),true,"forest");
+    assert(!A.IsEpiloguePending());
+    assert((A.CompletedEpilogues(ForestLanguage::English)==TArray<FString>{"forest","0","1","2"}));
 }
 int main(){
     int order[]={0,1,2},cases=0;
     do{
+        for(bool english:{false,true})for(int failure=0;failure<3;++failure){
+            ForestLanguage::English=english;checkOrder(order,failure);
+        }
+        ForestLanguage::English=false;
         for(int pattern=0;pattern<64;++pattern)for(bool faults:{false,true}){
             journey(pattern,order,faults);++cases;
         }
     }while(std::next_permutation(order,order+3));
+    std::printf("PASS 36 parallel cases: all completion orders, staggered timeout, failed write and partial retry\n");
     std::printf("PASS %d journeys: 64 disconnect patterns x 6 delivery orders x normal/retry, ending and bilingual gallery\n",cases);
     int switches=0;
     for(bool english:{false,true})for(int done=0;done<4;++done)

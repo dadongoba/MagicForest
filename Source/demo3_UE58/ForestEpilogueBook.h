@@ -9,6 +9,7 @@ namespace ForestEpilogueBook
  {
   int32 Chapter=0;
   bool Narrow=false;
+  bool Ready[4]={true,true,true,true};
   FString Prose,Status;
   TFunction<void(int32,int32)> Navigate;
   TFunction<void()> Close,History,Save,Retry,Quit;
