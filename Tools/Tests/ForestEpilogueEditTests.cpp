@@ -15,6 +15,15 @@ int main(int argc, char** argv)
   std::cout<<Span.Begin/2<<" "<<(Span.End-1)/2<<" "<<Span.Min<<" "<<Span.Max<<" "<<Span.Target;
   return 0;
  }
+ for(int Attempt=1;Attempt<=3;++Attempt)
+ {
+  for(const std::string S:{"","one","only one\r\n  ","\n single paragraph\n"})
+   assert(ForestEpilogueEdit::InteriorBreak(S,int(S.size()),Attempt)==-1);
+  const std::string S="start\r\n\r\nnext\nlast";
+  const auto I=ForestEpilogueEdit::InteriorBreak(S,int(S.size()),Attempt);
+  assert(I==9 || I==14);
+  assert(S[I-1]=='\n' && I<int(S.size()));
+ }
  int Cases=0;
  for(int Total=150;Total<=1100;++Total)for(int Parts:{1,2,4,8,13})for(int Low:{400,435,600,696})
  {

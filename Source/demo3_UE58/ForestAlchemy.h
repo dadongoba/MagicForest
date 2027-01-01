@@ -154,6 +154,7 @@ public:
  FString ReceiptId;
  bool bEpilogue=false,bEpilogueReview=false,bEpiloguePlanning=false,bEpiloguePlanReview=false;
  int32 EpilogueIndex=0,EpilogueRepairs=0,EpiloguePlanRepairs=0;
+ int32 EpilogueLengthRepairs=0,EpilogueAuditRetries=0;
  int32 EpilogueEditBegin=INDEX_NONE,EpilogueEditEnd=INDEX_NONE;
  bool bEpilogueFactAudit=false,bEpilogueFactAuditPassed=false;
  bool bHistoryTranslation=false;

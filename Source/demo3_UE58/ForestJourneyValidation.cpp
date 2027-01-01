@@ -3,6 +3,10 @@
 #if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
 #include "ForestAlchemy.h"
 #include "ForestEnding.h"
+#include "ForestLanguage.h"
+#include "HttpModule.h"
+#include "HttpManager.h"
+#include "HAL/PlatformProcess.h"
 #include "ForestEndingArchive.h"
 #include "ForestNarrativePrompt.h"
 #include "ForestWorldZones.h"
@@ -70,7 +74,14 @@ FString UForestJourneyValidation::RunChecks()
   return TEXT("{\"passed\":false,\"reason\":\"Run in an editor Python commandlet on the game thread.\"}");
 
  const bool TestArchive=FParse::Param(FCommandLine::Get(),TEXT("ForestJourneyArchive"));
- if(TestArchive && !ForestJourneyFixture::ClaimEmptyGallery())
+ FString ProbeLocale;
+ const bool Probe=FParse::Value(FCommandLine::Get(),TEXT("-ForestEpilogueProbe="),ProbeLocale);
+ if(Probe && (TestArchive || (ProbeLocale!=TEXT("en") && ProbeLocale!=TEXT("zh-Hans")) ||
+    FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_EPILOGUE_TEST_KEY")).IsEmpty()))
+  return TEXT("{\"passed\":false,\"reason\":\"Live probe requires a test key, explicit locale and no archive fixture.\"}");
+ auto Language=ForestLanguage::ScopedTestLanguage(ProbeLocale);
+ TArray<TSharedPtr<FJsonValue>> ProbeStages,ProbeStories;
+ if((Probe || TestArchive) && !ForestJourneyFixture::ClaimEmptyGallery())
   return TEXT("{\"passed\":false,\"reason\":\"Archive test requires a new private Mac -UserDir and an absent SaveGames directory.\"}");
  const TArray<FString> Chinese={TEXT("林间重新有了小路。"),TEXT("娜塔点亮了炉火。"),TEXT("信使回到了渡口。"),TEXT("小说家翻开了新的一页。")};
  const TArray<FString> English={TEXT("The path opened again."),TEXT("Natta lit the forge."),TEXT("Fawnia returned to the ferry."),TEXT("Morganna turned the page.")};
@@ -161,9 +172,16 @@ FString UForestJourneyValidation::RunChecks()
     const bool Disconnect=(Path==TEXT("partial") && (Id==4 || Id==2)) ||
                           (Path.StartsWith(TEXT("early")) && Day==LastDay);
     const bool Underdose=Path==TEXT("partial") && Id==1;
+    const bool Mixed=Probe && Path==TEXT("complete");
     auto AddPip=[&](EAlchemyElement E,int32 Pip)
     {
      if(Pip<=0)return;
+     if(Mixed)
+     {
+      // Replay the live journey's under- and oversupply without touching player inventory.
+      const double Ratio=(Id==1 || Id==2)?.5:Id==4?.60:Id==8?4./3.:1.;
+      Pip=FMath::Max(1,int32(FMath::RoundToInt(Pip*Ratio)));
+     }
      FForestBrewChoice Choice;
      Choice.Card.Type=EAlchemyCardType::Pip;
      Choice.Card.CardId=FName(*FString::Printf(TEXT("Temporary_%d_%d"),Id,A->Sequence.Num()));
@@ -186,9 +204,10 @@ FString UForestJourneyValidation::RunChecks()
     for(const auto& Choice:A->Sequence)R.Sequence.Add(Choice.Card);
     if(!Check(Step+TEXT(" evaluate recipe"),!A->Sequence.IsEmpty() && A->Sequence.Num()<=C.SlotCount &&
         A->Evaluate(R.Result) && R.Result.bValid))return false;
+    const int32 ExpectedGrade=Mixed?((Id==1 || Id==2 || Id==4)?3:Id==8?2:0):(Disconnect?4:Underdose?3:0);
     if(!Check(Step+TEXT(" score and world outcome"),
         ForestOutcome::Build(Id,R.Result,A->PreviousRegionState(C.CharacterId,Day),R.WorldOutcome) &&
-        R.WorldOutcome.bDisconnected==Disconnect && R.WorldOutcome.Grade==(Disconnect?4:Underdose?3:0)))return false;
+        R.WorldOutcome.bDisconnected==Disconnect && R.WorldOutcome.Grade==ExpectedGrade))return false;
     R.ConsequencePrompt=ForestNarrativePrompt::Build(Gameplay,R,TEXT("{}"),A->OutcomeMemory(C.CharacterId));
     if(!Check(Step+TEXT(" native consequence prompt, network disabled"),!R.ConsequencePrompt.IsEmpty() && !AI->HasApiKey()))return false;
 
@@ -240,6 +259,43 @@ FString UForestJourneyValidation::RunChecks()
   if(!Check(Path+TEXT(" offline epilogue is retryable, incomplete ending cannot be archived"),
      !A->IsEpiloguePending() && !A->Status.IsEmpty() && A->CompletedEpilogues(false).IsEmpty() &&
      A->CompletedEpilogues(true).IsEmpty() && !Archive->Capture(A,true)))return false;
+  if(Probe && Path==TEXT("complete"))
+  {
+   // Explicit, private commandlet only. The regular validation path remains offline.
+   AI->SetGatewayConfig(TEXT("https://api.deepseek.com/v1"),FPlatformMisc::GetEnvironmentVariable(TEXT("FOREST_EPILOGUE_TEST_KEY")),TEXT("deepseek-flash"));
+   ON_SCOPE_EXIT { AI->CancelAllRequests();AI->SetGatewayConfig(FString(),FString(),FString()); };
+   const double Start=FPlatformTime::Seconds();
+   A->StartEpilogue();
+   double Last=-1;
+   while(A->IsEpiloguePending())
+   {
+    const auto* C=A->EpilogueRequest.Get();
+    if(Last!=A->EpilogueStarted)
+    {
+     Last=A->EpilogueStarted;
+     const TCHAR* Stage=C->bEpiloguePlanning?TEXT("plan"):C->bEpiloguePlanReview?TEXT("plan_review"):
+      C->EpilogueEditBegin!=INDEX_NONE?TEXT("length_edit"):C->bEpilogueFactAudit?TEXT("audit"):
+      C->bEpilogueReview?TEXT("review"):TEXT("draft");
+     auto Event=MakeShared<FJsonObject>();
+     Event->SetStringField(TEXT("stage"),Stage);
+     Event->SetNumberField(TEXT("chapter"),C->EpilogueIndex);
+     Event->SetNumberField(TEXT("seconds"),Last-Start);
+     ProbeStages.Add(MakeShared<FJsonValueObject>(Event));
+     UE_LOG(LogTemp,Display,TEXT("ForestEpilogueProbe %d %s %.2fs"),C->EpilogueIndex,Stage,Last-Start);
+    }
+    if(FPlatformTime::Seconds()-Last>40 || FPlatformTime::Seconds()-Start>480)
+     return Check(TEXT("epilogue request deadline"),false);
+    FHttpModule::Get().GetHttpManager().Tick(.02f);
+    FPlatformProcess::Sleep(.02f);
+   }
+   const bool EnglishProbe=ProbeLocale==TEXT("en");
+   auto* Restored=Cast<UForestAlchemySave>(Store->Restore(TEXT("ForestDailyArcana"),0));
+   if(!Check(TEXT("four reviewed epilogues round trip in RAM"),Restored &&
+      A->CompletedEpilogues(EnglishProbe).Num()==4 && Restored->EpiloguesFor(EnglishProbe)==A->Save->EpiloguesFor(EnglishProbe) &&
+      Restored->EpiloguesFor(!EnglishProbe).IsEmpty()))return false;
+   for(const auto& Story:Restored->EpiloguesFor(EnglishProbe))ProbeStories.Add(MakeShared<FJsonValueString>(Story));
+   return true;
+  }
   if(!TestArchive || Path!=TEXT("complete"))return true;
 
   // No earlier scenario may publish a snapshot. These short samples stand in
@@ -281,6 +337,13 @@ FString UForestJourneyValidation::RunChecks()
  Root->SetBoolField(TEXT("passed"),Passed);Root->SetArrayField(TEXT("checks"),Checks);
  Root->SetBoolField(TEXT("isolated_archive_requested"),TestArchive);
  Root->SetStringField(TEXT("scope"),TEXT("Transient worlds, synthetic accepted tasks and pips. Native evaluation, consequence fallback, RAM save, world transition, ending. No live provider, UI or inventory."));
+ if(Probe)
+ {
+  Root->SetStringField(TEXT("scope"),TEXT("Native three-day fixture with synthetic pips and offline daily narratives. Live DeepSeek epilogue only, no gameplay or player saves."));
+  Root->SetStringField(TEXT("locale"),ProbeLocale);
+  Root->SetArrayField(TEXT("stages"),ProbeStages);
+  Root->SetArrayField(TEXT("chapters"),ProbeStories);
+ }
  if(TestArchive)Root->SetStringField(TEXT("archive_scope"),TEXT("Short bilingual chapter fixtures. Isolated Mac archive, duplicate save, disk reread and fresh game instance."));
  FString Result;
  FJsonSerializer::Serialize(Root,TJsonWriterFactory<>::Create(&Result));

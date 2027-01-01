@@ -5,6 +5,22 @@
 // in the original string. Leave the opening and ending intact whenever possible.
 namespace ForestEpilogueEdit
 {
+ // Never append extra scenes after the ending. Vary the seam for a second edit.
+ template<class String> int InteriorBreak(const String& Text,int Length,int Attempt)
+ {
+  int Best=-1,Distance=Length;
+  const int Pivot=Attempt==1?Length/2:Attempt==2?Length/3:Length*2/3;
+  bool HasText=false,AfterBreak=false;
+  for(int I=0;I<Length;++I)
+  {
+   if(Text[I]=='\r'||Text[I]=='\n'){AfterBreak=true;continue;}
+   if(Text[I]==' '||Text[I]=='\t')continue;
+   const int D=I>Pivot?I-Pivot:Pivot-I;
+   if(HasText && AfterBreak && D<Distance){Best=I;Distance=D;}
+   HasText=true;AfterBreak=false;
+  }
+  return Best;
+ }
  struct Span { int Begin=0,End=0,Min=0,Target=0,Max=0; };
  template<class String,class Measure>
  Span Choose(const String& Text,int Length,int Low,int High,Measure Size)

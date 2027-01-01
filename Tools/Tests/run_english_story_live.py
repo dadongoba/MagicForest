@@ -17,7 +17,7 @@ review=lit(re.search(r'S.Content=TEXT\("(你是后日谈连续性与文学质量
 report={'complete':False,'limitations':['Synthetic result fixtures and HTTP host using production prompt literals; not UE state/callback/save/UI execution.','Semantic reviewer is the same provider; human reading remains necessary.'],'source_sha256':{'epilogue':hashlib.sha256(SRC.encode()).hexdigest(),'travel':hashlib.sha256(TRAVEL.encode()).hexdigest()},'epilogues':[],'travel':[]}
 def save():OUT.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
 def api(system,user,tokens=2400,json_mode=False,temp=.7):
- payload={'model':'deepseek-chat','messages':[{'role':'system','content':system},{'role':'user','content':user}],'max_tokens':tokens,'temperature':temp}
+ payload={'model':'deepseek-flash','thinking':{'type':'disabled'},'messages':[{'role':'system','content':system},{'role':'user','content':user}],'max_tokens':tokens,'temperature':temp}
  if json_mode:payload['response_format']={'type':'json_object'}
  req=urllib.request.Request('https://api.deepseek.com/v1/chat/completions',json.dumps(payload,ensure_ascii=False).encode(),{'Content-Type':'application/json','Authorization':'Bearer '+KEY})
  with urllib.request.urlopen(req,timeout=45,context=ssl.create_default_context()) as response:r=json.load(response)
@@ -44,22 +44,30 @@ import tempfile,subprocess
 temp=tempfile.TemporaryDirectory()
 exe=Path(temp.name)/'edit'
 subprocess.run(['clang++','-std=c++17','-I'+str(ROOT/'Source/demo3_UE58'),str(ROOT/'Tools/Tests/ForestEpilogueEditTests.cpp'),'-o',str(exe)],check=True)
-def edit(prose,low,high):
+def edit(prose,low,high,attempt=1):
  paras=[m for m in re.finditer(r'[^\n\r]+',prose) if count(m.group())]
  start,end,a,b,aim=map(int,subprocess.check_output([str(exe),str(low),str(high),*[str(count(m.group())) for m in paras]]).split())
  left,right=paras[start].start(),paras[end].end()
- terms=[lit(t) for t in re.findall(r'TEXT\("((?:\\.|[^"\\])*)"\)',SRC.split('C->EpilogueEditBegin=Edit.Begin;',1)[1].split('S.Content=C->bEnglishEpilogue?',1)[1].split('U.Content+=Draft.Mid',1)[0])]
- system=terms[int(ZH)]
- user=terms[2+int(ZH)]%(a,b,aim)+prose[left:right]
- if count(prose)<low:
-  left=right=left or len(prose)
-  terms=[lit(t) for t in re.findall(r'TEXT\("((?:\\.|[^"\\])*)"\)',SRC.split('C->EpilogueEditEnd=C->EpilogueEditBegin=Edit.Begin',1)[1].split('U.Content+=Draft.Left',1)[0])]
+ terms=[lit(t) for t in re.findall(r'TEXT\("((?:\\.|[^"\\])*)"\)',SRC.split('C->EpilogueEditBegin=Edit.Begin;',1)[1].split('S.Content=C->bEnglishEpilogue?',1)[1].split('U.Content+=Draft.Left',1)[0])]
+ system=terms[int(ZH)]+terms[(2 if count(prose)<low else 4)+int(ZH)]
+ user=terms[6+int(ZH)]%(a,b,aim)+prose[:left]+'\n<EDIT>\n'+prose[left:right]+'\n</EDIT>\n'+prose[right:]
+ if count(prose)>high:
+  n=count(prose[left:right])
+  user=terms[6+int(ZH)]%(a,b,aim)+terms[8+int(ZH)]%(n,n-aim,aim)+'<EDIT>\n'+prose[left:right]+'\n</EDIT>'
+ if count(prose)<low and len(paras)>1:
+  pivot=len(prose)//2 if attempt==1 else len(prose)//3 if attempt==2 else len(prose)*2//3
+  left=right=min((m.start() for m in paras[1:]),key=lambda i:abs(i-pivot))
+  gap=SRC.split('if(At!=INDEX_NONE)',1)[1].split('U.Content+=Draft.Left(At)',1)[0]
+  terms=[lit(t) for t in re.findall(r'TEXT\("((?:\\.|[^"\\])*)"\)',gap)]
   system=terms[int(ZH)]
-  user=terms[2+int(ZH)]%((low+high)//2-count(prose),low-count(prose),high-count(prose))+prose[:left]+'\n<GAP>\n'+prose[left:]
+  user=terms[2+int(ZH)]%((low+high)//2-count(prose),low-count(prose),high-count(prose))+prose[:left]+'\n<GAP>\n'+prose[right:]
+ extras=SRC.split('S.Content+=C->bEnglishEpilogue?',1)[1].split('EpilogueStarted=',1)[0]
+ terms=[lit(t) for t in re.findall(r'TEXT\("((?:\\.|[^"\\])*)"\)',extras)]
+ system+=terms[-4+int(ZH)]
+ if attempt>1 and count(prose)<low:user+=terms[-2+int(ZH)]
  result=api(system,user,2400,False,.45).strip()
- if left==right:result=('\n\n'+result if left==len(prose) else result+'\n\n')
  if not result.strip() or '<GAP>' in result or '<EDIT>' in result or '</EDIT>' in result:raise ValueError('bad edit')
- return prose[:left]+result+prose[right:]
+ return prose[:left]+result+('\n\n' if left==right else '')+prose[right:]
 def source(idx):
  events=[];history=[]
  for e in config:
@@ -100,10 +108,24 @@ def epilogue(idx,prior=None):
    if idx<3:system+=text_for('+(Index<3?FString::Printf(TEXT(')%people[idx]
   else:
    system+=json.JSONDecoder().raw_decode(SRC.split('FString ChineseEpilogueLengthPrompt',1)[1].split('return FString::Printf(TEXT(',1)[1])[0]%(low,high,aim)
-  user='事实资料：\n'+facts+'\nstory_plan：\n'+raw+''.join('\n人物后来，仅核对去留与事实，不复制：\n'+t for t in others)
+  review_data=facts+'\nstory_plan：\n'+raw+''.join('\n人物篇仅作一致性核对：\n'+t for t in others)
+  if idx==3:
+   used={link['meta_event_id'] for link in plan['causal_links']}
+   selected={**data,'meta_events':[e for e in data['meta_events'] if e['event_id'] in used]}
+   selected.pop('executed_history',None)
+   facts=json.dumps(selected,ensure_ascii=False)
+   if not ZH:system+=text_for('if(Whole)S+=TEXT(')
+  user='事实资料：\n'+facts+'\nstory_plan：\n'+raw
+  if idx==3:user+=text_for('if(C->EpilogueIndex==3)U.Content+=TEXT(')
   prose=api(system,user);runs.append({'kind':'story','text':prose,'words':count(prose)})
+  edits=0
   for attempt in range(3):
-   verdict=json.loads(api(review+(text_for('if(C->EpilogueIndex==3){S.Content+=TEXT(') if idx==3 else ''),user+'\n候选正文：\n'+prose,700,True,0));runs.append({'kind':'review','value':verdict})
+   while not low<=count(prose)<=high:
+    if edits>=3:raise ValueError('length budget')
+    prose=edit(prose,low,high,edits+1)
+    edits+=1
+    runs.append({'kind':'length_edit','text':prose,'words':count(prose)})
+   verdict=json.loads(api(review+(text_for('if(C->EpilogueIndex==3){S.Content+=TEXT(') if idx==3 else ''),review_data+'\n候选正文：\n'+prose,600,True,0));runs.append({'kind':'review','value':verdict})
    size=low<=count(prose)<=high and (ZH or not re.search('[\u3400-\u9fff]',prose))
    semantic_good=all(verdict.get(k) is True for k in ['facts_consistent','disclosures_safe','no_added_people','chronology_consistent','woven_not_recapped','causally_grounded'])
    good=size and semantic_good
@@ -115,18 +137,8 @@ def epilogue(idx,prior=None):
     if not audit_good:verdict={'evidence_audit_failed':audit}
    if good:break
    if attempt<2:
-    if audit_good and (count(prose)<low or count(prose)>high):
-     prose=edit(prose,low,high)
-     runs.append({'kind':'length_edit','text':prose,'words':count(prose)})
-     continue
-    n=count(prose)
-    reason='' if audit_good else json.dumps(verdict,ensure_ascii=False)
-    if n<low or n>high:
-     reason+=(f'旧稿有{n}个汉字。目标{aim}字，须在{low}至{high}字内。' if ZH else f'The draft has {n} English words. Target {aim}, within {low}–{high}. English only. ')
-     if n>high:
-      reason+=('从几段里合计删约%d字。删去重复交代、结尾的解释与闲笔，保留转折、因果和最后的落点。' if ZH else json.JSONDecoder().raw_decode(SRC.split('if(Count>Bounds.Y)',1)[1].split('FString::Printf(TEXT(',1)[1])[0])%(n-aim)
-     else:reason+='补足行动和后果，别添闲笔。' if ZH else 'Develop the turning point and its practical consequence.'
-    prose=api(system,'修订后日谈，只输出完整叙事正文，保留因果。'+user+'\n旧稿：\n'+prose+'\n复核指出：\n'+reason)
+    reason=json.dumps(verdict,ensure_ascii=False)
+    prose=api(system,'修订后日谈，只输出完整叙事正文，保留因果。'+user+('' if idx==3 else '\n旧稿：\n'+prose)+'\n复核指出：\n'+reason)
     runs.append({'kind':'story_repair','text':prose,'words':count(prose)})
   return {'index':idx,'name':people[idx] if idx<3 else 'The forest','passed':good,'text':prose,'word_count':count(prose),'runs':runs}
  except Exception as e:return {'index':idx,'passed':False,'error_type':type(e).__name__,'runs':runs}
