@@ -97,6 +97,8 @@ public:
  UPROPERTY(Config) int32 BagCapacityDay3=18;
  int32 BagCapacity() const {return FMath::Max(1,CurrentDay<=1?BagCapacityDay1:CurrentDay==2?BagCapacityDay2:BagCapacityDay3);}
  AForestElementResource* TalkTarget(const ACharacter* Character,bool Swimming) const;
+ // Only identity and position cross into the HUD. Range and swimming are checked on interaction.
+ void VisitMapResources(TFunctionRef<void(EAlchemyElement,const FVector&)> Visit) const;
  bool IsRegionalWorld() const;
  bool CanHarvestResource(const ACharacter* Character,bool bSwimming,const AForestElementResource* Resource) const;
  bool TryHarvest(ACharacter* Character,bool bSwimming);

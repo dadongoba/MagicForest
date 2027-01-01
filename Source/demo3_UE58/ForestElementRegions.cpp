@@ -347,6 +347,18 @@ void UForestElementRegions::GrowCandidates(int32 Budget)
   if(auto* Zones=GetWorld()->GetSubsystem<UForestWorldZones>())Zones->RegisterResource(Resource,Region.AnchorId,BuildCount-1);
  }
 }
+void UForestElementRegions::VisitMapResources(TFunctionRef<void(EAlchemyElement,const FVector&)> Visit) const
+{
+ if(!bInitialized || !HarvestSave || CurrentDay<=0)return;
+ for(const auto& Site:Resources)
+ {
+  if(!IsValid(Site) || Site->bCollected || !Site->bZoneAvailable || Site->ValueDay!=CurrentDay ||
+     Site->PipValue<1 || Site->PipValue>DailyResourceValuePolicy::MaxPip || Site->IsHidden() ||
+     !Site->Mesh || !Site->Mesh->GetStaticMesh() || !Site->Mesh->IsVisible())continue;
+  // The floating shell's small cosmetic motion must not switch the nearest marker.
+  Visit(Site->Element,Site->RestLocation);
+ }
+}
 AForestElementResource* UForestElementRegions::Nearest(const ACharacter* Character,float Range) const
 {
  if(!Character)return nullptr;

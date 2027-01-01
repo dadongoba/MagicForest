@@ -1,4 +1,5 @@
 #include "ForestMinimap.h"
+#include "ForestMinimapGuide.h"
 #include "Fonts/FontMeasure.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "ForestTutorial.h"
@@ -28,6 +29,87 @@
 namespace
 {
  const FLinearColor Gold(.84f,.69f,.37f),Teal(.18f,.95f,.79f),Cream(.96f,.91f,.74f);
+
+ // The atlas uses its original landmarks only. This overlay is for the field HUD.
+ void DrawGatherGuide(const UForestElementRegions& Zones,const FGeometry& G,FSlateWindowElementList& Out,
+                      int32 Z,FVector2D Mid,double Side,FVector2D PlayerPosition,
+                      TArrayView<const FVector2D> Obstacles,TFunctionRef<FVector2D(const FVector&)> Project)
+ {
+  using namespace ForestMinimapGuide;
+  const auto Relative=[Mid](FVector2D V){return FPoint{V.X-Mid.X,V.Y-Mid.Y};};
+  const auto ScreenPoint=[Mid](FPoint P){return Mid+FVector2D(P.X,P.Y);};
+  const FPoint Player=Relative(PlayerPosition);
+  const double Radius=Side*.5-12.,Size=FMath::Clamp(Side*.042,8.,10.);
+  static const FLinearColor Inks[]={ForestField::Color(TEXT("FFAA66")),ForestField::Color(TEXT("85F8D6")),ForestField::Color(TEXT("88CFFF"))};
+  const FLinearColor Dark(.006f,.018f,.022f,.96f);
+  static const FSlateRoundedBoxBrush Dot(FLinearColor::White,16.f);
+  const auto Disc=[&](FVector2D P,double R,FLinearColor Ink,int32 L){
+   FSlateDrawElement::MakeBox(Out,L,G.ToPaintGeometry(FVector2D(2*R),FSlateLayoutTransform(P-FVector2D(R))),
+                             &Dot,ESlateDrawEffect::None,Ink);
+  };
+  const auto Stroke=[&](TArray<FVector2f> Path,FLinearColor Ink,float Thickness,int32 L){
+   FSlateDrawElement::MakeLines(Out,L,G.ToPaintGeometry(),MoveTemp(Path),ESlateDrawEffect::None,Ink,true,Thickness);
+  };
+  FTarget Targets[3];
+  Zones.VisitMapResources([&](EAlchemyElement Element,const FVector& World){
+   const int32 Kind=Element==EAlchemyElement::Fire?0:Element==EAlchemyElement::Wind?1:2;
+   const FVector2D P=Project(World);
+   if(Targets[Kind].Consider(Relative(P),Player,Radius))
+   {
+    Disc(P,3.3,Dark,Z);
+    Disc(P,2.1,Inks[Kind],Z+1);
+   }
+  });
+
+  TArray<FPoint,TInlineAllocator<3>> Badges;
+  const auto Free=[&](FPoint P){
+   if(DistanceSquared(P,Player)<FMath::Square(Size+13.) ||
+      DistanceSquared(P,{0.,-Radius+3.})<FMath::Square(Size+10.))return false;
+   for(const FVector2D& Other:Obstacles)
+    if(DistanceSquared(P,Relative(Other))<FMath::Square(Size+8.))return false;
+   for(FPoint Other:Badges)
+    if(DistanceSquared(P,Other)<FMath::Square(Size*2.+3.))return false;
+   return true;
+  };
+  for(int32 Kind=0;Kind<3;++Kind)
+  {
+   const auto& Target=Targets[Kind];
+   if(!Target.Present)continue;
+   const auto Anchor=Target.Anchor(Player,Radius);
+   const auto Badge=Place(Anchor,Player,Target.Local,Radius,Size,Free);
+   Badges.Add(Badge);
+   const FVector2D A=ScreenPoint(Anchor),P=ScreenPoint(Badge);
+   const FLinearColor Ink=Inks[Kind];
+   if(DistanceSquared(Anchor,Badge)>1.)
+   {
+    Stroke({FVector2f(A),FVector2f(P)},Dark,3.f,Z);
+    Stroke({FVector2f(A),FVector2f(P)},Ink,1.2f,Z+1);
+   }
+   if(!Target.Local)
+   {
+    const FVector2D Dir=(ScreenPoint(Target.Site)-PlayerPosition).GetSafeNormal(),Tangent(-Dir.Y,Dir.X);
+    const FVector2D Tip=A+(A-Mid).GetSafeNormal()*11.,Base=Tip-Dir*4.;
+    const TArray<FVector2f> Chevron={FVector2f(Base-Tangent*5.),FVector2f(Tip),FVector2f(Base+Tangent*5.)};
+    Stroke(Chevron,Dark,4.f,Z+2);
+    Stroke(Chevron,Ink,2.2f,Z+3);
+   }
+   Disc(P,Size,Dark,Z+2);
+   const auto V=[&](double X,double Y){return FVector2f(P+FVector2D(X,Y)*(Size*.1));};
+   if(Kind==2)
+   {
+    // Scallop with a fan of ridges.
+    Stroke({V(-2,5),V(-7,-2),V(-5,-5),V(0,-7),V(5,-5),V(7,-2),V(2,5),V(-2,5)},Ink,1.7f,Z+3);
+    for(int I=-1;I<=1;++I)Stroke({V(I,4),V(I*4,-5)},Ink,1.3f,Z+3);
+   }
+   else
+   {
+    Stroke({V(0,0),V(0,6)},Cream,3.6f,Z+3);
+    Stroke({V(-6,0),V(-4,-4),V(0,-5),V(4,-4),V(6,0),V(-6,0)},Ink,2.8f,Z+3);
+    Stroke({V(-4,-2),V(4,-2)},Ink,2.6f,Z+3);
+    Disc(FVector2D(V(-2,-3)),1.2,Cream,Z+4);
+   }
+  }
+ }
 
  class SForestMinimap : public SLeafWidget
  {
@@ -167,7 +249,7 @@ namespace
     if(!Map->MapTexture)
      AtlasText(Pick(TEXT("暂时无法读取地图"),TEXT("Map unavailable")),Mid-FVector2D(88,14),21,Cream,Layer+11);
    }
-   else Text(TEXT("N"),Origin+FVector2D(Side*.5-6,6),11,Cream,Layer+7);
+
 
    const auto Project=[&](const FVector& P){return Origin+FVector2D(.5+(P.Y-Center.Y)/Width,.5-(P.X-Center.X)/Width)*Side;};
    const auto InDisc=[&](FVector2D P){
@@ -182,6 +264,7 @@ namespace
     FLinearColor Ink;
    };
    TArray<FMapPin,TInlineAllocator<8>> Pins;
+   TArray<FVector2D,TInlineAllocator<8>> LocalPins;
    const auto Marker=[&](const FVector& World,FString Name,FLinearColor Color,bool Landmark){
     const FVector2D TruePosition=Project(World);
     const FVector2D P=InDisc(TruePosition);
@@ -193,6 +276,7 @@ namespace
     if(Landmark)Gem(P,Color,Layer+9);
     else Box(P-FVector2D(3,3),FVector2D(6,6),Color,Layer+9);
     if(Atlas)Pins.Add(FMapPin{P,MoveTemp(Name),Color});
+    else LocalPins.Add(P);
    };
    if(Map->bHasHome)Marker(Map->HomeLocation,Pick(TEXT("小屋"),TEXT("Cottage")),Gold,true);
    for(const auto& M:Map->Markers)Marker(M.Location,M.Label,M.Color,false);
@@ -253,6 +337,13 @@ namespace
      }
      AtlasText(Pin.Name,Chosen.Min+FVector2D(4,1),19,Pin.Ink,Layer+11);
     }
+   }
+   else
+   {
+    if(const auto* World=Map->GetWorld())
+     if(const auto* Zones=World->GetSubsystem<UForestElementRegions>())
+      DrawGatherGuide(*Zones,G,Out,Layer+7,Mid,Side,Player,LocalPins,Project);
+    Text(TEXT("N"),Origin+FVector2D(Side*.5-6,6),11,Cream,Layer+11);
    }
    const double Heading=FMath::DegreesToRadians(Map->PlayerHeading);const FVector2D Forward(FMath::Sin(Heading),-FMath::Cos(Heading)),Right(-Forward.Y,Forward.X);
    const FVector2D Tip=Player+Forward*11,Left=Player-Forward*6-Right*6,R=Player-Forward*6+Right*6;
